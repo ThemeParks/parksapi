@@ -154,6 +154,8 @@ type ProximiioFeature = {
   /** `"<organizationId>:<featureId>"` — matches Firestore's `proximiioId` verbatim. */
   id?: string;
   geometry?: {type?: string; coordinates?: unknown};
+  /** Free-form per-feature data; `metadata` is filled by the park's imports. */
+  properties?: {metadata?: Record<string, unknown>};
 };
 
 export type LatLng = {latitude: number; longitude: number};
@@ -534,6 +536,56 @@ export function isEnergyPassEntrance(doc: FsDoc): boolean {
 }
 
 /**
+ * Proximiio feature ids imported from the park's Christmas-market dataset.
+ *
+ * The winter season's market stalls (food huts, mulled wine bars and gift
+ * stands) are published in Firestore as `type: 'attraction'`, indistinguishable
+ * there from real winter attractions: `number` is the 1000 placeholder, the
+ * description is blank, `queueTimeId` is empty and `subtype` is null — the same
+ * placeholders the igloo park and the skate rental carry. The map features they
+ * point at are what tell them apart: every stall's feature was imported with
+ * `metadata: {zrodlo: 'jarmarki-2026', nr: '<stall number>'}` ("source:
+ * Christmas markets 2026"), and in the November 2026 feature set (1072
+ * features) only those 26 carry a `zrodlo` key at all.
+ *
+ * Matched on a `jarmark` prefix rather than the exact value, so next season's
+ * `jarmarki-2027` import is caught without a code change.
+ *
+ * Returned as an array, not a Set, because the result is `@cache`d and must
+ * survive a JSON round-trip.
+ */
+export function buildMarketStallIndex(features: ProximiioFeature[]): string[] {
+  const ids: string[] = [];
+  for (const feature of features) {
+    if (!feature?.id) continue;
+    const source = feature.properties?.metadata?.zrodlo;
+    if (typeof source === 'string' && /^jarmark/i.test(source.trim())) ids.push(feature.id);
+  }
+  return ids;
+}
+
+/**
+ * Is this `attractions` document a Christmas-market stall rather than a ride?
+ *
+ * Neither the CMS nor the map says which stalls sell food and which sell goods
+ * (the app itself types food by `type: 'restaurant'` plus a `subtype`, and the
+ * stalls have neither), so stalls are not re-typed as RESTAURANT: a guess would
+ * publish gift stands as dining. They are left out, as shops are.
+ *
+ * A document with a queue counter is never a stall, whatever its map feature
+ * says. Dropping an entity is a deletion downstream, so the rule is built so
+ * that the plausible failure — the park re-importing a ride's map pin from the
+ * market dataset — cannot remove a ride that reports wait times. The same
+ * standard as `isEnergyPassEntrance`.
+ */
+export function isMarketStall(doc: FsDoc, stallFeatureIds: ReadonlySet<string>): boolean {
+  const f = doc.fields || {};
+  if (fsId(f.queueTimeId) !== undefined) return false;
+  const proximiioId = fsId(f.proximiioId);
+  return proximiioId !== undefined && stallFeatureIds.has(proximiioId);
+}
+
+/**
  * Is the park inside its published operating window right now?
  *
  * Returns undefined when the date is absent from the calendar, which is
@@ -875,6 +927,17 @@ export class Energylandia extends Destination {
    */
   @cache({ttlSeconds: 60 * 60 * 12})
   async getLocationIndex(): Promise<Record<string, LatLng>> {
+    // Returned as a plain object, not a Map: @cache round-trips through JSON
+    // and a Map would deserialise as an empty object (see CLAUDE.md — cache
+    // only JSON-safe types).
+    return Object.fromEntries(buildLocationIndex(await this.readProximiioFeatures()));
+  }
+
+  /**
+   * Every Proximiio feature, read page by page. Not cached itself: the pages
+   * are cached at the HTTP layer, and each caller caches the index it derives.
+   */
+  private async readProximiioFeatures(): Promise<ProximiioFeature[]> {
     const size = 250;
     const features: ProximiioFeature[] = [];
     // ~1036 features today. Loop until a short page rather than trusting the
@@ -892,11 +955,35 @@ export class Energylandia extends Destination {
       features.push(...data.features);
       if (data.features.length < size) break;
     }
+    return features;
+  }
 
-    // Returned as a plain object, not a Map: @cache round-trips through JSON
-    // and a Map would deserialise as an empty object (see CLAUDE.md — cache
-    // only JSON-safe types).
-    return Object.fromEntries(buildLocationIndex(features));
+  /**
+   * Feature ids of the Christmas-market stalls; see `buildMarketStallIndex`.
+   *
+   * Throws on failure for the same reason `getLocationIndex` does: a caught
+   * error inside a `@cache`d method would persist an empty answer for 12 hours.
+   */
+  @cache({ttlSeconds: 60 * 60 * 12})
+  async getMarketStallFeatureIds(): Promise<string[]> {
+    return buildMarketStallIndex(await this.readProximiioFeatures());
+  }
+
+  /**
+   * `getMarketStallFeatureIds` with the failure absorbed. Fails OPEN: with
+   * Proximiio down or unconfigured, no document is recognised as a stall and
+   * the stalls publish as attractions, as they did before this filter existed.
+   * The alternative, failing the entity list, would stop the whole park
+   * publishing over a map-vendor blip.
+   */
+  async getMarketStallFeatureIdsSafe(): Promise<string[]> {
+    if (!this.proximiioBaseUrl || !this.proximiioToken) return [];
+    try {
+      return await this.getMarketStallFeatureIds();
+    } catch (err: any) {
+      console.warn(`[${this.constructor.name}] Proximiio unavailable, market stalls not filtered: ${err?.message ?? err}`);
+      return [];
+    }
   }
 
   /**
@@ -984,9 +1071,18 @@ export class Energylandia extends Destination {
    * `where('active','==',true)` — and covers retired and unbuilt rides that are
    * still in the collection. `type` separates rides from the restaurants,
    * shops, games and shows sharing the collection; only rides are in scope.
+   *
+   * Christmas-market stalls are typed 'attraction' too and are removed here,
+   * so the entity list and live data agree on them; see `isMarketStall`.
    */
   private async getActiveAttractions(): Promise<FsDoc[]> {
-    return this.getActiveDocsOfType('attraction');
+    const [docs, stallIds] = await Promise.all([
+      this.getActiveDocsOfType('attraction'),
+      this.getMarketStallFeatureIdsSafe(),
+    ]);
+    if (stallIds.length === 0) return docs;
+    const stalls = new Set(stallIds);
+    return docs.filter((d) => !isMarketStall(d, stalls));
   }
 
   /**

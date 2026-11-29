@@ -16,6 +16,8 @@ import {
   showStatusFromShowtimes,
   resolveShowVenueId,
   isEnergyPassEntrance,
+  buildMarketStallIndex,
+  isMarketStall,
   WEEKDAYS,
 } from '../energylandia.js';
 import {CacheLib} from '../../../cache.js';
@@ -413,6 +415,186 @@ describe('Energy Pass entrance pins are not rides', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/**
+ * On 2026-11-27 the park published its winter Christmas market: 26 new
+ * `type: 'attraction'` documents for the market's stalls (food huts, mulled
+ * wine bars and gift stands alike). On the Firestore side they look like any
+ * other attraction tagged `winterKingdom`: `number` is the 1000 placeholder,
+ * the description is blank, `queueTimeId` is empty and `subtype` is null, so
+ * nothing there separates them from real winter attractions such as the
+ * igloo park, which shares the same placeholders.
+ *
+ * What does separate them is the Proximiio feature each one points at: every
+ * stall's feature was imported with `metadata: {zrodlo: 'jarmarki-2026', nr:
+ * '<stall number>'}` ("source: Christmas markets 2026"), and no other feature
+ * in the park carries a `zrodlo` key. Neither backend says which stalls sell
+ * food and which sell goods, so stalls are dropped as a group rather than
+ * guessed into RESTAURANT.
+ */
+describe('Christmas-market stalls are not rides', () => {
+  const ORG = 'cd342cb5-d1ea-42df-a082-312de4af9ba1';
+  const winterTag = {arrayValue: {values: [{stringValue: 'winterKingdom'}]}};
+  const blankDesc = {mapValue: {fields: {PL: {stringValue: ''}, EN: {stringValue: ''}}}};
+  const point = (id: string, metadata: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+    id: `${ORG}:${id}`,
+    type: 'Feature',
+    geometry: {type: 'Point', coordinates: [19.405, 49.998]},
+    properties: {title: id, metadata, ...extra},
+  });
+
+  // Shaped like the live 2026-11-27 stall documents.
+  const stall = (id: string, name: string, feature: string) => doc(id, {
+    active: bool(true), type: str('attraction'), open: bool(true),
+    name: nameMap({PL: name, EN: name}), number: int(1000), queueTimeId: str(''),
+    zoneId: str(''), subtype: {nullValue: null}, filterTags: winterTag,
+    description: blankDesc, proximiioId: str(`${ORG}:${feature}`),
+  });
+
+  const DOCS = [
+    // A ride with a live queue counter. Its feature is NOT a stall.
+    doc('ride', {active: bool(true), type: str('attraction'), open: bool(true),
+      name: nameMap({PL: '141. Pepsi Hyperion'}), queueTimeId: int(222),
+      proximiioId: str(`${ORG}:f-ride`)}),
+    // A real winter attraction with the same placeholders as a stall
+    // (number 1000, blank description, no counter) but an ordinary feature.
+    doc('iglo', {active: bool(true), type: str('attraction'), open: bool(true),
+      name: nameMap({PL: 'Iglopark'}), number: int(1000), queueTimeId: str(''),
+      filterTags: winterTag, description: blankDesc, proximiioId: str(`${ORG}:f-iglo`)}),
+    // A ride whose proximiioId resolves to nothing.
+    doc('lost', {active: bool(true), type: str('attraction'), open: bool(true),
+      name: nameMap({PL: '99. Unmapped Ride'}), queueTimeId: str(''),
+      proximiioId: str(`${ORG}:f-gone`)}),
+    stall('churros', 'Świąteczny Churros', 'f-m5'),
+    stall('gifts', 'Holly Jolly Shop', 'f-f21'),
+    // A restaurant the park typed correctly stays a RESTAURANT even if its
+    // feature came from the market import.
+    doc('icebar', {active: bool(true), type: str('restaurant'), open: bool(true),
+      name: nameMap({PL: '249. Ice Bar'}), queueTimeId: str(''),
+      proximiioId: str(`${ORG}:f-bar`)}),
+  ];
+
+  const FEATURES = [
+    point('f-ride', {}),
+    point('f-iglo', {}),
+    point('f-m5', {zrodlo: 'jarmarki-2026', nr: 'M5'}),
+    point('f-f21', {zrodlo: 'jarmarki-2026', nr: 'F21'}),
+    point('f-bar', {zrodlo: 'jarmarki-2026', nr: 'F2'}),
+  ];
+
+  describe('buildMarketStallIndex', () => {
+    test('collects the features imported from the market dataset', () => {
+      expect(buildMarketStallIndex(FEATURES as any).sort()).toEqual(
+        [`${ORG}:f-bar`, `${ORG}:f-f21`, `${ORG}:f-m5`]);
+    });
+
+    test('matches next season\'s import too, not just this year\'s', () => {
+      expect(buildMarketStallIndex([point('s', {zrodlo: 'jarmarki-2027'})] as any))
+        .toEqual([`${ORG}:s`]);
+      expect(buildMarketStallIndex([point('s', {zrodlo: 'Jarmark Bożonarodzeniowy'})] as any))
+        .toEqual([`${ORG}:s`]);
+    });
+
+    test('ignores every other shape of metadata seen in the live feature set', () => {
+      expect(buildMarketStallIndex([
+        point('a', {}),
+        point('b', {winter: 'true'}), // a real ride's feature carries this
+        point('c', {active: 'true'}),
+        point('d', {zrodlo: 'import-2025'}),
+        point('e', {zrodlo: 2026}),
+        {id: `${ORG}:f`, geometry: {type: 'Point', coordinates: [19, 50]}},
+        {geometry: {type: 'Point'}, properties: {metadata: {zrodlo: 'jarmarki-2026'}}},
+      ] as any)).toEqual([]);
+    });
+  });
+
+  describe('isMarketStall', () => {
+    const stalls = new Set([`${ORG}:f-m5`, `${ORG}:f-ride`]);
+
+    test('a stall document whose feature came from the market import', () => {
+      expect(isMarketStall(stall('churros', 'Świąteczny Churros', 'f-m5'), stalls)).toBe(true);
+    });
+
+    test('a document with a queue counter is never a stall, whatever its feature says', () => {
+      // If the park ever re-imports a ride's map pin from the market dataset,
+      // the ride must not vanish from the entity list.
+      expect(isMarketStall(DOCS[0], stalls)).toBe(false);
+    });
+
+    test('placeholder fields alone do not make a stall', () => {
+      expect(isMarketStall(DOCS[1], stalls)).toBe(false);
+      expect(isMarketStall(doc('x', {}), stalls)).toBe(false);
+      expect(isMarketStall(stall('churros', 'Świąteczny Churros', 'f-m5'), new Set())).toBe(false);
+    });
+  });
+
+  function park() {
+    const p: any = new Energylandia({config: {
+      ...BLANK_CONFIG, waitTimesUrl: 'https://feed.example/',
+      proximiioBaseUrl: 'https://geo.example', proximiioToken: 'token',
+    }});
+    p.getShowDocs = async () => [];
+    p.getAttractionDocs = async () => DOCS;
+    p.fetchProximiioFeatures = async () => ({json: async () => ({features: FEATURES})});
+    p.fetchWaitTimes = async () => ({text: async () => JSON.stringify([
+      {ID_ATRAKCJI: 222, ATRAKCJA: '141 PEPSI HYPERION', CZAS_OCZEKIWANIA: 20},
+    ])});
+    p.getCalendarPeriods = async () => [{openFrom: '10:00', openTo: '20:00', days: ['2026-11-28']}];
+    return p;
+  }
+
+  beforeEach(() => CacheLib.clear({includePersistent: true}));
+  afterEach(() => {
+    CacheLib.clear({includePersistent: true});
+    vi.useRealTimers();
+  });
+
+  test('stalls are not published, and every other id is unchanged', async () => {
+    const entities = await park().getEntities();
+    const byType = (t: string) => entities.filter((e: any) => e.entityType === t).map((e: any) => e.id).sort();
+    expect(byType('ATTRACTION')).toEqual(['energylandia-iglo', 'energylandia-lost', 'energylandia-ride']);
+    expect(byType('RESTAURANT')).toEqual(['energylandia-icebar']);
+    const ids = entities.map((e: any) => e.id);
+    expect(ids).not.toContain('energylandia-churros');
+    expect(ids).not.toContain('energylandia-gifts');
+  });
+
+  test('live data drops the stalls too, so no orphan rows ship', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-28T11:00:00Z')); // 12:00 in Warsaw
+    const live = await park().getLiveData();
+    expect(live.map((l: any) => l.id).sort()).toEqual(
+      ['energylandia-iglo', 'energylandia-lost', 'energylandia-ride']);
+    expect(live.find((l: any) => l.id === 'energylandia-ride').queue.STANDBY.waitTime).toBe(20);
+  });
+
+  test('a Proximiio outage drops nothing: stalls stay as attractions until it recovers', async () => {
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fail = true;
+    p.fetchProximiioFeatures = async () => {
+      if (fail) throw new Error('proximiio 503');
+      return {json: async () => ({features: FEATURES})};
+    };
+
+    const during = (await p.getEntities()).filter((e: any) => e.entityType === 'ATTRACTION');
+    expect(during).toHaveLength(5);
+
+    // The failure was not cached, so the next poll classifies again.
+    fail = false;
+    const after = (await p.getEntities()).filter((e: any) => e.entityType === 'ATTRACTION');
+    expect(after.map((e: any) => e.id).sort()).toEqual(
+      ['energylandia-iglo', 'energylandia-lost', 'energylandia-ride']);
+    warn.mockRestore();
+  });
+
+  test('unconfigured Proximiio drops nothing', async () => {
+    const p = park();
+    p.config = {...BLANK_CONFIG};
+    const attractions = (await p.getEntities()).filter((e: any) => e.entityType === 'ATTRACTION');
+    expect(attractions).toHaveLength(5);
   });
 });
 
