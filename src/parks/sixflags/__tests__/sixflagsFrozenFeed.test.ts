@@ -588,6 +588,18 @@ describe('a frozen snapshot of a park its hours list closed', () => {
     expect(frozenWarnings()).toEqual([]);
   });
 
+  test('a day listed with no hours counts as closed, as off-season parks list them', async () => {
+    // Off-season, several parks list every day with isParkClosed false and
+    // empty hours, and their rides read "Temp Closed" (California's Great
+    // America and Hurricane Harbor Rockford, 2026-11-29). A freeze in that
+    // shape is the same off-season noise, so it stays quiet too.
+    const probe = waterPark(venueStatus(SEP_28, '925', 'Temp Closed'));
+    probe.schedule[HHNJ] = offSeason().map(d => day(d.date, {}));
+
+    expect(await probe.liveForTest()).toEqual([]);
+    expect(frozenWarnings()).toEqual([]);
+  });
+
   test('says it once per stamp, not every poll', async () => {
     const probe = waterPark(rideOpened());
 
