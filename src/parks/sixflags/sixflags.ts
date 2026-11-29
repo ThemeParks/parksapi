@@ -222,6 +222,13 @@ const DEFAULT_SHOW_DURATION_MINUTES = 30;
 export const LIVE_FEED_MAX_AGE_MINUTES = 120;
 
 /**
+ * How many days past today a park's hours must list it shut before a frozen
+ * snapshot of it is withheld without a warning. A park that opens within the
+ * window still warns, so a freeze that will matter soon is not kept quiet.
+ */
+export const FROZEN_QUIET_CLOSED_DAYS = 7;
+
+/**
  * Venue identifiers used throughout the vendor's POI, venue-status,
  * wait-times and operating-hours responses. The same numbering is shared by
  * every park in the estate.
@@ -873,6 +880,9 @@ export class SixFlags extends Destination {
   /** Parks already warned about an unparseable stamp, so it logs once, not every poll. */
   private unparseableStampParks = new Set<number>();
 
+  /** The frozen stamp last reported quietly per park, so each is said once. */
+  private quietFrozenStamps = new Map<number, string>();
+
   /**
    * An unparseable stamp is treated as fresh, which switches the frozen-feed
    * guard off for that park. Say so once, so a vendor format change is
@@ -1408,6 +1418,37 @@ export class SixFlags extends Destination {
       && now.getTime() < new Date(constructDateTime(today, w.close, tz)).getTime());
   }
 
+  /**
+   * True only when the park's operating hours positively list it shut from
+   * now through FROZEN_QUIET_CLOSED_DAYS days ahead: no window running from
+   * last night, and every day from today on present in the vendor's answer
+   * with no park, private-event or haunt hours.
+   *
+   * Used to decide whether a withheld frozen snapshot is worth a warning,
+   * never whether to withhold it. So it fails loud, the opposite way to
+   * scheduleSaysOpen(): a failed fetch or a missing day returns false and the
+   * warning stands. The hours come from the same API host as the frozen
+   * feed, so they can be unavailable exactly when it matters.
+   *
+   * Observed 2026-11-29: Hurricane Harbor New Jersey (park 925), shut for
+   * the season, still served a venue-status snapshot stamped "Sep 28, 2026
+   * 11:03:01" holding one restaurant row and no rides, while its hours
+   * listed every day `isParkClosed`.
+   *
+   * Single-day queries, as scheduleSaysOpen() uses, each cached a day.
+   */
+  async scheduleShowsClosedAhead(parkId: number, tz: string, now: Date = new Date()): Promise<boolean> {
+    if (await this.scheduleSaysOpen(parkId, tz, now)) return false;
+    for (let offset = 0; offset <= FROZEN_QUIET_CLOSED_DAYS; offset++) {
+      const day = parkLocalDay(now, tz, offset);
+      const entry = (await this.getOperatingHours(parkId, day.key))?.dates?.find(d => d.date === day.label);
+      if (!entry) return false;
+      const park = parkWindowForDate(entry);
+      if (park || hauntWindowForDate(entry, '00:00')) return false;
+    }
+    return true;
+  }
+
   // ============================================================================
   // Status Mapping
   // ============================================================================
@@ -1775,7 +1816,20 @@ export class SixFlags extends Destination {
       this.warnIfUnparseableStamp(parkId, venueStatus.parkDateTime);
       if (isFrozenSnapshot(venueStatus.parkDateTime, tz)
         && (!isAllNotScheduled(venueStatus.venues) || await this.scheduleSaysOpen(parkId, tz))) {
-        console.warn(`[SixFlags] park ${parkId} venue-status is frozen at "${venueStatus.parkDateTime}", withholding live data`);
+        // Withheld either way. The warning is for a frozen park that is open
+        // or about to be. A park whose hours list it shut for the coming
+        // week gets one info line per stamp instead: an off-season feed that
+        // stopped refreshing is expected, and withholding it hides nothing.
+        const stamp = String(venueStatus.parkDateTime);
+        if (await this.scheduleShowsClosedAhead(parkId, tz)) {
+          if (this.quietFrozenStamps.get(parkId) !== stamp) {
+            this.quietFrozenStamps.set(parkId, stamp);
+            console.info(`[SixFlags] park ${parkId} venue-status has not refreshed since "${stamp}" and its hours list it closed for the next ${FROZEN_QUIET_CLOSED_DAYS} days, withholding live data`);
+          }
+        } else {
+          this.quietFrozenStamps.delete(parkId);
+          console.warn(`[SixFlags] park ${parkId} venue-status is frozen at "${stamp}", withholding live data`);
+        }
         return;
       }
     }

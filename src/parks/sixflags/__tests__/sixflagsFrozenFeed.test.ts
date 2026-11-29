@@ -1,6 +1,7 @@
 import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
 import {
   SixFlags, parseParkDateTime, isFrozenSnapshot, isAllNotScheduled, LIVE_FEED_MAX_AGE_MINUTES,
+  FROZEN_QUIET_CLOSED_DAYS,
 } from '../sixflags.js';
 import {CacheLib} from '../../../cache.js';
 import type {LiveData} from '@themeparks/typelib';
@@ -500,5 +501,201 @@ describe('a frozen all-Not-Scheduled snapshot, judged against the park schedule'
 
     expect(live.some(l => String(l.id).includes('-004-'))).toBe(false);
     expect(live.find(l => l.id === 'RIDE-201-00325')?.status).toBe('CLOSED');
+  });
+});
+
+describe('a frozen snapshot of a park its hours list closed', () => {
+  // Observed 2026-11-29: Hurricane Harbor New Jersey, shut since late
+  // September, still served a venue-status snapshot stamped "Sep 28, 2026
+  // 11:03:01" holding a single restaurant row and no rides. With no ride rows
+  // the off-season exemption cannot apply, so the park is withheld, which
+  // hides nothing. The warning is kept for a frozen park that is open or is
+  // about to be.
+
+  const HHNJ = 925;
+  const JACKSON = {latitude: '40.14', longitude: '-74.44'};
+  const SEP_28 = 'Sep 28, 2026 11:03:01';
+  /** 2026-11-29 12:00 Eastern. */
+  const NOV_29 = new Date('2026-11-29T17:00:00Z');
+
+  let info: ReturnType<typeof vi.spyOn>;
+  let log: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.setSystemTime(NOV_29);
+    info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    info.mockRestore();
+    log.mockRestore();
+  });
+
+  /** Every console line containing the frozen-feed warning phrase. */
+  const frozenWarnings = () => [warn, info, log]
+    .flatMap(spy => spy.mock.calls.map((c: unknown[]) => String(c[0])))
+    .filter(line => line.includes('is frozen at'));
+
+  /** `count` consecutive operating-hours days from `fromIso`, all listed closed. */
+  function closedDays(fromIso: string, count: number) {
+    return Array.from({length: count}, (_, i) => {
+      const d = new Date(`${fromIso}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      return day(`${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(0, 4)}`, {closed: true});
+    });
+  }
+
+  /** Yesterday through comfortably past the quiet window, all closed. */
+  const offSeason = () => closedDays('2026-11-28', FROZEN_QUIET_CLOSED_DAYS + 4);
+
+  function waterPark(feed: Feed): Probe {
+    const probe = new Probe();
+    probe.parks = [{parkId: HHNJ, code: 'HHNJ', name: 'Hurricane Harbor New Jersey', waterParks: []}];
+    probe.poi = [{fimsId: 'RIDE-925-00001', name: 'Tornado', parkId: HHNJ, venueId: 1, location: JACKSON}];
+    probe.venueStatus[HHNJ] = feed;
+    probe.schedule[HHNJ] = offSeason();
+    return probe;
+  }
+
+  /** The snapshot as observed: one restaurant row, no rides. */
+  const restaurantOnly = (): Feed => ({
+    parkDateTime: SEP_28,
+    venues: [{venueId: 4, details: [{fimsId: 'REST-925-00001', status: 'Not Scheduled'}]}],
+  });
+
+  /** A frozen snapshot that still lists a ride open. */
+  const rideOpened = (): Feed => venueStatus(SEP_28, '925', 'Opened');
+
+  /** Replace one day of the probe's schedule. */
+  function setDay(probe: Probe, entry: ReturnType<typeof day>) {
+    probe.schedule[HHNJ] = (probe.schedule[HHNJ] ?? []).map(d => d.date === entry.date ? entry : d);
+  }
+
+  test('withholds the observed restaurant-only snapshot without the warning', async () => {
+    const probe = waterPark(restaurantOnly());
+
+    expect(await probe.liveForTest()).toEqual([]);
+    expect(frozenWarnings()).toEqual([]);
+    expect(info).toHaveBeenCalledWith(expect.stringContaining(`park ${HHNJ} venue-status has not refreshed since "${SEP_28}"`));
+  });
+
+  test('withholds a snapshot that still lists a ride open, without the warning', async () => {
+    const probe = waterPark(rideOpened());
+
+    expect(await probe.liveForTest()).toEqual([]);
+    expect(frozenWarnings()).toEqual([]);
+  });
+
+  test('says it once per stamp, not every poll', async () => {
+    const probe = waterPark(rideOpened());
+
+    await probe.liveForTest();
+    CacheLib.clearByClassName('Probe');
+    await probe.liveForTest();
+
+    expect(info).toHaveBeenCalledTimes(1);
+  });
+
+  test('warns when the hours list the park open today', async () => {
+    const probe = waterPark(rideOpened());
+    setDay(probe, day('11/29/2026', {open: '10:00', close: '18:00'}));
+
+    expect(await probe.liveForTest()).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`park ${HHNJ} venue-status is frozen at "${SEP_28}"`));
+  });
+
+  test('warns when the park opens on the last day of the window', async () => {
+    const probe = waterPark(rideOpened());
+    setDay(probe, day('12/06/2026', {open: '10:00', close: '18:00'})); // today + 7
+
+    expect(await probe.liveForTest()).toEqual([]);
+    expect(frozenWarnings()).toHaveLength(1);
+  });
+
+  test('stays quiet when the park opens the day after the window', async () => {
+    const probe = waterPark(rideOpened());
+    setDay(probe, day('12/07/2026', {open: '10:00', close: '18:00'})); // today + 8
+
+    expect(await probe.liveForTest()).toEqual([]);
+    expect(frozenWarnings()).toEqual([]);
+  });
+
+  test('warns for a private buyout in the window', async () => {
+    const probe = waterPark(rideOpened());
+    setDay(probe, {...day('12/02/2026', {}), operatings: [
+      {operatingTypeId: 24, operatingTypeName: 'Park', items: [{timeFrom: '10:00', timeTo: '18:00', isBuyout: true}]},
+    ]} as any);
+
+    await probe.liveForTest();
+
+    expect(frozenWarnings()).toHaveLength(1);
+  });
+
+  test('warns for a haunt night in the window', async () => {
+    const probe = waterPark(rideOpened());
+    setDay(probe, {...day('12/01/2026', {}), operatings: [
+      {operatingTypeId: 25, operatingTypeName: 'Haunt', items: [{timeFrom: '19:00', timeTo: '23:00'}]},
+    ]} as any);
+
+    await probe.liveForTest();
+
+    expect(frozenWarnings()).toHaveLength(1);
+  });
+
+  test('warns after midnight while last night\'s hours are still running', async () => {
+    vi.setSystemTime(new Date('2026-11-29T05:30:00Z')); // 00:30 Eastern on the 29th
+    const probe = waterPark(rideOpened());
+    setDay(probe, day('11/28/2026', {open: '18:00', close: '01:00'}));
+
+    expect(await probe.liveForTest()).toEqual([]);
+    expect(frozenWarnings()).toHaveLength(1);
+  });
+
+  test('warns when the hours could not be fetched', async () => {
+    const probe = waterPark(rideOpened());
+    probe.schedule[HHNJ] = null;
+
+    expect(await probe.liveForTest()).toEqual([]);
+    expect(frozenWarnings()).toHaveLength(1);
+  });
+
+  test('warns when a day in the window is missing from the hours', async () => {
+    const probe = waterPark(restaurantOnly());
+    probe.schedule[HHNJ] = offSeason().filter(d => d.date !== '12/03/2026');
+
+    expect(await probe.liveForTest()).toEqual([]);
+    expect(frozenWarnings()).toHaveLength(1);
+  });
+
+  test('warns once the season comes into the window, after being quiet', async () => {
+    const probe = waterPark(rideOpened());
+    await probe.liveForTest();
+    expect(frozenWarnings()).toEqual([]);
+
+    setDay(probe, day('12/05/2026', {open: '10:00', close: '18:00'}));
+    CacheLib.clearByClassName('Probe');
+    await probe.liveForTest();
+
+    expect(frozenWarnings()).toHaveLength(1);
+  });
+
+  test('a fresh snapshot of a closed park is published and never consults the window', async () => {
+    const probe = waterPark(venueStatus('Nov 29, 2026 11:59:00', '925', 'Not Scheduled'));
+    const closedAhead = vi.spyOn(probe, 'scheduleShowsClosedAhead');
+
+    const live = await probe.liveForTest();
+
+    expect(live.find(l => l.id === 'RIDE-925-00325')?.status).toBe('CLOSED');
+    expect(closedAhead).not.toHaveBeenCalled();
+  });
+
+  test('an off-season all-Not-Scheduled snapshot still publishes CLOSED, as before', async () => {
+    const probe = waterPark(venueStatus(SEP_28, '925', 'Not Scheduled'));
+
+    expect((await probe.liveForTest()).find(l => l.id === 'RIDE-925-00325')?.status).toBe('CLOSED');
+    expect(info).not.toHaveBeenCalled();
+    expect(frozenWarnings()).toEqual([]);
   });
 });
