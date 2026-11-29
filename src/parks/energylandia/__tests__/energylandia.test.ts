@@ -435,7 +435,7 @@ describe('Energy Pass entrance pins are not rides', () => {
  * guessed into RESTAURANT.
  */
 describe('Christmas-market stalls are not rides', () => {
-  const ORG = 'cd342cb5-d1ea-42df-a082-312de4af9ba1';
+  const ORG = 'org';
   const winterTag = {arrayValue: {values: [{stringValue: 'winterKingdom'}]}};
   const blankDesc = {mapValue: {fields: {PL: {stringValue: ''}, EN: {stringValue: ''}}}};
   const point = (id: string, metadata: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
