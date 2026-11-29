@@ -22,6 +22,8 @@ import {
   MARKET_STALLS_LAST_GOOD_KEY,
   MARKET_STALLS_BYPASS_KEY,
   agendaDateKey,
+  agendaKeyToDate,
+  agendaSchedule,
   hasAgendaEntries,
   parseAgendaSlots,
   resolveAgendaVenueId,
@@ -1902,8 +1904,8 @@ describe('Energylandia — shows end to end', () => {
  * Winter shows publish their performances in a date-keyed `agenda` instead of
  * the weekday `timetable`, which they leave empty. Keys are `DDMMYYYY`; each
  * slot is `{time, active, place, timeEnd?}` with park-local `HH:mm` times and a
- * free-text, localised `place`. The park's app reads the agenda entry for the
- * date whenever a show has any agenda entries, and the timetable otherwise.
+ * free-text, localised `place`. A show with any agenda entries is scheduled
+ * from the agenda entry for the date, and from the timetable otherwise.
  */
 type AgendaSlotFixture = {time?: string; timeEnd?: string; active?: boolean; place?: string; raw?: any};
 const agendaSlot = (s: AgendaSlotFixture) => s.raw ?? ({mapValue: {fields: {
@@ -1921,6 +1923,46 @@ describe('agenda-scheduled shows', () => {
     test('is DDMMYYYY, zero-padded', () => {
       expect(agendaDateKey('2026-11-29')).toBe('29112026');
       expect(agendaDateKey('2027-01-05')).toBe('05012027');
+    });
+  });
+
+  describe('agendaKeyToDate', () => {
+    test('reads a DDMMYYYY key and rejects anything else', () => {
+      expect(agendaKeyToDate('28112026')).toBe('2026-11-28');
+      expect(agendaKeyToDate('05012027')).toBe('2027-01-05');
+      expect(agendaKeyToDate('2026-11-28')).toBeUndefined();
+      expect(agendaKeyToDate('28-11-2026')).toBeUndefined();
+      expect(agendaKeyToDate('2811202')).toBeUndefined();   // unpadded
+      expect(agendaKeyToDate('31022027')).toBeUndefined();  // no such day
+      expect(agendaKeyToDate('20261128')).toBeUndefined();  // YYYYMMDD
+    });
+  });
+
+  describe('agendaSchedule', () => {
+    const winter = agenda({'28112026': [{time: '12:30'}], '31012027': [{time: '12:30'}]});
+
+    test('an agenda in range schedules the show', () => {
+      expect(agendaSchedule(winter, '2026-11-29')).toBe('agenda');
+    });
+
+    test('inside 60 days of its last entry the agenda still governs, so a lingering show has no performances', () => {
+      expect(agendaSchedule(winter, '2027-02-07')).toBe('agenda');
+      expect(agendaSchedule(winter, '2027-04-01')).toBe('agenda');   // day 60
+    });
+
+    test('a stale agenda gives way to the timetable', () => {
+      expect(agendaSchedule(winter, '2027-04-02')).toBe('timetable'); // day 61
+      expect(agendaSchedule(winter, '2027-07-04')).toBe('timetable');
+      expect(agendaSchedule(winter, '2026-09-01')).toBe('timetable'); // well before it starts
+    });
+
+    test('entries under keys that are not DDMMYYYY dates are unreadable', () => {
+      expect(agendaSchedule(agenda({'2026-11-28': [{time: '12:30'}]}), '2026-11-29')).toBe('unreadable');
+      // An unreadable key beside a readable one is just ignored.
+      expect(agendaSchedule(agenda({'2026-11-28': [{time: '12:30'}], '29112026': [{time: '13:00'}]}), '2026-11-29'))
+        .toBe('agenda');
+      expect(agendaSchedule(agenda({'2026-11-28': []}), '2026-11-29')).toBe('timetable');
+      expect(agendaSchedule(undefined, '2026-11-29')).toBe('timetable');
     });
   });
 
@@ -2021,6 +2063,22 @@ describe('agenda-scheduled shows', () => {
       expect(resolveAgendaVenueId(one('71. Ice Cream Lab'), VENUES)).toBeUndefined(); // inactive venue
       expect(resolveAgendaVenueId(one('1000. Placeholder'), VENUES)).toBeUndefined();
       expect(resolveAgendaVenueId(undefined, VENUES)).toBeUndefined();
+    });
+
+    test('a switched-off slot at an unlinked place does not strip the venue', () => {
+      expect(resolveAgendaVenueId(agenda({'29112026': [
+        {time: '12:30', place: '168. Ice Factory'},
+        {time: '15:00', place: 'Strefa Formuła', active: false},
+      ]}), VENUES)).toBe('ice');
+    });
+
+    test('the right name on a document with the wrong number does not match', () => {
+      const misnumbered = [venue('ice1000', int(1000), '168. Ice Factory')];
+      expect(resolveAgendaVenueId(agenda({'29112026': [{time: '12:30', place: '168. Ice Factory'}]}), misnumbered))
+        .toBeUndefined();
+      const renumbered = [venue('ice169', int(169), '168. Ice Factory')];
+      expect(resolveAgendaVenueId(agenda({'29112026': [{time: '12:30', place: '168. Ice Factory'}]}), renumbered))
+        .toBeUndefined();
     });
 
     test('a show that also plays at an unlinked place gets no venue', () => {
@@ -2137,6 +2195,42 @@ describe('agenda-scheduled shows', () => {
       const live = await liveFor('2026-12-01T12:00:00Z');
       expect(live.ornaments).toEqual({id: 'energylandia-show-ornaments', status: 'CLOSED'});
       expect(live.santa).toEqual({id: 'energylandia-show-santa', status: 'CLOSED'});
+    });
+
+    test('an agenda whose keys changed format falls back to the timetable, and says so once', async () => {
+      const reKeyed = (id: string) => showDoc(id, {active: bool(true), duration: str('15'),
+        name: nameMap({EN: id}),
+        timetable: timetable({sunday: [{time: '15:00'}]}),
+        agenda: agenda({'2026-11-28': [{time: '12:30'}], '2026-11-29': [{time: '12:30'}]})});
+      const p = park();
+      p.getShowDocs = async () => [reKeyed('a'), reKeyed('b')];
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));
+      const live = Object.fromEntries((await p.getLiveData())
+        .filter((l: any) => l.id.startsWith('energylandia-show-')).map((l: any) => [l.id, l]));
+      expect(live['energylandia-show-a'].showtimes.map((t: any) => t.startTime)).toEqual(['2026-11-29T15:00:00+01:00']);
+      expect(live['energylandia-show-b'].showtimes.map((t: any) => t.startTime)).toEqual(['2026-11-29T15:00:00+01:00']);
+      const agendaWarnings = warn.mock.calls.filter((c) => /no DDMMYYYY date key/.test(String(c[0])));
+      expect(agendaWarnings).toHaveLength(1);
+      expect(String(agendaWarnings[0][0])).toMatch(/^\[Energylandia\] 2 show agenda/);
+      warn.mockRestore();
+    });
+
+    test('a winter show lingering into February goes CLOSED; a stale agenda gives way in summer', async () => {
+      const lingering = showDoc('linger', {active: bool(true), duration: str('15'),
+        name: nameMap({EN: 'Linger'}),
+        timetable: timetable({sunday: [{time: '15:00'}]}),
+        agenda: agenda({'30012027': [{time: '12:30'}], '31012027': [{time: '12:30'}]})});
+      const p = park(['2027-02-07', '2027-07-04']);
+      p.getShowDocs = async () => [lingering];
+
+      vi.setSystemTime(new Date('2027-02-07T12:00:00Z')); // a Sunday, 7 days after the agenda ends
+      const feb = (await p.getLiveData()).find((l: any) => l.id === 'energylandia-show-linger');
+      expect(feb).toEqual({id: 'energylandia-show-linger', status: 'CLOSED'});
+
+      vi.setSystemTime(new Date('2027-07-04T10:00:00Z')); // a summer Sunday
+      const jul = (await p.getLiveData()).find((l: any) => l.id === 'energylandia-show-linger');
+      expect(jul.showtimes.map((t: any) => t.startTime)).toEqual(['2027-07-04T15:00:00+02:00']);
     });
 
     test('a day the park does not operate publishes no agenda performances', async () => {

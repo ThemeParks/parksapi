@@ -445,10 +445,9 @@ const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
  * The key a show's `agenda` uses for a park-local `YYYY-MM-DD` date.
  *
  * Winter shows carry their performances in a date-keyed `agenda` map rather
- * than the weekday `timetable`. Its keys are `DDMMYYYY` ("28112026" is 28
- * November 2026): the app builds them from the date's day, month and full year,
- * zero-padded, and the 28 keys published for the 2026/27 winter are exactly the
- * 28 winter days in the operating calendar. Built by slicing the park-local
+ * than the weekday `timetable`. Its keys are `DDMMYYYY`, zero-padded
+ * ("28112026" is 28 November 2026), and the 28 keys published for the 2026/27
+ * winter are exactly the 28 winter days in the operating calendar. Built by slicing the park-local
  * date string, never from a `Date`, so the server's own timezone cannot shift
  * the key onto the wrong day.
  */
@@ -458,14 +457,14 @@ export function agendaDateKey(date: string): string {
 }
 
 /**
- * Does this show schedule by `agenda`? True when any date in it lists at least
- * one slot, which is the test the park's app applies.
+ * Does this show have an `agenda`? True when any date in it lists at least
+ * one slot.
  *
- * When it does, the agenda is the show's whole schedule: the app reads the
- * day's agenda entry and never falls back to the weekday `timetable`, so a
- * date missing from the agenda has no performances even if the timetable has
- * slots for that weekday. One winter show carries both today, with the same
- * 12:30 slot in each.
+ * When it does, the agenda is the show's whole schedule and replaces the
+ * weekday `timetable`: a date missing from the agenda has no performances even
+ * if the timetable has slots for that weekday. One winter show carries both
+ * today, with the same 12:30 slot in each. `agendaSchedule` adds the two
+ * guards that decide whether the agenda is actually used.
  */
 export function hasAgendaEntries(agenda: FsValue | undefined): boolean {
   const days = agenda?.mapValue?.fields;
@@ -500,13 +499,67 @@ export function parseAgendaSlots(agenda: FsValue | undefined, date: string): Sho
 }
 
 /**
- * A show's performances on one park-local date, the way the park's app picks
- * them: the agenda entry for the date when the show schedules by agenda,
- * otherwise the timetable entry for the weekday.
+ * The park-local `YYYY-MM-DD` an agenda key names, or undefined when the key is
+ * not a real date in the `DDMMYYYY` form.
  */
-export function showSlotsForDate(doc: FsDoc, date: string, weekday: Weekday): ShowSlot[] {
+export function agendaKeyToDate(key: string): string | undefined {
+  const m = /^(\d{2})(\d{2})(\d{4})$/.exec(key);
+  if (!m) return undefined;
+  const [, day, month, year] = m;
+  const t = Date.UTC(Number(year), Number(month) - 1, Number(day));
+  const back = new Date(t);
+  if (back.getUTCDate() !== Number(day) || back.getUTCMonth() !== Number(month) - 1) return undefined;
+  return `${year}-${month}-${day}`;
+}
+
+/** How far a show's agenda may lie from a date and still be its schedule. */
+const AGENDA_HORIZON_DAYS = 60;
+
+/**
+ * Which field schedules a show on one park-local date.
+ *
+ * - `'timetable'`: the show has no agenda entries, or none of its dated
+ *   entries lies within 60 days of the date. Without the horizon, last
+ *   winter's agenda, left in place, would override a summer timetable and
+ *   publish every summer day as having no performances. Inside it, a date past
+ *   the last agenda entry still reads the agenda and has no performances, so a
+ *   winter show lingering into February goes CLOSED rather than falling back.
+ * - `'unreadable'`: the agenda has entries but no key is a `DDMMYYYY` date,
+ *   so the key format has changed. The timetable is used, and the caller
+ *   reports it, rather than publishing every agenda show as having no
+ *   performances without a word.
+ * - `'agenda'`: otherwise.
+ */
+export function agendaSchedule(agenda: FsValue | undefined, date: string): 'agenda' | 'timetable' | 'unreadable' {
+  if (!hasAgendaEntries(agenda)) return 'timetable';
+  const target = Date.parse(`${date}T00:00:00Z`);
+  let readable = false;
+  for (const [key, day] of Object.entries(agenda?.mapValue?.fields || {})) {
+    if ((day?.arrayValue?.values?.length ?? 0) === 0) continue;
+    const keyDate = agendaKeyToDate(key);
+    if (!keyDate) continue;
+    readable = true;
+    const days = Math.abs(Date.parse(`${keyDate}T00:00:00Z`) - target) / 86_400_000;
+    if (days <= AGENDA_HORIZON_DAYS) return 'agenda';
+  }
+  return readable ? 'timetable' : 'unreadable';
+}
+
+/**
+ * A show's performances on one park-local date: the agenda entry for the date
+ * when the show schedules by agenda, otherwise the timetable entry for the
+ * weekday. See `agendaSchedule` for when the agenda applies.
+ */
+export function showSlotsForDate(
+  doc: FsDoc,
+  date: string,
+  weekday: Weekday,
+  onUnreadableAgenda?: () => void,
+): ShowSlot[] {
   const agenda = doc.fields?.agenda;
-  return hasAgendaEntries(agenda)
+  const source = agendaSchedule(agenda, date);
+  if (source === 'unreadable') onUnreadableAgenda?.();
+  return source === 'agenda'
     ? parseAgendaSlots(agenda, date)
     : parseShowSlots(doc.fields?.timetable, weekday);
 }
@@ -574,10 +627,12 @@ export function parseDurationMinutes(raw: string | undefined): number | undefine
 /**
  * Turn one weekday's slots into showtimes for a specific date.
  *
- * The feed never populates `timeEnd` — all 259 slots hold an explicit null — so
- * the end time is derived from the show's own stated `duration`. That is the
- * park's own number, not an assumption about how long a show runs; when it is
- * missing or unusable the end time is left null rather than invented.
+ * A slot's end is its own `timeEnd` when it carries one. Only agenda slots do:
+ * `parseAgendaSlots` keeps a valid `timeEnd`, while `parseShowSlots`
+ * deliberately ignores the field, so weekday-timetable ends are unchanged.
+ * Otherwise the end is derived from the show's own stated `duration`. That is
+ * the park's own number, not an assumption about how long a show runs; when it
+ * is missing or unusable the end time is left null rather than invented.
  *
  * The end is formatted straight from the shifted instant with
  * `formatInTimezone`, which yields the same `YYYY-MM-DDTHH:mm:ss±HH:mm` shape as
@@ -717,9 +772,9 @@ export function buildMarketStallIndex(features: ProximiioFeature[]): string[] {
 /**
  * Is this `attractions` document a Christmas-market stall rather than a ride?
  *
- * Neither the CMS nor the map says which stalls sell food and which sell goods
- * (the app itself types food by `type: 'restaurant'` plus a `subtype`, and the
- * stalls have neither), so stalls are not re-typed as RESTAURANT: a guess would
+ * Neither the CMS nor the map says which stalls sell food and which sell goods.
+ * Food outlets are typed `type: 'restaurant'` with a `subtype`, and the stalls
+ * have neither, so stalls are not re-typed as RESTAURANT: a guess would
  * publish gift stands as dining. They are left out, as shops are.
  *
  * Dropping an entity is a deletion downstream, so the map marker alone is not
@@ -1501,12 +1556,13 @@ export class Energylandia extends Destination {
     const attractionsById = new Map(
       (await this.getAttractionDocs()).map((doc) => [firestoreDocId(doc), doc]),
     );
+    const today = parkLocalDateTime(new Date(), this.timezone).date;
     const performances: Entity[] = [];
     for (const doc of shows) {
       const name = nameFor(doc);
       if (!name) continue;
 
-      const venueId = hasAgendaEntries(doc.fields?.agenda)
+      const venueId = agendaSchedule(doc.fields?.agenda, today) === 'agenda'
         ? resolveAgendaVenueId(doc.fields?.agenda, [...attractionsById.values()])
         : resolveShowVenueId(WEEKDAYS.flatMap((day) => parseShowSlots(doc.fields?.timetable, day)));
       const venueDoc = venueId ? attractionsById.get(venueId) : undefined;
@@ -1694,12 +1750,14 @@ export class Energylandia extends Destination {
     const weekday = parkLocalWeekday(now, this.timezone);
     const nowMs = now.getTime();
     const out: LiveData[] = [];
+    let unreadableAgendas = 0;
+    const onUnreadableAgenda = () => { unreadableAgendas++; };
 
     for (const doc of shows) {
       if (!this.displayNameFor(doc)) continue;
       const id = showEntityIdFromDoc(doc);
 
-      const slots = operatesToday ? showSlotsForDate(doc, date, weekday) : [];
+      const slots = operatesToday ? showSlotsForDate(doc, date, weekday, onUnreadableAgenda) : [];
       if (slots.length === 0) {
         out.push({id, status: 'CLOSED'} as LiveData);
         continue;
@@ -1716,6 +1774,13 @@ export class Energylandia extends Destination {
         status: outsideOperatingHours ? 'CLOSED' : showStatusFromShowtimes(showtimes, nowMs),
         showtimes,
       } as LiveData);
+    }
+
+    if (unreadableAgendas > 0) {
+      console.warn(
+        `[${this.constructor.name}] ${unreadableAgendas} show agenda(s) have entries but no DDMMYYYY date key — ` +
+        `publishing their weekday timetable instead`,
+      );
     }
 
     return out;
