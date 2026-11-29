@@ -1,4 +1,4 @@
-import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
+import {describe, test, expect, beforeEach, afterEach, afterAll, vi} from 'vitest';
 import {
   Energylandia,
   fsId,
@@ -19,9 +19,13 @@ import {
   buildMarketStallIndex,
   isMarketStall,
   isStallPlaceholder,
+  MARKET_STALLS_LAST_GOOD_KEY,
   WEEKDAYS,
 } from '../energylandia.js';
 import {CacheLib} from '../../../cache.js';
+import {PERSISTENT_KEY_FRAGMENTS} from '../../../cacheKeys.js';
+import {stopHttpQueue} from '../../../http.js';
+import {setHttpTransport} from '../../../httpProxy.js';
 
 const doc = (id: string, fields: Record<string, any>) => ({
   name: `projects/p/databases/(default)/documents/attractions/${id}`,
@@ -712,11 +716,12 @@ describe('Christmas-market stalls are not rides', () => {
     later(13 * HOUR);
     expect(await attractionIds(p)).toEqual(RIDES);
 
-    // The empty answer is cached for minutes, not hours.
+    // The empty answer is cached for minutes, not hours. Each recompute reads
+    // the pages, then re-reads them past the HTTP cache because it found none.
     const before = calls;
     later(6 * MIN);
     await attractionIds(p);
-    expect(calls).toBe(before + 1);
+    expect(calls).toBe(before + 2);
   });
 
   test('an empty answer with no last good list fails open', async () => {
@@ -748,6 +753,77 @@ describe('Christmas-market stalls are not rides', () => {
     broken = true;
     later(13 * HOUR);
     await expect(p.getMarketStallFeatureIds()).rejects.toThrow(/page 1 returned no features array/);
+    expect(await attractionIds(p)).toEqual(RIDES);
+    warn.mockRestore();
+  });
+
+  test('a read cut short by a truncated page never un-filters a stall it missed', async () => {
+    clockAt('2026-11-28T09:00:00Z'); // 10:00 in Warsaw
+    const p = park();
+    // Page 0 is full and holds one stall; the other stall sits on page 1.
+    const page0 = [...Array.from({length: 249}, (_, i) => point(`filler-${i}`, {})), FEATURES[2]];
+    const page1Full = FEATURES.filter((f) => f !== FEATURES[2]);
+    let truncated = false;
+    p.fetchProximiioFeatures = async (from: number) => ({json: async () => ({
+      features: from === 0 ? page0
+        // Short page that still answers 200, missing the F21 stall.
+        : truncated ? page1Full.filter((f) => !f.id.endsWith(':f-f21')) : page1Full,
+    })});
+
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    truncated = true;
+    later(13 * HOUR);
+    const entityIds = new Set((await p.getEntities()).map((e: any) => e.id));
+    expect(entityIds.has('energylandia-gifts')).toBe(false);
+    expect(entityIds.has('energylandia-churros')).toBe(false);
+    const live = (await p.getLiveData()).map((l: any) => l.id);
+    expect(live).not.toContain('energylandia-gifts');
+    expect(live).not.toContain('energylandia-churros');
+  });
+
+  test('a stall id not seen for 30 days ages out', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fail = false;
+    let features: any[] = FEATURES;
+    p.fetchProximiioFeatures = async () => {
+      if (fail) throw new Error('proximiio 503');
+      return {json: async () => ({features})};
+    };
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    // Day 20: a good read that no longer carries the F21 stall. The record is
+    // rewritten, so its own TTL restarts, but F21 keeps its day-0 stamp.
+    features = FEATURES.filter((f) => !f.id.endsWith(':f-f21'));
+    later(20 * 24 * HOUR);
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    // Day 31, during an outage: F21 has aged out, M5 has not.
+    fail = true;
+    later(11 * 24 * HOUR);
+    expect(await attractionIds(p)).toEqual(['energylandia-gifts', ...RIDES].sort());
+    warn.mockRestore();
+  });
+
+  test('the last-good record is persistent state, kept by a routine cache flush', async () => {
+    expect(PERSISTENT_KEY_FRAGMENTS.some((f) => MARKET_STALLS_LAST_GOOD_KEY.includes(f))).toBe(true);
+
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fail = false;
+    p.fetchProximiioFeatures = async () => {
+      if (fail) throw new Error('proximiio 503');
+      return {json: async () => ({features: FEATURES})};
+    };
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    // An operator flush drops the cached index but not the record.
+    CacheLib.clear();
+    expect(CacheLib.get(MARKET_STALLS_LAST_GOOD_KEY)).not.toBeNull();
+    fail = true;
     expect(await attractionIds(p)).toEqual(RIDES);
     warn.mockRestore();
   });
@@ -1787,4 +1863,66 @@ describe('Energylandia — shows end to end', () => {
     const ids = live.map((l: any) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
+});
+
+/**
+ * Through the real `@http` layer, with only the network replaced. Feature
+ * pages are HTTP-cached for 12 hours, so the five-minute retry on an empty
+ * stall list only reaches Proximiio if the recompute reads past that cache.
+ * Kept last in the file because it stops the shared HTTP queue.
+ */
+describe('Christmas-market stalls — an empty answer re-reads past the HTTP cache', () => {
+  afterEach(() => {
+    setHttpTransport(null);
+    CacheLib.clear({includePersistent: true});
+    vi.useRealTimers();
+  });
+  afterAll(() => stopHttpQueue());
+
+  test('stalls the map service starts serving are filtered within minutes, not 12 hours', async () => {
+    CacheLib.clear({includePersistent: true});
+
+    const placeholder = (id: string, feature: string) => doc(id, {
+      active: bool(true), type: str('attraction'), open: bool(true),
+      name: nameMap({PL: id}), number: int(1000), queueTimeId: str(''),
+      subtype: {nullValue: null}, proximiioId: str(`org:${feature}`),
+    });
+    const p: any = new Energylandia({config: {
+      ...BLANK_CONFIG, proximiioBaseUrl: 'http://127.0.0.1:9', proximiioToken: 'token',
+    }});
+    p.getShowDocs = async () => [];
+    p.getCalendarPeriods = async () => [];
+    p.getAttractionDocs = async () => [placeholder('iglo', 'f-iglo'), placeholder('churros', 'f-m5')];
+
+    let marketPublished = false;
+    let networkCalls = 0;
+    setHttpTransport(async () => {
+      networkCalls++;
+      const stall = {zrodlo: 'jarmarki-2026', nr: 'M5'};
+      const features = [
+        {id: 'org:f-iglo', geometry: {type: 'Point', coordinates: [19.4, 49.99]}, properties: {metadata: {}}},
+        {id: 'org:f-m5', geometry: {type: 'Point', coordinates: [19.4, 49.99]},
+          properties: {metadata: marketPublished ? stall : {}}},
+      ];
+      return new Response(JSON.stringify({features}), {status: 200, headers: {'content-type': 'application/json'}});
+    });
+
+    const ids = async () => (await p.getEntities())
+      .filter((e: any) => e.entityType === 'ATTRACTION').map((e: any) => e.id).sort();
+
+    // First run: no market features yet, no last-good record. Fails open.
+    expect(await ids()).toEqual(['energylandia-churros', 'energylandia-iglo']);
+
+    // The map service starts serving the market. The cached page still says
+    // otherwise, and stays cached for 12 hours.
+    // The five-minute index entry lapses. (The real clock is kept: a frozen
+    // one also freezes the HTTP queue's rate limiter.) The 12-hour page cache
+    // is left in place, which is the point of the test.
+    marketPublished = true;
+    const before = networkCalls;
+    const cleared = CacheLib.clearMatching('Energylandia', {contains: 'getMarketStallFeatureIds'});
+    expect(cleared.cleared).toBeGreaterThan(0);
+    expect(await ids()).toEqual(['energylandia-iglo']);
+    expect(networkCalls).toBeGreaterThan(before);
+  }, 20000);
 });

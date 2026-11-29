@@ -77,7 +77,7 @@ export const PERSISTENT_KEY_FRAGMENTS = Object.freeze([
   // Energylandia's last known Christmas-market stall ids. Losing it during a
   // map-service outage republishes every stall as an attraction and deletes
   // it again on recovery.
-  ':marketStalls:lastGood',
+  'energylandia:marketStalls:lastGood',
 ] as const);
 
 /**
