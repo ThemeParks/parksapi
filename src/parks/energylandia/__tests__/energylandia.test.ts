@@ -21,6 +21,10 @@ import {
   isStallPlaceholder,
   MARKET_STALLS_LAST_GOOD_KEY,
   MARKET_STALLS_BYPASS_KEY,
+  agendaDateKey,
+  hasAgendaEntries,
+  parseAgendaSlots,
+  resolveAgendaVenueId,
   WEEKDAYS,
 } from '../energylandia.js';
 import {CacheLib} from '../../../cache.js';
@@ -1891,6 +1895,268 @@ describe('Energylandia — shows end to end', () => {
     const live = await park(['2026-08-09']).getLiveData();
     const ids = live.map((l: any) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+/**
+ * Winter shows publish their performances in a date-keyed `agenda` instead of
+ * the weekday `timetable`, which they leave empty. Keys are `DDMMYYYY`; each
+ * slot is `{time, active, place, timeEnd?}` with park-local `HH:mm` times and a
+ * free-text, localised `place`. The park's app reads the agenda entry for the
+ * date whenever a show has any agenda entries, and the timetable otherwise.
+ */
+type AgendaSlotFixture = {time?: string; timeEnd?: string; active?: boolean; place?: string; raw?: any};
+const agendaSlot = (s: AgendaSlotFixture) => s.raw ?? ({mapValue: {fields: {
+  ...(s.time !== undefined ? {time: str(s.time)} : {}),
+  active: bool(s.active ?? true),
+  place: nameMap({PL: s.place ?? 'Dziedziniec', EN: (s.place ?? 'Courtyard').replace(/^\d+\.\s*/, '')}),
+  ...(s.timeEnd !== undefined ? {timeEnd: str(s.timeEnd)} : {}),
+}}});
+const agenda = (days: Record<string, AgendaSlotFixture[]>) => ({mapValue: {fields: Object.fromEntries(
+  Object.entries(days).map(([key, slots]) => [key, {arrayValue: {values: slots.map(agendaSlot)}}]),
+)}});
+
+describe('agenda-scheduled shows', () => {
+  describe('agendaDateKey', () => {
+    test('is DDMMYYYY, zero-padded', () => {
+      expect(agendaDateKey('2026-11-29')).toBe('29112026');
+      expect(agendaDateKey('2027-01-05')).toBe('05012027');
+    });
+  });
+
+  describe('hasAgendaEntries', () => {
+    test('only an agenda with at least one slot counts', () => {
+      expect(hasAgendaEntries(undefined)).toBe(false);
+      expect(hasAgendaEntries({mapValue: {}})).toBe(false);
+      expect(hasAgendaEntries(agenda({'29112026': []}))).toBe(false);
+      expect(hasAgendaEntries(agenda({'28112026': [], '29112026': [{time: '12:30'}]}))).toBe(true);
+    });
+  });
+
+  describe('parseAgendaSlots', () => {
+    test('a normal day: sorted, with a stated end kept', () => {
+      const a = agenda({'29112026': [
+        {time: '16:00', place: '238. Town Hall Theatre'},
+        {time: '12:30', timeEnd: '17:30', place: '164. Lancelot Shop'},
+      ]});
+      expect(parseAgendaSlots(a, '2026-11-29')).toEqual([
+        {time: '12:30', timeEnd: '17:30'},
+        {time: '16:00', timeEnd: undefined},
+      ]);
+    });
+
+    test('a date with no agenda entry has no performances', () => {
+      const a = agenda({'28112026': [{time: '12:30'}]});
+      expect(parseAgendaSlots(a, '2026-11-29')).toEqual([]);
+      expect(parseAgendaSlots(undefined, '2026-11-29')).toEqual([]);
+    });
+
+    test('malformed slots are skipped, and a bad end falls back, without throwing', () => {
+      const a = agenda({'29112026': [
+        {time: '25:99'},
+        {},                                   // no time at all
+        {time: '13:00', active: false},       // switched off by the park
+        {raw: {stringValue: 'not a slot'}},
+        {time: '14:00', timeEnd: 'soon'},
+        {time: '15:00', timeEnd: '14:30'},    // ends before it starts
+        {time: '16:00', timeEnd: '16:00'},
+        {time: ' 17:00 ', timeEnd: '17:20'},
+      ]});
+      expect(parseAgendaSlots(a, '2026-11-29')).toEqual([
+        {time: '14:00', timeEnd: undefined},
+        {time: '15:00', timeEnd: undefined},
+        {time: '16:00', timeEnd: undefined},
+        {time: '17:00', timeEnd: '17:20'},
+      ]);
+    });
+  });
+
+  describe('times across the DST changes in Europe/Warsaw', () => {
+    test('the offset follows the date, on both sides of each change', () => {
+      const slots = [{time: '12:30', timeEnd: '13:00'}];
+      expect(buildShowtimes(slots, '2026-10-24', 'Europe/Warsaw', 15)[0])
+        .toEqual({type: 'Performance Time', startTime: '2026-10-24T12:30:00+02:00', endTime: '2026-10-24T13:00:00+02:00'});
+      expect(buildShowtimes(slots, '2026-10-25', 'Europe/Warsaw', 15)[0])
+        .toEqual({type: 'Performance Time', startTime: '2026-10-25T12:30:00+01:00', endTime: '2026-10-25T13:00:00+01:00'});
+      expect(buildShowtimes(slots, '2027-03-27', 'Europe/Warsaw', 15)[0].startTime).toBe('2027-03-27T12:30:00+01:00');
+      expect(buildShowtimes(slots, '2027-03-28', 'Europe/Warsaw', 15)[0].startTime).toBe('2027-03-28T12:30:00+02:00');
+    });
+
+    test('an agenda keyed on the change day reads that day', () => {
+      const a = agenda({'28032027': [{time: '12:30', timeEnd: '17:30'}]});
+      const shows = buildShowtimes(parseAgendaSlots(a, '2027-03-28'), '2027-03-28', 'Europe/Warsaw', 15);
+      expect(shows).toEqual([{type: 'Performance Time',
+        startTime: '2027-03-28T12:30:00+02:00', endTime: '2027-03-28T17:30:00+02:00'}]);
+    });
+  });
+
+  describe('resolveAgendaVenueId', () => {
+    const venue = (id: string, number: any, name: string, active = true) => doc(id, {
+      active: bool(active), type: str('restaurant'), number, name: nameMap({PL: name, EN: name}),
+    });
+    const VENUES = [
+      venue('ice', int(168), '168. Ice Factory'),
+      venue('hall', int(238), '238. Town Hall Theatre'),
+      venue('dupA', int(239), '239. Twin'),
+      venue('dupB', int(239), '239. Twin'),
+      venue('old', int(71), '71. Ice Cream Lab', false),
+      venue('ph', int(1000), '1000. Placeholder'),
+    ];
+
+    test('a numbered place matching one active document on number and name', () => {
+      expect(resolveAgendaVenueId(agenda({
+        '28112026': [{time: '12:30', place: '168. Ice Factory'}],
+        '29112026': [{time: '12:30', place: '168. Ice Factory'}],
+      }), VENUES)).toBe('ice');
+      // The English place drops the number; the Polish one is what links.
+      expect(resolveAgendaVenueId(agenda({'29112026': [{time: '12:30', place: '238. Town Hall Theatre'}]}), VENUES))
+        .toBe('hall');
+    });
+
+    test('anything less certain links to nothing', () => {
+      const one = (place: string) => agenda({'29112026': [{time: '12:30', place}]});
+      expect(resolveAgendaVenueId(one('Strefa Formuła'), VENUES)).toBeUndefined();
+      expect(resolveAgendaVenueId(one('168. Ice Palace'), VENUES)).toBeUndefined();   // number, wrong name
+      expect(resolveAgendaVenueId(one('239. Twin'), VENUES)).toBeUndefined();         // two documents
+      expect(resolveAgendaVenueId(one('71. Ice Cream Lab'), VENUES)).toBeUndefined(); // inactive venue
+      expect(resolveAgendaVenueId(one('1000. Placeholder'), VENUES)).toBeUndefined();
+      expect(resolveAgendaVenueId(undefined, VENUES)).toBeUndefined();
+    });
+
+    test('a show that also plays at an unlinked place gets no venue', () => {
+      expect(resolveAgendaVenueId(agenda({'29112026': [
+        {time: '13:45', place: 'Strefa Formuła'},
+        {time: '16:30', place: '168. Ice Factory'},
+      ]}), VENUES)).toBeUndefined();
+    });
+  });
+
+  describe('end to end', () => {
+    const SHOWS = [
+      // A meet-and-greet window with a stated end, at a numbered venue.
+      showDoc('santa', {active: bool(true), duration: str('10'),
+        name: nameMap({EN: 'Meeting with Santa Claus'}),
+        timetable: timetable({}),
+        agenda: agenda({
+          '29112026': [{time: '12:30', timeEnd: '17:30', place: '164. Lancelot Shop'}],
+          '28112026': [{time: '12:30', timeEnd: '17:30', place: '164. Lancelot Shop'}],
+        })}),
+      // Several short performances with no stated end.
+      showDoc('elf', {active: bool(true), duration: str('15'),
+        name: nameMap({EN: 'Elfastycznie!'}),
+        timetable: timetable({}),
+        agenda: agenda({'29112026': [
+          {time: '12:30', place: '238. Town Hall Theatre'},
+          {time: '14:00', place: '238. Town Hall Theatre'},
+        ]})}),
+      // Both a weekday timetable and an agenda, with the same 12:30 slot.
+      showDoc('ornaments', {active: bool(true), duration: str('15'),
+        name: nameMap({EN: 'Christmas Ornaments Workshop'}),
+        timetable: timetable({
+          sunday: [{time: '12:30', place: '71. Ice Cream Lab'}],
+          tuesday: [{time: '12:30', place: '71. Ice Cream Lab'}],
+        }),
+        agenda: agenda({'29112026': [{time: '12:30', timeEnd: '17:30', place: '71. Ice Cream Lab'}]})}),
+      // Moves between an unlinked and a linked place.
+      showDoc('mascots', {active: bool(true), duration: str('15'),
+        name: nameMap({EN: 'Meet the Mascots'}),
+        timetable: timetable({}),
+        agenda: agenda({'29112026': [
+          {time: '13:45', place: 'Strefa Formuła'},
+          {time: '16:30', place: '164. Lancelot Shop'},
+        ]})}),
+      // A summer show on the weekday timetable only.
+      showDoc('summer', {active: bool(true), duration: str('20'),
+        name: nameMap({EN: 'Summer Show'}),
+        timetable: timetable({sunday: [{time: '15:00', venue: 'hall'}]})}),
+    ];
+    const venue = (id: string, n: number, name: string, f: string) => doc(id, {
+      active: bool(true), type: str('restaurant'), open: bool(true), number: int(n),
+      name: nameMap({PL: name}), proximiioId: str(`org:${f}`),
+    });
+    const VENUES = [
+      venue('lancelot', 164, '164. Lancelot Shop', 'f-lancelot'),
+      venue('hall', 238, '238. Town Hall Theatre', 'f-hall'),
+      venue('lab', 71, '71. Ice Cream Lab', 'f-lab'),
+    ];
+
+    function park(days = ['2026-11-28', '2026-11-29', '2026-12-01']) {
+      const p: any = new Energylandia({config: {...BLANK_CONFIG}});
+      p.getAttractionDocs = async () => VENUES;
+      p.getShowDocs = async () => SHOWS;
+      p.getWaitTimes = async () => new Map();
+      p.getLocationIndexSafe = async () => ({
+        'org:f-lancelot': {latitude: 49.1, longitude: 19.1},
+        'org:f-hall': {latitude: 49.2, longitude: 19.2},
+        'org:f-lab': {latitude: 49.3, longitude: 19.3},
+      });
+      p.getCalendarPeriods = async () => [{openFrom: '11:30', openTo: '18:30', days}];
+      return p;
+    }
+    const liveFor = async (iso: string, days?: string[]) => {
+      vi.setSystemTime(new Date(iso));
+      const live = await park(days).getLiveData();
+      return Object.fromEntries(live.filter((l: any) => l.id.startsWith('energylandia-show-'))
+        .map((l: any) => [l.id.replace('energylandia-show-', ''), l]));
+    };
+
+    beforeEach(() => {
+      CacheLib.clear({includePersistent: true});
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      CacheLib.clear({includePersistent: true});
+    });
+
+    test('a normal day publishes the agenda slots, all of them, with status from the times', async () => {
+      const live = await liveFor('2026-11-29T16:00:00Z'); // 17:00 in Warsaw
+      expect(live.santa.showtimes).toEqual([{type: 'Performance Time',
+        startTime: '2026-11-29T12:30:00+01:00', endTime: '2026-11-29T17:30:00+01:00'}]);
+      expect(live.santa.status).toBe('OPERATING');
+      // Past performances stay published, as with the timetable; the show is
+      // CLOSED once its last one has ended.
+      expect(live.elf.showtimes.map((t: any) => [t.startTime, t.endTime])).toEqual([
+        ['2026-11-29T12:30:00+01:00', '2026-11-29T12:45:00+01:00'],
+        ['2026-11-29T14:00:00+01:00', '2026-11-29T14:15:00+01:00'],
+      ]);
+      expect(live.elf.status).toBe('CLOSED');
+      // The timetable path is unchanged for a show without an agenda.
+      expect(live.summer.showtimes.map((t: any) => t.startTime)).toEqual(['2026-11-29T15:00:00+01:00']);
+    });
+
+    test('timetable and agenda overlap: one slot, the agenda one, with its stated end', async () => {
+      const live = await liveFor('2026-11-29T12:00:00Z');
+      expect(live.ornaments.showtimes).toEqual([{type: 'Performance Time',
+        startTime: '2026-11-29T12:30:00+01:00', endTime: '2026-11-29T17:30:00+01:00'}]);
+    });
+
+    test('a day with no agenda entry has no performances, even where the timetable has one', async () => {
+      // Tuesday 1 December: the park operates, the ornaments timetable lists
+      // Tuesday, but the show schedules by agenda and the agenda has no entry.
+      const live = await liveFor('2026-12-01T12:00:00Z');
+      expect(live.ornaments).toEqual({id: 'energylandia-show-ornaments', status: 'CLOSED'});
+      expect(live.santa).toEqual({id: 'energylandia-show-santa', status: 'CLOSED'});
+    });
+
+    test('a day the park does not operate publishes no agenda performances', async () => {
+      const live = await liveFor('2026-11-29T12:00:00Z', ['2026-12-01']);
+      expect(live.santa).toEqual({id: 'energylandia-show-santa', status: 'CLOSED'});
+    });
+
+    test('ids and listing are unchanged; a linked agenda venue gives the show a location', async () => {
+      vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));
+      const shows = (await park().getEntities()).filter((e: any) => e.entityType === 'SHOW');
+      const byId = Object.fromEntries(shows.map((e: any) => [e.id, e.location]));
+      expect(Object.keys(byId).sort()).toEqual([
+        'energylandia-show-elf', 'energylandia-show-mascots', 'energylandia-show-ornaments',
+        'energylandia-show-santa', 'energylandia-show-summer',
+      ]);
+      expect(byId['energylandia-show-santa']).toEqual({latitude: 49.1, longitude: 19.1});
+      expect(byId['energylandia-show-elf']).toEqual({latitude: 49.2, longitude: 19.2});
+      expect(byId['energylandia-show-ornaments']).toEqual({latitude: 49.3, longitude: 19.3});
+      expect(byId['energylandia-show-mascots']).toBeUndefined();
+    });
   });
 });
 

@@ -155,6 +155,11 @@ type ShowSlot = {
   /** `HH:mm`, park-local. */
   time: string;
   venueId?: string;
+  /**
+   * `HH:mm`, park-local, when the slot states its own end. Only agenda slots
+   * carry it; the weekday timetable keeps using the show's `duration`.
+   */
+  timeEnd?: string;
 };
 
 /**
@@ -434,6 +439,120 @@ export function parseShowSlots(timetable: FsValue | undefined, weekday: Weekday)
   return slots.sort((a, b) => a.time.localeCompare(b.time));
 }
 
+const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * The key a show's `agenda` uses for a park-local `YYYY-MM-DD` date.
+ *
+ * Winter shows carry their performances in a date-keyed `agenda` map rather
+ * than the weekday `timetable`. Its keys are `DDMMYYYY` ("28112026" is 28
+ * November 2026): the app builds them from the date's day, month and full year,
+ * zero-padded, and the 28 keys published for the 2026/27 winter are exactly the
+ * 28 winter days in the operating calendar. Built by slicing the park-local
+ * date string, never from a `Date`, so the server's own timezone cannot shift
+ * the key onto the wrong day.
+ */
+export function agendaDateKey(date: string): string {
+  const [year, month, day] = date.split('-');
+  return `${day}${month}${year}`;
+}
+
+/**
+ * Does this show schedule by `agenda`? True when any date in it lists at least
+ * one slot, which is the test the park's app applies.
+ *
+ * When it does, the agenda is the show's whole schedule: the app reads the
+ * day's agenda entry and never falls back to the weekday `timetable`, so a
+ * date missing from the agenda has no performances even if the timetable has
+ * slots for that weekday. One winter show carries both today, with the same
+ * 12:30 slot in each.
+ */
+export function hasAgendaEntries(agenda: FsValue | undefined): boolean {
+  const days = agenda?.mapValue?.fields;
+  if (!days) return false;
+  return Object.values(days).some((day) => (day?.arrayValue?.values?.length ?? 0) > 0);
+}
+
+/**
+ * The agenda slots for one park-local date, sorted by start.
+ *
+ * A slot is `{time, active, place, timeEnd?}`: `time` and `timeEnd` are
+ * park-local `HH:mm`, `place` is a localised free-text venue name and there is
+ * no venue id. Slots follow the timetable rules: an explicit `active: false`
+ * is dropped and an unusable `time` is skipped, not repaired. A `timeEnd` is
+ * kept only when it is a valid time later than the start. No published slot
+ * ends at or before its start and the park closes at 18:30, so such a value is
+ * far likelier a typo than a performance past midnight, and the show's
+ * `duration` is used instead.
+ */
+export function parseAgendaSlots(agenda: FsValue | undefined, date: string): ShowSlot[] {
+  const values = agenda?.mapValue?.fields?.[agendaDateKey(date)]?.arrayValue?.values || [];
+  const slots: ShowSlot[] = [];
+  for (const entry of values) {
+    const f = entry?.mapValue?.fields || {};
+    if (fsBool(f.active) === false) continue;
+    const time = fsString(f.time)?.trim();
+    if (!time || !CLOCK_TIME.test(time)) continue;
+    const end = fsString(f.timeEnd)?.trim();
+    slots.push({time, timeEnd: end && CLOCK_TIME.test(end) && end > time ? end : undefined});
+  }
+  return slots.sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/**
+ * A show's performances on one park-local date, the way the park's app picks
+ * them: the agenda entry for the date when the show schedules by agenda,
+ * otherwise the timetable entry for the weekday.
+ */
+export function showSlotsForDate(doc: FsDoc, date: string, weekday: Weekday): ShowSlot[] {
+  const agenda = doc.fields?.agenda;
+  return hasAgendaEntries(agenda)
+    ? parseAgendaSlots(agenda, date)
+    : parseShowSlots(doc.fields?.timetable, weekday);
+}
+
+/** The Polish text of a localised CMS string map, trimmed, or ''. */
+function polishText(v: FsValue | undefined): string {
+  const localised = fsLocalised(v) as Record<string, string> | undefined;
+  return localised?.pl?.trim() ?? '';
+}
+
+/**
+ * The attraction document an agenda show plays at, or undefined.
+ *
+ * Agenda slots name their venue only in free text, such as "168. Ice
+ * Factory". The leading number is the venue's catalogue `number`, and the
+ * whole string is its Polish name. In the 2026/27 winter agenda, each of the
+ * five numbered places matches exactly one active attraction document on both.
+ * `number` alone is not unique (1000 is a placeholder on 50 documents, and 1, 2
+ * and 239 are shared), so both must match, in the Polish name, which is the
+ * locale that keeps the number on every place. A place with no number
+ * ("Formula Zone", "Courtyard") links to nothing.
+ *
+ * Every slot across the agenda must resolve to the same document. A show
+ * that also plays at an unlinked place gets no venue, rather than being pinned
+ * to whichever of its places happens to be numbered.
+ */
+export function resolveAgendaVenueId(agenda: FsValue | undefined, attractions: FsDoc[]): string | undefined {
+  const places = new Set<string>();
+  for (const day of Object.values(agenda?.mapValue?.fields || {})) {
+    for (const entry of day?.arrayValue?.values || []) {
+      const f = entry?.mapValue?.fields || {};
+      if (fsBool(f.active) === false) continue;
+      places.add(polishText(f.place));
+    }
+  }
+  if (places.size !== 1) return undefined;
+  const place = [...places][0];
+  const number = /^(\d+)\.\s/.exec(place)?.[1];
+  if (!number || number === PLACEHOLDER_NUMBER) return undefined;
+  const matches = attractions.filter((d) =>
+    fsBool(d.fields?.active) === true
+    && fsId(d.fields?.number) === number
+    && polishText(d.fields?.name) === place);
+  return matches.length === 1 ? firestoreDocId(matches[0]) : undefined;
+}
+
 /**
  * A show's stated running time in minutes, or undefined when it is unusable.
  *
@@ -483,9 +602,11 @@ export function buildShowtimes(
 ): LiveTimeSlot[] {
   return slots.map((slot) => {
     const startTime = constructDateTime(date, slot.time, timezone);
-    const endTime = durationMinutes === undefined
-      ? null
-      : formatInTimezone(addMinutes(new Date(startTime), durationMinutes), timezone, 'iso');
+    const endTime = slot.timeEnd
+      ? constructDateTime(date, slot.timeEnd, timezone)
+      : durationMinutes === undefined
+        ? null
+        : formatInTimezone(addMinutes(new Date(startTime), durationMinutes), timezone, 'iso');
     return {type: SHOWTIME_TYPE, startTime, endTime};
   });
 }
@@ -1385,8 +1506,9 @@ export class Energylandia extends Destination {
       const name = nameFor(doc);
       if (!name) continue;
 
-      const weeklySlots = WEEKDAYS.flatMap((day) => parseShowSlots(doc.fields?.timetable, day));
-      const venueId = resolveShowVenueId(weeklySlots);
+      const venueId = hasAgendaEntries(doc.fields?.agenda)
+        ? resolveAgendaVenueId(doc.fields?.agenda, [...attractionsById.values()])
+        : resolveShowVenueId(WEEKDAYS.flatMap((day) => parseShowSlots(doc.fields?.timetable, day)));
       const venueDoc = venueId ? attractionsById.get(venueId) : undefined;
 
       performances.push({
@@ -1577,7 +1699,7 @@ export class Energylandia extends Destination {
       if (!this.displayNameFor(doc)) continue;
       const id = showEntityIdFromDoc(doc);
 
-      const slots = operatesToday ? parseShowSlots(doc.fields?.timetable, weekday) : [];
+      const slots = operatesToday ? showSlotsForDate(doc, date, weekday) : [];
       if (slots.length === 0) {
         out.push({id, status: 'CLOSED'} as LiveData);
         continue;
