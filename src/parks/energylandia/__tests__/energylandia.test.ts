@@ -18,6 +18,7 @@ import {
   isEnergyPassEntrance,
   buildMarketStallIndex,
   isMarketStall,
+  isStallPlaceholder,
   WEEKDAYS,
 } from '../energylandia.js';
 import {CacheLib} from '../../../cache.js';
@@ -508,6 +509,35 @@ describe('Christmas-market stalls are not rides', () => {
         {geometry: {type: 'Point'}, properties: {metadata: {zrodlo: 'jarmarki-2026'}}},
       ] as any)).toEqual([]);
     });
+
+    test('a feature titled as a market but with no import marker is not a stall', () => {
+      // The live Christmas Fair attraction points at exactly this feature.
+      expect(buildMarketStallIndex([
+        point('fair', {}, {title: 'Jarmark Bożonarodzeniowy'}),
+      ] as any)).toEqual([]);
+    });
+  });
+
+  describe('isStallPlaceholder', () => {
+    test('the live stall shape is a placeholder', () => {
+      expect(isStallPlaceholder(stall('churros', 'Świąteczny Churros', 'f-m5'))).toBe(true);
+    });
+
+    test('any filled-in field means the document is not a placeholder', () => {
+      const base = stall('s', 'Stall', 'f-m5').fields;
+      expect(isStallPlaceholder(doc('n', {...base, number: int(312)}))).toBe(false);
+      expect(isStallPlaceholder(doc('n', {...base, number: str('312')}))).toBe(false);
+      expect(isStallPlaceholder(doc('q', {...base, queueTimeId: int(196)}))).toBe(false);
+      expect(isStallPlaceholder(doc('t', {...base, subtype: str('snacks')}))).toBe(false);
+      expect(isStallPlaceholder(doc('d', {...base, description: {mapValue: {fields: {
+        PL: {stringValue: ''}, EN: {stringValue: 'A family coaster.'},
+      }}}}))).toBe(false);
+      expect(isStallPlaceholder(doc('d', {...base, description: str('not a map')}))).toBe(false);
+    });
+
+    test('absent number, description and subtype still count as unfilled', () => {
+      expect(isStallPlaceholder(doc('bare', {}))).toBe(true);
+    });
   });
 
   describe('isMarketStall', () => {
@@ -527,6 +557,11 @@ describe('Christmas-market stalls are not rides', () => {
       expect(isMarketStall(DOCS[1], stalls)).toBe(false);
       expect(isMarketStall(doc('x', {}), stalls)).toBe(false);
       expect(isMarketStall(stall('churros', 'Świąteczny Churros', 'f-m5'), new Set())).toBe(false);
+    });
+
+    test('a market-tagged document with a real ride number stays listed', () => {
+      const numbered = doc('ride312', {...stall('x', '312. Real Ride', 'f-m5').fields, number: int(312)});
+      expect(isMarketStall(numbered, stalls)).toBe(false);
     });
   });
 
@@ -570,7 +605,23 @@ describe('Christmas-market stalls are not rides', () => {
     expect(live.find((l: any) => l.id === 'energylandia-ride').queue.STANDBY.waitTime).toBe(20);
   });
 
-  test('a Proximiio outage drops nothing: stalls stay as attractions until it recovers', async () => {
+  const RIDES = ['energylandia-iglo', 'energylandia-lost', 'energylandia-ride'];
+  const ALL_ATTRACTIONS = [
+    'energylandia-churros', 'energylandia-gifts', ...RIDES,
+  ].sort();
+  const attractionIds = async (p: any) => (await p.getEntities())
+    .filter((e: any) => e.entityType === 'ATTRACTION').map((e: any) => e.id).sort();
+  /** Fake only the clock, so cache TTLs can be stepped through. */
+  const clockAt = (iso: string) => {
+    vi.useFakeTimers({toFake: ['Date']});
+    vi.setSystemTime(new Date(iso));
+  };
+  const later = (ms: number) => vi.setSystemTime(new Date(Date.now() + ms));
+  const MIN = 60 * 1000;
+  const HOUR = 60 * MIN;
+
+  test('an outage with no earlier good read fails open, and recovers after the retry window', async () => {
+    clockAt('2026-11-28T09:00:00Z');
     const p = park();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     let fail = true;
@@ -579,22 +630,141 @@ describe('Christmas-market stalls are not rides', () => {
       return {json: async () => ({features: FEATURES})};
     };
 
-    const during = (await p.getEntities()).filter((e: any) => e.entityType === 'ATTRACTION');
-    expect(during).toHaveLength(5);
+    expect(await attractionIds(p)).toEqual(ALL_ATTRACTIONS);
 
-    // The failure was not cached, so the next poll classifies again.
+    // Recovered, but the failure is remembered for five minutes.
     fail = false;
-    const after = (await p.getEntities()).filter((e: any) => e.entityType === 'ATTRACTION');
-    expect(after.map((e: any) => e.id).sort()).toEqual(
-      ['energylandia-iglo', 'energylandia-lost', 'energylandia-ride']);
+    expect(await attractionIds(p)).toEqual(ALL_ATTRACTIONS);
+
+    later(6 * MIN);
+    expect(await attractionIds(p)).toEqual(RIDES);
     warn.mockRestore();
+  });
+
+  test('an outage after a good read keeps the stalls out, so nothing churns', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fail = false;
+    p.fetchProximiioFeatures = async () => {
+      if (fail) throw new Error('proximiio 503');
+      return {json: async () => ({features: FEATURES})};
+    };
+
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    // The 12-hour index expires while the map service is down.
+    fail = true;
+    later(13 * HOUR);
+    expect(await attractionIds(p)).toEqual(RIDES);
+    warn.mockRestore();
+  });
+
+  test('live data built during an outage never names an entity the list left out', async () => {
+    clockAt('2026-11-28T09:00:00Z'); // 10:00 in Warsaw
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fail = false;
+    p.fetchProximiioFeatures = async () => {
+      if (fail) throw new Error('proximiio 503');
+      return {json: async () => ({features: FEATURES})};
+    };
+
+    const entityIds = new Set((await p.getEntities()).map((e: any) => e.id));
+    fail = true;
+    later(13 * HOUR);
+    const live = await p.getLiveData();
+    expect(live.length).toBeGreaterThan(0);
+    for (const row of live) expect(entityIds.has(row.id)).toBe(true);
+    warn.mockRestore();
+  });
+
+  test('a failure is not retried on every live poll', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let calls = 0;
+    p.fetchProximiioFeatures = async () => { calls++; throw new Error('proximiio 503'); };
+
+    await p.getLiveData();
+    await p.getLiveData();
+    later(MIN);
+    await p.getLiveData();
+    expect(calls).toBe(1);
+
+    later(5 * MIN);
+    await p.getLiveData();
+    expect(calls).toBe(2);
+    warn.mockRestore();
+  });
+
+  test('an empty answer falls back to the last good list and is only trusted briefly', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    let features: any[] = FEATURES;
+    let calls = 0;
+    p.fetchProximiioFeatures = async () => { calls++; return {json: async () => ({features})}; };
+
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    // A 200 that parsed but carries no market features: not an answer.
+    features = FEATURES.filter((f) => !(f.properties.metadata as any).zrodlo);
+    later(13 * HOUR);
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    // The empty answer is cached for minutes, not hours.
+    const before = calls;
+    later(6 * MIN);
+    await attractionIds(p);
+    expect(calls).toBe(before + 1);
+  });
+
+  test('an empty answer with no last good list fails open', async () => {
+    const p = park();
+    p.fetchProximiioFeatures = async () => ({json: async () => ({features: [point('f-ride', {})]})});
+    expect(await attractionIds(p)).toEqual(ALL_ATTRACTIONS);
+  });
+
+  test('a stall on the second page of features is still found', async () => {
+    const p = park();
+    const filler = Array.from({length: 250}, (_, i) => point(`filler-${i}`, {}));
+    p.fetchProximiioFeatures = async (from: number) => ({json: async () => ({
+      features: from === 0 ? filler : FEATURES,
+    })});
+    expect(await attractionIds(p)).toEqual(RIDES);
+  });
+
+  test('a second page with no features array throws, and the safe path falls back', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const filler = Array.from({length: 250}, (_, i) => point(`filler-${i}`, {}));
+    let broken = false;
+    p.fetchProximiioFeatures = async (from: number) => ({json: async () => (
+      from === 0 ? {features: filler} : broken ? {error: 'oops'} : {features: FEATURES}
+    )});
+
+    expect(await attractionIds(p)).toEqual(RIDES);
+    broken = true;
+    later(13 * HOUR);
+    await expect(p.getMarketStallFeatureIds()).rejects.toThrow(/page 1 returned no features array/);
+    expect(await attractionIds(p)).toEqual(RIDES);
+    warn.mockRestore();
+  });
+
+  test('out of season, with no placeholder documents, Proximiio is not asked', async () => {
+    const p = park();
+    let calls = 0;
+    p.fetchProximiioFeatures = async () => { calls++; return {json: async () => ({features: FEATURES})}; };
+    p.getAttractionDocs = async () => [DOCS[0], DOCS[5]];
+    await p.getLiveData();
+    expect(calls).toBe(0);
   });
 
   test('unconfigured Proximiio drops nothing', async () => {
     const p = park();
     p.config = {...BLANK_CONFIG};
-    const attractions = (await p.getEntities()).filter((e: any) => e.entityType === 'ATTRACTION');
-    expect(attractions).toHaveLength(5);
+    expect(await attractionIds(p)).toEqual(ALL_ATTRACTIONS);
   });
 });
 
