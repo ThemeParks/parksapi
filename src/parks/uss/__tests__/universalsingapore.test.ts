@@ -37,6 +37,35 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('UniversalSingapore._init auth resilience', () => {
+  test('does not throw when the app-API auth token cannot be fetched', async () => {
+    const uss = new UniversalSingapore({config: {websiteBase: 'https://park.example'}});
+    vi.spyOn(uss as any, 'getToken').mockRejectedValue(
+      new Error('USS: failed to obtain auth token'),
+    );
+
+    // init() gates getSchedules()/getEntities()/getLiveData() alike, so a
+    // throw here would take the auth-free website schedule down with the
+    // dead app API. The pre-warm must swallow the failure.
+    await expect((uss as any)._init()).resolves.toBeUndefined();
+  });
+
+  test('still publishes the website schedule while auth is dead', async () => {
+    const uss = new UniversalSingapore({config: {websiteBase: 'https://park.example'}});
+    vi.spyOn(uss as any, 'getToken').mockRejectedValue(new Error('auth down'));
+    vi.spyOn(uss as any, 'getHoursMap').mockResolvedValue([
+      ['2026-10-06', {start: '10:00', end: '20:00'}],
+    ] as Hours);
+    vi.spyOn(uss as any, 'getCalendar').mockResolvedValue([]);
+
+    await (uss as any).init();
+    const out = await (uss as any).getSchedules();
+
+    expect(out).toHaveLength(1);
+    expect(out[0].schedule.map((d: any) => d.type)).toEqual(['OPERATING']);
+  });
+});
+
 describe('UniversalSingapore.buildSchedules', () => {
   test('publishes an open day as OPERATING, a type the schedule definition has', async () => {
     const days = await schedule(park([
