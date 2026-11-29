@@ -20,6 +20,7 @@ import {
   isMarketStall,
   isStallPlaceholder,
   MARKET_STALLS_LAST_GOOD_KEY,
+  MARKET_STALLS_BYPASS_KEY,
   WEEKDAYS,
 } from '../energylandia.js';
 import {CacheLib} from '../../../cache.js';
@@ -714,14 +715,42 @@ describe('Christmas-market stalls are not rides', () => {
     // A 200 that parsed but carries no market features: not an answer.
     features = FEATURES.filter((f) => !(f.properties.metadata as any).zrodlo);
     later(13 * HOUR);
+    const atExpiry = calls;
     expect(await attractionIds(p)).toEqual(RIDES);
+    // One read for the stall index (and one for the expired location index),
+    // no re-read past the HTTP cache: the record already covers the stalls.
+    expect(calls).toBe(atExpiry + 2);
 
-    // The empty answer is cached for minutes, not hours. Each recompute reads
-    // the pages, then re-reads them past the HTTP cache because it found none.
+    // The empty answer is cached for minutes, not hours. With a last-good
+    // record it reads the pages once and does not re-read past the HTTP cache.
     const before = calls;
     later(6 * MIN);
     await attractionIds(p);
-    expect(calls).toBe(before + 2);
+    expect(calls).toBe(before + 1);
+  });
+
+  test('with no record, an empty answer re-reads past the HTTP cache at most once an hour', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    let calls = 0;
+    p.fetchProximiioFeatures = async () => {
+      calls++;
+      return {json: async () => ({features: [point('f-ride', {}), point('f-iglo', {})]})};
+    };
+    // Live data reads only the stall index, not the location index.
+
+    await p.getLiveData();
+    expect(calls).toBe(2); // read, then the one bypass re-read
+
+    for (let i = 0; i < 10; i++) { // 10 recomputes over 50 minutes
+      later(5 * MIN + 1000);
+      await p.getLiveData();
+    }
+    expect(calls).toBe(12); // one read each, no further bypass
+
+    later(15 * MIN);
+    await p.getLiveData();
+    expect(calls).toBe(14); // over an hour: bypass allowed again
   });
 
   test('an empty answer with no last good list fails open', async () => {
@@ -1915,13 +1944,15 @@ describe('Christmas-market stalls — an empty answer re-reads past the HTTP cac
 
     // The map service starts serving the market. The cached page still says
     // otherwise, and stays cached for 12 hours.
-    // The five-minute index entry lapses. (The real clock is kept: a frozen
+    // The five-minute index entry and the hourly bypass stamp lapse. (The real clock is kept: a frozen
     // one also freezes the HTTP queue's rate limiter.) The 12-hour page cache
     // is left in place, which is the point of the test.
     marketPublished = true;
     const before = networkCalls;
+    // The hour between bypass re-reads has passed too.
     const cleared = CacheLib.clearMatching('Energylandia', {contains: 'getMarketStallFeatureIds'});
     expect(cleared.cleared).toBeGreaterThan(0);
+    CacheLib.delete(MARKET_STALLS_BYPASS_KEY);
     expect(await ids()).toEqual(['energylandia-iglo']);
     expect(networkCalls).toBeGreaterThan(before);
   }, 20000);

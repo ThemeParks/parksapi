@@ -51,6 +51,13 @@ const MARKET_STALLS_LAST_GOOD_TTL_SECONDS = 60 * 60 * 24 * 30;
 /** Set briefly after a failed stall read, so the live poll does not retry every call. */
 const MARKET_STALLS_FAILED_KEY = 'energylandia:marketStalls:failed';
 const MARKET_STALLS_RETRY_SECONDS = 60 * 5;
+/**
+ * Set when an empty stall answer re-reads the feature pages past the HTTP
+ * cache, so a first run without a market does not do it on every five-minute
+ * recompute. Ordinary cache state, deliberately not persistent.
+ */
+export const MARKET_STALLS_BYPASS_KEY = 'energylandia:marketStalls:bypassedAt';
+const MARKET_STALLS_BYPASS_SECONDS = 60 * 60;
 /** How long a stall list is trusted once read. */
 const MARKET_STALLS_TTL_SECONDS = 60 * 60 * 12;
 /** The CMS's placeholder `number` on documents nobody has numbered yet. */
@@ -1026,11 +1033,15 @@ export class Energylandia extends Destination {
    * It is only called while Firestore holds placeholder documents that could
    * be stalls, so an empty answer is suspect: the feature pages are HTTP-cached
    * for 12 hours, and one bad page would otherwise hide every stall for that
-   * long. An empty answer therefore re-reads the pages once past the HTTP
-   * cache, and is itself cached for only five minutes. On a first run with no
-   * last-good record, that bounds how long the stalls publish as attractions
-   * after Proximiio starts serving them again to about five minutes, not 12
-   * hours.
+   * long. An empty answer is therefore cached for only five minutes, and when
+   * there is no last-good record (the first run, or 30 days without a good
+   * read) it also re-reads the pages past the HTTP cache, at most once an hour.
+   * On a first run that bounds how long the stalls publish as attractions after
+   * Proximiio starts serving them to about an hour, not 12 hours. With a
+   * record, an empty answer does not re-read: the record already covers the
+   * stalls, and placeholders with no market (the igloo park and the skate
+   * rental, all winter outside the market) would otherwise cost a full
+   * feature read every five minutes.
    *
    * A non-empty answer stamps each id it contains in the last-seen record that
    * `getMarketStallFeatureIdsSafe` merges in, and ids not seen for 30 days age
@@ -1043,7 +1054,13 @@ export class Energylandia extends Destination {
   @cache({callback: (ids: string[]) => (ids.length > 0 ? MARKET_STALLS_TTL_SECONDS : MARKET_STALLS_RETRY_SECONDS)})
   async getMarketStallFeatureIds(): Promise<string[]> {
     let ids = buildMarketStallIndex(await this.readProximiioFeatures());
-    if (ids.length === 0) {
+    if (
+      ids.length === 0
+      && Object.keys(this.readMarketStallsLastSeen()).length === 0
+      && !CacheLib.get(MARKET_STALLS_BYPASS_KEY)
+    ) {
+      // Stamped before the read, so a failing one also waits an hour.
+      CacheLib.set(MARKET_STALLS_BYPASS_KEY, true, MARKET_STALLS_BYPASS_SECONDS);
       ids = buildMarketStallIndex(await bypassHttpCache(() => this.readProximiioFeatures()));
     }
     if (ids.length > 0) {
@@ -1075,7 +1092,10 @@ export class Energylandia extends Destination {
    * cut short by a truncated page leaves the published entity list exactly as
    * it was, rather than adding the missing stalls back and deleting them again
    * later. A stale id costs little, because `isMarketStall` also requires the
-   * Firestore placeholder shape. A failure is
+   * Firestore placeholder shape. The cost it does have: if the park reuses a
+   * stall's feature for a real attraction that is still a placeholder, that
+   * attraction stays filtered for up to 30 days after the feature was last
+   * seen with the market marker. A failure is
    * remembered for five minutes, so the live poll does not retry Proximiio on
    * every call during an outage.
    *
