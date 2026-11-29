@@ -73,6 +73,11 @@ export const PERSISTENT_KEY_FRAGMENTS = Object.freeze([
   // not free for the operator: a park whose auth mints a fresh anonymous
   // account per sign-up gets a permanent extra account every time we flush.
   ':refreshToken',
+
+  // Energylandia's last known Christmas-market stall ids. Losing it during a
+  // map-service outage republishes every stall as an attraction and deletes
+  // it again on recovery.
+  'energylandia:marketStalls:lastGood',
 ] as const);
 
 /**

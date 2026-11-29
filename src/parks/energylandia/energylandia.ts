@@ -22,6 +22,7 @@
 import {Destination, type DestinationConstructor} from '../../destination.js';
 import {cache, CacheLib} from '../../cache.js';
 import {http, type HTTPObj} from '../../http.js';
+import {bypassHttpCache} from '../../httpCacheBypass.js';
 import {inject} from '../../injector.js';
 import config from '../../config.js';
 import {destinationController} from '../../destinationRegistry.js';
@@ -37,6 +38,30 @@ const TOKEN_CACHE_KEY = 'energylandia:idToken';
 const REFRESH_TOKEN_CACHE_KEY = 'energylandia:refreshToken';
 /** Firebase refresh tokens do not expire on a schedule; renew monthly. */
 const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
+/**
+ * When each Christmas-market stall feature id was last seen in a successful
+ * read, as `{featureId: epochMs}`. Kept so a Proximiio outage, or a read that
+ * comes back short, does not republish stalls as attractions and then delete
+ * them again. Registered as persistent state in `cacheKeys.ts`, so a routine
+ * cache flush does not discard it.
+ */
+export const MARKET_STALLS_LAST_GOOD_KEY = 'energylandia:marketStalls:lastGood';
+/** How long a stall id stays recognised after it was last seen. */
+const MARKET_STALLS_LAST_GOOD_TTL_SECONDS = 60 * 60 * 24 * 30;
+/** Set briefly after a failed stall read, so the live poll does not retry every call. */
+const MARKET_STALLS_FAILED_KEY = 'energylandia:marketStalls:failed';
+const MARKET_STALLS_RETRY_SECONDS = 60 * 5;
+/**
+ * Set when an empty stall answer re-reads the feature pages past the HTTP
+ * cache, so a first run without a market does not do it on every five-minute
+ * recompute. Ordinary cache state, deliberately not persistent.
+ */
+export const MARKET_STALLS_BYPASS_KEY = 'energylandia:marketStalls:bypassedAt';
+const MARKET_STALLS_BYPASS_SECONDS = 60 * 60;
+/** How long a stall list is trusted once read. */
+const MARKET_STALLS_TTL_SECONDS = 60 * 60 * 12;
+/** The CMS's placeholder `number` on documents nobody has numbered yet. */
+const PLACEHOLDER_NUMBER = '1000';
 const DESTINATION_ID = 'energylandia';
 const PARK_ID = 'energylandia-park';
 
@@ -130,6 +155,11 @@ type ShowSlot = {
   /** `HH:mm`, park-local. */
   time: string;
   venueId?: string;
+  /**
+   * `HH:mm`, park-local, when the slot states its own end. Only agenda slots
+   * carry it; the weekday timetable keeps using the show's `duration`.
+   */
+  timeEnd?: string;
 };
 
 /**
@@ -154,6 +184,8 @@ type ProximiioFeature = {
   /** `"<organizationId>:<featureId>"` — matches Firestore's `proximiioId` verbatim. */
   id?: string;
   geometry?: {type?: string; coordinates?: unknown};
+  /** Free-form per-feature data; `metadata` is filled by the park's imports. */
+  properties?: {metadata?: Record<string, unknown>};
 };
 
 export type LatLng = {latitude: number; longitude: number};
@@ -407,6 +439,173 @@ export function parseShowSlots(timetable: FsValue | undefined, weekday: Weekday)
   return slots.sort((a, b) => a.time.localeCompare(b.time));
 }
 
+const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * The key a show's `agenda` uses for a park-local `YYYY-MM-DD` date.
+ *
+ * Winter shows carry their performances in a date-keyed `agenda` map rather
+ * than the weekday `timetable`. Its keys are `DDMMYYYY`, zero-padded
+ * ("28112026" is 28 November 2026), and the 28 keys published for the 2026/27
+ * winter are exactly the 28 winter days in the operating calendar. Built by slicing the park-local
+ * date string, never from a `Date`, so the server's own timezone cannot shift
+ * the key onto the wrong day.
+ */
+export function agendaDateKey(date: string): string {
+  const [year, month, day] = date.split('-');
+  return `${day}${month}${year}`;
+}
+
+/**
+ * Does this show have an `agenda`? True when any date in it lists at least
+ * one slot.
+ *
+ * When it does, the agenda is the show's whole schedule and replaces the
+ * weekday `timetable`: a date missing from the agenda has no performances even
+ * if the timetable has slots for that weekday. One winter show carries both
+ * today, with the same 12:30 slot in each. `agendaSchedule` adds the two
+ * guards that decide whether the agenda is actually used.
+ */
+export function hasAgendaEntries(agenda: FsValue | undefined): boolean {
+  const days = agenda?.mapValue?.fields;
+  if (!days) return false;
+  return Object.values(days).some((day) => (day?.arrayValue?.values?.length ?? 0) > 0);
+}
+
+/**
+ * The agenda slots for one park-local date, sorted by start.
+ *
+ * A slot is `{time, active, place, timeEnd?}`: `time` and `timeEnd` are
+ * park-local `HH:mm`, `place` is a localised free-text venue name and there is
+ * no venue id. Slots follow the timetable rules: an explicit `active: false`
+ * is dropped and an unusable `time` is skipped, not repaired. A `timeEnd` is
+ * kept only when it is a valid time later than the start. No published slot
+ * ends at or before its start and the park closes at 18:30, so such a value is
+ * far likelier a typo than a performance past midnight, and the show's
+ * `duration` is used instead.
+ */
+export function parseAgendaSlots(agenda: FsValue | undefined, date: string): ShowSlot[] {
+  const values = agenda?.mapValue?.fields?.[agendaDateKey(date)]?.arrayValue?.values || [];
+  const slots: ShowSlot[] = [];
+  for (const entry of values) {
+    const f = entry?.mapValue?.fields || {};
+    if (fsBool(f.active) === false) continue;
+    const time = fsString(f.time)?.trim();
+    if (!time || !CLOCK_TIME.test(time)) continue;
+    const end = fsString(f.timeEnd)?.trim();
+    slots.push({time, timeEnd: end && CLOCK_TIME.test(end) && end > time ? end : undefined});
+  }
+  return slots.sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/**
+ * The park-local `YYYY-MM-DD` an agenda key names, or undefined when the key is
+ * not a real date in the `DDMMYYYY` form.
+ */
+export function agendaKeyToDate(key: string): string | undefined {
+  const m = /^(\d{2})(\d{2})(\d{4})$/.exec(key);
+  if (!m) return undefined;
+  const [, day, month, year] = m;
+  const t = Date.UTC(Number(year), Number(month) - 1, Number(day));
+  const back = new Date(t);
+  if (back.getUTCDate() !== Number(day) || back.getUTCMonth() !== Number(month) - 1) return undefined;
+  return `${year}-${month}-${day}`;
+}
+
+/** How far a show's agenda may lie from a date and still be its schedule. */
+const AGENDA_HORIZON_DAYS = 60;
+
+/**
+ * Which field schedules a show on one park-local date.
+ *
+ * - `'timetable'`: the show has no agenda entries, or none of its dated
+ *   entries lies within 60 days of the date. Without the horizon, last
+ *   winter's agenda, left in place, would override a summer timetable and
+ *   publish every summer day as having no performances. Inside it, a date past
+ *   the last agenda entry still reads the agenda and has no performances, so a
+ *   winter show lingering into February goes CLOSED rather than falling back.
+ * - `'unreadable'`: the agenda has entries but no key is a `DDMMYYYY` date,
+ *   so the key format has changed. The timetable is used, and the caller
+ *   reports it, rather than publishing every agenda show as having no
+ *   performances without a word.
+ * - `'agenda'`: otherwise.
+ */
+export function agendaSchedule(agenda: FsValue | undefined, date: string): 'agenda' | 'timetable' | 'unreadable' {
+  if (!hasAgendaEntries(agenda)) return 'timetable';
+  const target = Date.parse(`${date}T00:00:00Z`);
+  let readable = false;
+  for (const [key, day] of Object.entries(agenda?.mapValue?.fields || {})) {
+    if ((day?.arrayValue?.values?.length ?? 0) === 0) continue;
+    const keyDate = agendaKeyToDate(key);
+    if (!keyDate) continue;
+    readable = true;
+    const days = Math.abs(Date.parse(`${keyDate}T00:00:00Z`) - target) / 86_400_000;
+    if (days <= AGENDA_HORIZON_DAYS) return 'agenda';
+  }
+  return readable ? 'timetable' : 'unreadable';
+}
+
+/**
+ * A show's performances on one park-local date: the agenda entry for the date
+ * when the show schedules by agenda, otherwise the timetable entry for the
+ * weekday. See `agendaSchedule` for when the agenda applies.
+ */
+export function showSlotsForDate(
+  doc: FsDoc,
+  date: string,
+  weekday: Weekday,
+  onUnreadableAgenda?: () => void,
+): ShowSlot[] {
+  const agenda = doc.fields?.agenda;
+  const source = agendaSchedule(agenda, date);
+  if (source === 'unreadable') onUnreadableAgenda?.();
+  return source === 'agenda'
+    ? parseAgendaSlots(agenda, date)
+    : parseShowSlots(doc.fields?.timetable, weekday);
+}
+
+/** The Polish text of a localised CMS string map, trimmed, or ''. */
+function polishText(v: FsValue | undefined): string {
+  const localised = fsLocalised(v) as Record<string, string> | undefined;
+  return localised?.pl?.trim() ?? '';
+}
+
+/**
+ * The attraction document an agenda show plays at, or undefined.
+ *
+ * Agenda slots name their venue only in free text, such as "168. Ice
+ * Factory". The leading number is the venue's catalogue `number`, and the
+ * whole string is its Polish name. In the 2026/27 winter agenda, each of the
+ * five numbered places matches exactly one active attraction document on both.
+ * `number` alone is not unique (1000 is a placeholder on 50 documents, and 1, 2
+ * and 239 are shared), so both must match, in the Polish name, which is the
+ * locale that keeps the number on every place. A place with no number
+ * ("Formula Zone", "Courtyard") links to nothing.
+ *
+ * Every slot across the agenda must resolve to the same document. A show
+ * that also plays at an unlinked place gets no venue, rather than being pinned
+ * to whichever of its places happens to be numbered.
+ */
+export function resolveAgendaVenueId(agenda: FsValue | undefined, attractions: FsDoc[]): string | undefined {
+  const places = new Set<string>();
+  for (const day of Object.values(agenda?.mapValue?.fields || {})) {
+    for (const entry of day?.arrayValue?.values || []) {
+      const f = entry?.mapValue?.fields || {};
+      if (fsBool(f.active) === false) continue;
+      places.add(polishText(f.place));
+    }
+  }
+  if (places.size !== 1) return undefined;
+  const place = [...places][0];
+  const number = /^(\d+)\.\s/.exec(place)?.[1];
+  if (!number || number === PLACEHOLDER_NUMBER) return undefined;
+  const matches = attractions.filter((d) =>
+    fsBool(d.fields?.active) === true
+    && fsId(d.fields?.number) === number
+    && polishText(d.fields?.name) === place);
+  return matches.length === 1 ? firestoreDocId(matches[0]) : undefined;
+}
+
 /**
  * A show's stated running time in minutes, or undefined when it is unusable.
  *
@@ -428,10 +627,12 @@ export function parseDurationMinutes(raw: string | undefined): number | undefine
 /**
  * Turn one weekday's slots into showtimes for a specific date.
  *
- * The feed never populates `timeEnd` — all 259 slots hold an explicit null — so
- * the end time is derived from the show's own stated `duration`. That is the
- * park's own number, not an assumption about how long a show runs; when it is
- * missing or unusable the end time is left null rather than invented.
+ * A slot's end is its own `timeEnd` when it carries one. Only agenda slots do:
+ * `parseAgendaSlots` keeps a valid `timeEnd`, while `parseShowSlots`
+ * deliberately ignores the field, so weekday-timetable ends are unchanged.
+ * Otherwise the end is derived from the show's own stated `duration`. That is
+ * the park's own number, not an assumption about how long a show runs; when it
+ * is missing or unusable the end time is left null rather than invented.
  *
  * The end is formatted straight from the shifted instant with
  * `formatInTimezone`, which yields the same `YYYY-MM-DDTHH:mm:ss±HH:mm` shape as
@@ -456,9 +657,11 @@ export function buildShowtimes(
 ): LiveTimeSlot[] {
   return slots.map((slot) => {
     const startTime = constructDateTime(date, slot.time, timezone);
-    const endTime = durationMinutes === undefined
-      ? null
-      : formatInTimezone(addMinutes(new Date(startTime), durationMinutes), timezone, 'iso');
+    const endTime = slot.timeEnd
+      ? constructDateTime(date, slot.timeEnd, timezone)
+      : durationMinutes === undefined
+        ? null
+        : formatInTimezone(addMinutes(new Date(startTime), durationMinutes), timezone, 'iso');
     return {type: SHOWTIME_TYPE, startTime, endTime};
   });
 }
@@ -531,6 +734,97 @@ export function isEnergyPassEntrance(doc: FsDoc): boolean {
   const names = fsLocalised(doc.fields?.name);
   if (!names) return false;
   return Object.values(names).some((n) => /energy\s*pass/i.test(n));
+}
+
+/**
+ * Proximiio feature ids imported from the park's Christmas-market dataset.
+ *
+ * The winter season's market stalls (food huts, mulled wine bars and gift
+ * stands) are published in Firestore as `type: 'attraction'`, indistinguishable
+ * there from real winter attractions: `number` is the 1000 placeholder, the
+ * description is blank, `queueTimeId` is empty and `subtype` is null — the same
+ * placeholders the igloo park and the skate rental carry. The map features they
+ * point at are what tell them apart: every stall's feature was imported with
+ * `metadata: {zrodlo: 'jarmarki-2026', nr: '<stall number>'}` ("source:
+ * Christmas markets 2026"), and in the November 2026 feature set (1072
+ * features) only those 26 carry a `zrodlo` key at all.
+ *
+ * Matched on a `jarmark` prefix rather than the exact value, so next season's
+ * `jarmarki-2027` import is caught without a code change.
+ *
+ * The title is never consulted. The Christmas Fair itself is an ordinary
+ * feature titled "Jarmark Bożonarodzeniowy" with empty metadata, and it is a
+ * real attraction, not a stall.
+ *
+ * Returned as an array, not a Set, because the result is `@cache`d and must
+ * survive a JSON round-trip.
+ */
+export function buildMarketStallIndex(features: ProximiioFeature[]): string[] {
+  const ids: string[] = [];
+  for (const feature of features) {
+    if (!feature?.id) continue;
+    const source = feature.properties?.metadata?.zrodlo;
+    if (typeof source === 'string' && /^jarmark/i.test(source.trim())) ids.push(feature.id);
+  }
+  return ids;
+}
+
+/**
+ * Is this `attractions` document a Christmas-market stall rather than a ride?
+ *
+ * Neither the CMS nor the map says which stalls sell food and which sell goods.
+ * Food outlets are typed `type: 'restaurant'` with a `subtype`, and the stalls
+ * have neither, so stalls are not re-typed as RESTAURANT: a guess would
+ * publish gift stands as dining. They are left out, as shops are.
+ *
+ * Dropping an entity is a deletion downstream, so the map marker alone is not
+ * enough. The Firestore document must also still be an unfilled placeholder
+ * (see `isStallPlaceholder`): no queue counter, `number` 1000 or absent, a
+ * blank description in every locale and a null `subtype`. All 26 stalls
+ * published in November 2026 meet that.
+ *
+ * What this protects: a ride that has a queue counter, a catalogue number or a
+ * description is never dropped, even if the park re-imports its map pin from
+ * the market dataset. What it does not protect: a real attraction that is
+ * still an unfilled placeholder AND whose map feature carries the market
+ * marker would be dropped. Today that exposes exactly two documents, the
+ * skate rental and Iglopark, the only non-stall placeholders. Unlike
+ * `isEnergyPassEntrance`, which matches the product's own name, this rule
+ * depends on a vendor metadata field the park could reuse.
+ *
+ * The guard errs towards publishing: a stall the park later numbers or
+ * describes stops matching and publishes as an ATTRACTION, which is an
+ * addition downstream, not a deletion.
+ */
+export function isMarketStall(doc: FsDoc, stallFeatureIds: ReadonlySet<string>): boolean {
+  if (!isStallPlaceholder(doc)) return false;
+  const proximiioId = fsId(doc.fields?.proximiioId);
+  return proximiioId !== undefined && stallFeatureIds.has(proximiioId);
+}
+
+/**
+ * Does this document still have the shape of an unfilled CMS placeholder, the
+ * shape every market stall has: no queue counter, `number` 1000 or absent, no
+ * description text in any locale, and `subtype` null or absent?
+ *
+ * Real winter attractions such as the igloo park share this shape, so it is a
+ * precondition for `isMarketStall`, never a test on its own.
+ */
+export function isStallPlaceholder(doc: FsDoc): boolean {
+  const f = doc.fields || {};
+  if (fsId(f.queueTimeId) !== undefined) return false;
+  const number = fsId(f.number);
+  if (number !== undefined && number !== PLACEHOLDER_NUMBER) return false;
+  if (f.subtype !== undefined && !('nullValue' in f.subtype)) return false;
+  const description = f.description;
+  if (description !== undefined) {
+    const locales = description.mapValue?.fields;
+    if (!locales) return false;
+    for (const v of Object.values(locales)) {
+      if (v?.stringValue === undefined || v.stringValue.trim() !== '') return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -875,9 +1169,20 @@ export class Energylandia extends Destination {
    */
   @cache({ttlSeconds: 60 * 60 * 12})
   async getLocationIndex(): Promise<Record<string, LatLng>> {
+    // Returned as a plain object, not a Map: @cache round-trips through JSON
+    // and a Map would deserialise as an empty object (see CLAUDE.md — cache
+    // only JSON-safe types).
+    return Object.fromEntries(buildLocationIndex(await this.readProximiioFeatures()));
+  }
+
+  /**
+   * Every Proximiio feature, read page by page. Not cached itself: the pages
+   * are cached at the HTTP layer, and each caller caches the index it derives.
+   */
+  private async readProximiioFeatures(): Promise<ProximiioFeature[]> {
     const size = 250;
     const features: ProximiioFeature[] = [];
-    // ~1036 features today. Loop until a short page rather than trusting the
+    // Over a thousand features. Loop until a short page rather than trusting the
     // `record-total` header, so a change in total between pages cannot cause
     // a partial read that still looks complete.
     for (let page = 0; page < 20; page++) {
@@ -892,11 +1197,101 @@ export class Energylandia extends Destination {
       features.push(...data.features);
       if (data.features.length < size) break;
     }
+    return features;
+  }
 
-    // Returned as a plain object, not a Map: @cache round-trips through JSON
-    // and a Map would deserialise as an empty object (see CLAUDE.md — cache
-    // only JSON-safe types).
-    return Object.fromEntries(buildLocationIndex(features));
+  /**
+   * Feature ids of the Christmas-market stalls; see `buildMarketStallIndex`.
+   *
+   * Throws on failure for the same reason `getLocationIndex` does: a caught
+   * error inside a `@cache`d method would persist an empty answer for 12 hours.
+   *
+   * It is only called while Firestore holds placeholder documents that could
+   * be stalls, so an empty answer is suspect: the feature pages are HTTP-cached
+   * for 12 hours, and one bad page would otherwise hide every stall for that
+   * long. An empty answer is therefore cached for only five minutes, and when
+   * there is no last-good record (the first run, or 30 days without a good
+   * read) it also re-reads the pages past the HTTP cache, at most once an hour.
+   * On a first run that bounds how long the stalls publish as attractions after
+   * Proximiio starts serving them to about an hour, not 12 hours. With a
+   * record, an empty answer does not re-read: the record already covers the
+   * stalls, and placeholders with no market (the igloo park and the skate
+   * rental, all winter outside the market) would otherwise cost a full
+   * feature read every five minutes.
+   *
+   * A non-empty answer stamps each id it contains in the last-seen record that
+   * `getMarketStallFeatureIdsSafe` merges in, and ids not seen for 30 days age
+   * out of it.
+   *
+   * Worst-case staleness: a stall the park adds mid-season can publish as an
+   * attraction for up to about 24 hours (12 hours of cached feature pages plus
+   * 12 hours of this index) before it is recognised and removed.
+   */
+  @cache({callback: (ids: string[]) => (ids.length > 0 ? MARKET_STALLS_TTL_SECONDS : MARKET_STALLS_RETRY_SECONDS)})
+  async getMarketStallFeatureIds(): Promise<string[]> {
+    let ids = buildMarketStallIndex(await this.readProximiioFeatures());
+    if (
+      ids.length === 0
+      && Object.keys(this.readMarketStallsLastSeen()).length === 0
+      && !CacheLib.get(MARKET_STALLS_BYPASS_KEY)
+    ) {
+      // Stamped before the read, so a failing one also waits an hour.
+      CacheLib.set(MARKET_STALLS_BYPASS_KEY, true, MARKET_STALLS_BYPASS_SECONDS);
+      ids = buildMarketStallIndex(await bypassHttpCache(() => this.readProximiioFeatures()));
+    }
+    if (ids.length > 0) {
+      const now = Date.now();
+      const seen = this.readMarketStallsLastSeen();
+      for (const id of ids) seen[id] = now;
+      CacheLib.set(MARKET_STALLS_LAST_GOOD_KEY, seen, MARKET_STALLS_LAST_GOOD_TTL_SECONDS);
+    }
+    return ids;
+  }
+
+  /** The last-seen record, with entries older than 30 days dropped. */
+  private readMarketStallsLastSeen(): Record<string, number> {
+    const raw = CacheLib.get(MARKET_STALLS_LAST_GOOD_KEY);
+    const out: Record<string, number> = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    const cutoff = Date.now() - MARKET_STALLS_LAST_GOOD_TTL_SECONDS * 1000;
+    for (const [id, at] of Object.entries(raw)) {
+      if (typeof at === 'number' && Number.isFinite(at) && at >= cutoff) out[id] = at;
+    }
+    return out;
+  }
+
+  /**
+   * `getMarketStallFeatureIds` with the failure absorbed.
+   *
+   * Returns the fresh ids merged with every id seen in the last 30 days. A
+   * read can therefore only ADD stalls. A failed read, an empty one, or one
+   * cut short by a truncated page leaves the published entity list exactly as
+   * it was, rather than adding the missing stalls back and deleting them again
+   * later. A stale id costs little, because `isMarketStall` also requires the
+   * Firestore placeholder shape. The cost it does have: if the park reuses a
+   * stall's feature for a real attraction that is still a placeholder, that
+   * attraction stays filtered for up to 30 days after the feature was last
+   * seen with the market marker. A failure is
+   * remembered for five minutes, so the live poll does not retry Proximiio on
+   * every call during an outage.
+   *
+   * It fails OPEN only when no last-good copy exists (first run, or 30 days
+   * without a good read): no document is recognised as a stall and the stalls
+   * publish as attractions. The alternative, failing the entity list, would
+   * stop the whole park publishing over a map-vendor blip.
+   */
+  async getMarketStallFeatureIdsSafe(): Promise<string[]> {
+    if (!this.proximiioBaseUrl || !this.proximiioToken) return [];
+    const lastGood = (): string[] => Object.keys(this.readMarketStallsLastSeen());
+    if (CacheLib.get(MARKET_STALLS_FAILED_KEY)) return lastGood();
+    try {
+      const ids = await this.getMarketStallFeatureIds();
+      return [...new Set([...ids, ...lastGood()])];
+    } catch (err: any) {
+      CacheLib.set(MARKET_STALLS_FAILED_KEY, true, MARKET_STALLS_RETRY_SECONDS);
+      console.warn(`[${this.constructor.name}] Proximiio unavailable, using last known market stalls: ${err?.message ?? err}`);
+      return lastGood();
+    }
   }
 
   /**
@@ -984,9 +1379,18 @@ export class Energylandia extends Destination {
    * `where('active','==',true)` — and covers retired and unbuilt rides that are
    * still in the collection. `type` separates rides from the restaurants,
    * shops, games and shows sharing the collection; only rides are in scope.
+   *
+   * Christmas-market stalls are typed 'attraction' too and are removed here,
+   * so the entity list and live data agree on them; see `isMarketStall`.
    */
   private async getActiveAttractions(): Promise<FsDoc[]> {
-    return this.getActiveDocsOfType('attraction');
+    const docs = await this.getActiveDocsOfType('attraction');
+    // Out of season no document can be a stall, so Proximiio is not asked.
+    if (!docs.some(isStallPlaceholder)) return docs;
+    const stallIds = await this.getMarketStallFeatureIdsSafe();
+    if (stallIds.length === 0) return docs;
+    const stalls = new Set(stallIds);
+    return docs.filter((d) => !isMarketStall(d, stalls));
   }
 
   /**
@@ -1152,13 +1556,15 @@ export class Energylandia extends Destination {
     const attractionsById = new Map(
       (await this.getAttractionDocs()).map((doc) => [firestoreDocId(doc), doc]),
     );
+    const today = parkLocalDateTime(new Date(), this.timezone).date;
     const performances: Entity[] = [];
     for (const doc of shows) {
       const name = nameFor(doc);
       if (!name) continue;
 
-      const weeklySlots = WEEKDAYS.flatMap((day) => parseShowSlots(doc.fields?.timetable, day));
-      const venueId = resolveShowVenueId(weeklySlots);
+      const venueId = agendaSchedule(doc.fields?.agenda, today) === 'agenda'
+        ? resolveAgendaVenueId(doc.fields?.agenda, [...attractionsById.values()])
+        : resolveShowVenueId(WEEKDAYS.flatMap((day) => parseShowSlots(doc.fields?.timetable, day)));
       const venueDoc = venueId ? attractionsById.get(venueId) : undefined;
 
       performances.push({
@@ -1344,12 +1750,14 @@ export class Energylandia extends Destination {
     const weekday = parkLocalWeekday(now, this.timezone);
     const nowMs = now.getTime();
     const out: LiveData[] = [];
+    let unreadableAgendas = 0;
+    const onUnreadableAgenda = () => { unreadableAgendas++; };
 
     for (const doc of shows) {
       if (!this.displayNameFor(doc)) continue;
       const id = showEntityIdFromDoc(doc);
 
-      const slots = operatesToday ? parseShowSlots(doc.fields?.timetable, weekday) : [];
+      const slots = operatesToday ? showSlotsForDate(doc, date, weekday, onUnreadableAgenda) : [];
       if (slots.length === 0) {
         out.push({id, status: 'CLOSED'} as LiveData);
         continue;
@@ -1366,6 +1774,13 @@ export class Energylandia extends Destination {
         status: outsideOperatingHours ? 'CLOSED' : showStatusFromShowtimes(showtimes, nowMs),
         showtimes,
       } as LiveData);
+    }
+
+    if (unreadableAgendas > 0) {
+      console.warn(
+        `[${this.constructor.name}] ${unreadableAgendas} show agenda(s) have entries but no DDMMYYYY date key — ` +
+        `publishing their weekday timetable instead`,
+      );
     }
 
     return out;

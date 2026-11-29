@@ -1,4 +1,4 @@
-import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
+import {describe, test, expect, beforeEach, afterEach, afterAll, vi} from 'vitest';
 import {
   Energylandia,
   fsId,
@@ -16,9 +16,23 @@ import {
   showStatusFromShowtimes,
   resolveShowVenueId,
   isEnergyPassEntrance,
+  buildMarketStallIndex,
+  isMarketStall,
+  isStallPlaceholder,
+  MARKET_STALLS_LAST_GOOD_KEY,
+  MARKET_STALLS_BYPASS_KEY,
+  agendaDateKey,
+  agendaKeyToDate,
+  agendaSchedule,
+  hasAgendaEntries,
+  parseAgendaSlots,
+  resolveAgendaVenueId,
   WEEKDAYS,
 } from '../energylandia.js';
 import {CacheLib} from '../../../cache.js';
+import {PERSISTENT_KEY_FRAGMENTS} from '../../../cacheKeys.js';
+import {stopHttpQueue} from '../../../http.js';
+import {setHttpTransport} from '../../../httpProxy.js';
 
 const doc = (id: string, fields: Record<string, any>) => ({
   name: `projects/p/databases/(default)/documents/attractions/${id}`,
@@ -413,6 +427,455 @@ describe('Energy Pass entrance pins are not rides', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/**
+ * On 2026-11-27 the park published its winter Christmas market: 26 new
+ * `type: 'attraction'` documents for the market's stalls (food huts, mulled
+ * wine bars and gift stands alike). On the Firestore side they look like any
+ * other attraction tagged `winterKingdom`: `number` is the 1000 placeholder,
+ * the description is blank, `queueTimeId` is empty and `subtype` is null, so
+ * nothing there separates them from real winter attractions such as the
+ * igloo park, which shares the same placeholders.
+ *
+ * What does separate them is the Proximiio feature each one points at: every
+ * stall's feature was imported with `metadata: {zrodlo: 'jarmarki-2026', nr:
+ * '<stall number>'}` ("source: Christmas markets 2026"), and no other feature
+ * in the park carries a `zrodlo` key. Neither backend says which stalls sell
+ * food and which sell goods, so stalls are dropped as a group rather than
+ * guessed into RESTAURANT.
+ */
+describe('Christmas-market stalls are not rides', () => {
+  const ORG = 'org';
+  const winterTag = {arrayValue: {values: [{stringValue: 'winterKingdom'}]}};
+  const blankDesc = {mapValue: {fields: {PL: {stringValue: ''}, EN: {stringValue: ''}}}};
+  const point = (id: string, metadata: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+    id: `${ORG}:${id}`,
+    type: 'Feature',
+    geometry: {type: 'Point', coordinates: [19.405, 49.998]},
+    properties: {title: id, metadata, ...extra},
+  });
+
+  // Shaped like the live 2026-11-27 stall documents.
+  const stall = (id: string, name: string, feature: string) => doc(id, {
+    active: bool(true), type: str('attraction'), open: bool(true),
+    name: nameMap({PL: name, EN: name}), number: int(1000), queueTimeId: str(''),
+    zoneId: str(''), subtype: {nullValue: null}, filterTags: winterTag,
+    description: blankDesc, proximiioId: str(`${ORG}:${feature}`),
+  });
+
+  const DOCS = [
+    // A ride with a live queue counter. Its feature is NOT a stall.
+    doc('ride', {active: bool(true), type: str('attraction'), open: bool(true),
+      name: nameMap({PL: '141. Pepsi Hyperion'}), queueTimeId: int(222),
+      proximiioId: str(`${ORG}:f-ride`)}),
+    // A real winter attraction with the same placeholders as a stall
+    // (number 1000, blank description, no counter) but an ordinary feature.
+    doc('iglo', {active: bool(true), type: str('attraction'), open: bool(true),
+      name: nameMap({PL: 'Iglopark'}), number: int(1000), queueTimeId: str(''),
+      filterTags: winterTag, description: blankDesc, proximiioId: str(`${ORG}:f-iglo`)}),
+    // A ride whose proximiioId resolves to nothing.
+    doc('lost', {active: bool(true), type: str('attraction'), open: bool(true),
+      name: nameMap({PL: '99. Unmapped Ride'}), queueTimeId: str(''),
+      proximiioId: str(`${ORG}:f-gone`)}),
+    stall('churros', 'Świąteczny Churros', 'f-m5'),
+    stall('gifts', 'Holly Jolly Shop', 'f-f21'),
+    // A restaurant the park typed correctly stays a RESTAURANT even if its
+    // feature came from the market import.
+    doc('icebar', {active: bool(true), type: str('restaurant'), open: bool(true),
+      name: nameMap({PL: '249. Ice Bar'}), queueTimeId: str(''),
+      proximiioId: str(`${ORG}:f-bar`)}),
+  ];
+
+  const FEATURES = [
+    point('f-ride', {}),
+    point('f-iglo', {}),
+    point('f-m5', {zrodlo: 'jarmarki-2026', nr: 'M5'}),
+    point('f-f21', {zrodlo: 'jarmarki-2026', nr: 'F21'}),
+    point('f-bar', {zrodlo: 'jarmarki-2026', nr: 'F2'}),
+  ];
+
+  describe('buildMarketStallIndex', () => {
+    test('collects the features imported from the market dataset', () => {
+      expect(buildMarketStallIndex(FEATURES as any).sort()).toEqual(
+        [`${ORG}:f-bar`, `${ORG}:f-f21`, `${ORG}:f-m5`]);
+    });
+
+    test('matches next season\'s import too, not just this year\'s', () => {
+      expect(buildMarketStallIndex([point('s', {zrodlo: 'jarmarki-2027'})] as any))
+        .toEqual([`${ORG}:s`]);
+      expect(buildMarketStallIndex([point('s', {zrodlo: 'Jarmark Bożonarodzeniowy'})] as any))
+        .toEqual([`${ORG}:s`]);
+    });
+
+    test('ignores every other shape of metadata seen in the live feature set', () => {
+      expect(buildMarketStallIndex([
+        point('a', {}),
+        point('b', {winter: 'true'}), // a real ride's feature carries this
+        point('c', {active: 'true'}),
+        point('d', {zrodlo: 'import-2025'}),
+        point('e', {zrodlo: 2026}),
+        {id: `${ORG}:f`, geometry: {type: 'Point', coordinates: [19, 50]}},
+        {geometry: {type: 'Point'}, properties: {metadata: {zrodlo: 'jarmarki-2026'}}},
+      ] as any)).toEqual([]);
+    });
+
+    test('a feature titled as a market but with no import marker is not a stall', () => {
+      // The live Christmas Fair attraction points at exactly this feature.
+      expect(buildMarketStallIndex([
+        point('fair', {}, {title: 'Jarmark Bożonarodzeniowy'}),
+      ] as any)).toEqual([]);
+    });
+  });
+
+  describe('isStallPlaceholder', () => {
+    test('the live stall shape is a placeholder', () => {
+      expect(isStallPlaceholder(stall('churros', 'Świąteczny Churros', 'f-m5'))).toBe(true);
+    });
+
+    test('any filled-in field means the document is not a placeholder', () => {
+      const base = stall('s', 'Stall', 'f-m5').fields;
+      expect(isStallPlaceholder(doc('n', {...base, number: int(312)}))).toBe(false);
+      expect(isStallPlaceholder(doc('n', {...base, number: str('312')}))).toBe(false);
+      expect(isStallPlaceholder(doc('q', {...base, queueTimeId: int(196)}))).toBe(false);
+      expect(isStallPlaceholder(doc('t', {...base, subtype: str('snacks')}))).toBe(false);
+      expect(isStallPlaceholder(doc('d', {...base, description: {mapValue: {fields: {
+        PL: {stringValue: ''}, EN: {stringValue: 'A family coaster.'},
+      }}}}))).toBe(false);
+      expect(isStallPlaceholder(doc('d', {...base, description: str('not a map')}))).toBe(false);
+    });
+
+    test('absent number, description and subtype still count as unfilled', () => {
+      expect(isStallPlaceholder(doc('bare', {}))).toBe(true);
+    });
+  });
+
+  describe('isMarketStall', () => {
+    const stalls = new Set([`${ORG}:f-m5`, `${ORG}:f-ride`]);
+
+    test('a stall document whose feature came from the market import', () => {
+      expect(isMarketStall(stall('churros', 'Świąteczny Churros', 'f-m5'), stalls)).toBe(true);
+    });
+
+    test('a document with a queue counter is never a stall, whatever its feature says', () => {
+      // If the park ever re-imports a ride's map pin from the market dataset,
+      // the ride must not vanish from the entity list.
+      expect(isMarketStall(DOCS[0], stalls)).toBe(false);
+    });
+
+    test('placeholder fields alone do not make a stall', () => {
+      expect(isMarketStall(DOCS[1], stalls)).toBe(false);
+      expect(isMarketStall(doc('x', {}), stalls)).toBe(false);
+      expect(isMarketStall(stall('churros', 'Świąteczny Churros', 'f-m5'), new Set())).toBe(false);
+    });
+
+    test('a market-tagged document with a real ride number stays listed', () => {
+      const numbered = doc('ride312', {...stall('x', '312. Real Ride', 'f-m5').fields, number: int(312)});
+      expect(isMarketStall(numbered, stalls)).toBe(false);
+    });
+  });
+
+  function park() {
+    const p: any = new Energylandia({config: {
+      ...BLANK_CONFIG, waitTimesUrl: 'https://feed.example/',
+      proximiioBaseUrl: 'https://geo.example', proximiioToken: 'token',
+    }});
+    p.getShowDocs = async () => [];
+    p.getAttractionDocs = async () => DOCS;
+    p.fetchProximiioFeatures = async () => ({json: async () => ({features: FEATURES})});
+    p.fetchWaitTimes = async () => ({text: async () => JSON.stringify([
+      {ID_ATRAKCJI: 222, ATRAKCJA: '141 PEPSI HYPERION', CZAS_OCZEKIWANIA: 20},
+    ])});
+    p.getCalendarPeriods = async () => [{openFrom: '10:00', openTo: '20:00', days: ['2026-11-28']}];
+    return p;
+  }
+
+  beforeEach(() => CacheLib.clear({includePersistent: true}));
+  afterEach(() => {
+    CacheLib.clear({includePersistent: true});
+    vi.useRealTimers();
+  });
+
+  test('stalls are not published, and every other id is unchanged', async () => {
+    const entities = await park().getEntities();
+    const byType = (t: string) => entities.filter((e: any) => e.entityType === t).map((e: any) => e.id).sort();
+    expect(byType('ATTRACTION')).toEqual(['energylandia-iglo', 'energylandia-lost', 'energylandia-ride']);
+    expect(byType('RESTAURANT')).toEqual(['energylandia-icebar']);
+    const ids = entities.map((e: any) => e.id);
+    expect(ids).not.toContain('energylandia-churros');
+    expect(ids).not.toContain('energylandia-gifts');
+  });
+
+  test('live data drops the stalls too, so no orphan rows ship', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-28T11:00:00Z')); // 12:00 in Warsaw
+    const live = await park().getLiveData();
+    expect(live.map((l: any) => l.id).sort()).toEqual(
+      ['energylandia-iglo', 'energylandia-lost', 'energylandia-ride']);
+    expect(live.find((l: any) => l.id === 'energylandia-ride').queue.STANDBY.waitTime).toBe(20);
+  });
+
+  const RIDES = ['energylandia-iglo', 'energylandia-lost', 'energylandia-ride'];
+  const ALL_ATTRACTIONS = [
+    'energylandia-churros', 'energylandia-gifts', ...RIDES,
+  ].sort();
+  const attractionIds = async (p: any) => (await p.getEntities())
+    .filter((e: any) => e.entityType === 'ATTRACTION').map((e: any) => e.id).sort();
+  /** Fake only the clock, so cache TTLs can be stepped through. */
+  const clockAt = (iso: string) => {
+    vi.useFakeTimers({toFake: ['Date']});
+    vi.setSystemTime(new Date(iso));
+  };
+  const later = (ms: number) => vi.setSystemTime(new Date(Date.now() + ms));
+  const MIN = 60 * 1000;
+  const HOUR = 60 * MIN;
+
+  test('an outage with no earlier good read fails open, and recovers after the retry window', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fail = true;
+    p.fetchProximiioFeatures = async () => {
+      if (fail) throw new Error('proximiio 503');
+      return {json: async () => ({features: FEATURES})};
+    };
+
+    expect(await attractionIds(p)).toEqual(ALL_ATTRACTIONS);
+
+    // Recovered, but the failure is remembered for five minutes.
+    fail = false;
+    expect(await attractionIds(p)).toEqual(ALL_ATTRACTIONS);
+
+    later(6 * MIN);
+    expect(await attractionIds(p)).toEqual(RIDES);
+    warn.mockRestore();
+  });
+
+  test('an outage after a good read keeps the stalls out, so nothing churns', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fail = false;
+    p.fetchProximiioFeatures = async () => {
+      if (fail) throw new Error('proximiio 503');
+      return {json: async () => ({features: FEATURES})};
+    };
+
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    // The 12-hour index expires while the map service is down.
+    fail = true;
+    later(13 * HOUR);
+    expect(await attractionIds(p)).toEqual(RIDES);
+    warn.mockRestore();
+  });
+
+  test('live data built during an outage never names an entity the list left out', async () => {
+    clockAt('2026-11-28T09:00:00Z'); // 10:00 in Warsaw
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fail = false;
+    p.fetchProximiioFeatures = async () => {
+      if (fail) throw new Error('proximiio 503');
+      return {json: async () => ({features: FEATURES})};
+    };
+
+    const entityIds = new Set((await p.getEntities()).map((e: any) => e.id));
+    fail = true;
+    later(13 * HOUR);
+    const live = await p.getLiveData();
+    expect(live.length).toBeGreaterThan(0);
+    for (const row of live) expect(entityIds.has(row.id)).toBe(true);
+    warn.mockRestore();
+  });
+
+  test('a failure is not retried on every live poll', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let calls = 0;
+    p.fetchProximiioFeatures = async () => { calls++; throw new Error('proximiio 503'); };
+
+    await p.getLiveData();
+    await p.getLiveData();
+    later(MIN);
+    await p.getLiveData();
+    expect(calls).toBe(1);
+
+    later(5 * MIN);
+    await p.getLiveData();
+    expect(calls).toBe(2);
+    warn.mockRestore();
+  });
+
+  test('an empty answer falls back to the last good list and is only trusted briefly', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    let features: any[] = FEATURES;
+    let calls = 0;
+    p.fetchProximiioFeatures = async () => { calls++; return {json: async () => ({features})}; };
+
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    // A 200 that parsed but carries no market features: not an answer.
+    features = FEATURES.filter((f) => !(f.properties.metadata as any).zrodlo);
+    later(13 * HOUR);
+    const atExpiry = calls;
+    expect(await attractionIds(p)).toEqual(RIDES);
+    // One read for the stall index (and one for the expired location index),
+    // no re-read past the HTTP cache: the record already covers the stalls.
+    expect(calls).toBe(atExpiry + 2);
+
+    // The empty answer is cached for minutes, not hours. With a last-good
+    // record it reads the pages once and does not re-read past the HTTP cache.
+    const before = calls;
+    later(6 * MIN);
+    await attractionIds(p);
+    expect(calls).toBe(before + 1);
+  });
+
+  test('with no record, an empty answer re-reads past the HTTP cache at most once an hour', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    let calls = 0;
+    p.fetchProximiioFeatures = async () => {
+      calls++;
+      return {json: async () => ({features: [point('f-ride', {}), point('f-iglo', {})]})};
+    };
+    // Live data reads only the stall index, not the location index.
+
+    await p.getLiveData();
+    expect(calls).toBe(2); // read, then the one bypass re-read
+
+    for (let i = 0; i < 10; i++) { // 10 recomputes over 50 minutes
+      later(5 * MIN + 1000);
+      await p.getLiveData();
+    }
+    expect(calls).toBe(12); // one read each, no further bypass
+
+    later(15 * MIN);
+    await p.getLiveData();
+    expect(calls).toBe(14); // over an hour: bypass allowed again
+  });
+
+  test('an empty answer with no last good list fails open', async () => {
+    const p = park();
+    p.fetchProximiioFeatures = async () => ({json: async () => ({features: [point('f-ride', {})]})});
+    expect(await attractionIds(p)).toEqual(ALL_ATTRACTIONS);
+  });
+
+  test('a stall on the second page of features is still found', async () => {
+    const p = park();
+    const filler = Array.from({length: 250}, (_, i) => point(`filler-${i}`, {}));
+    p.fetchProximiioFeatures = async (from: number) => ({json: async () => ({
+      features: from === 0 ? filler : FEATURES,
+    })});
+    expect(await attractionIds(p)).toEqual(RIDES);
+  });
+
+  test('a second page with no features array throws, and the safe path falls back', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const filler = Array.from({length: 250}, (_, i) => point(`filler-${i}`, {}));
+    let broken = false;
+    p.fetchProximiioFeatures = async (from: number) => ({json: async () => (
+      from === 0 ? {features: filler} : broken ? {error: 'oops'} : {features: FEATURES}
+    )});
+
+    expect(await attractionIds(p)).toEqual(RIDES);
+    broken = true;
+    later(13 * HOUR);
+    await expect(p.getMarketStallFeatureIds()).rejects.toThrow(/page 1 returned no features array/);
+    expect(await attractionIds(p)).toEqual(RIDES);
+    warn.mockRestore();
+  });
+
+  test('a read cut short by a truncated page never un-filters a stall it missed', async () => {
+    clockAt('2026-11-28T09:00:00Z'); // 10:00 in Warsaw
+    const p = park();
+    // Page 0 is full and holds one stall; the other stall sits on page 1.
+    const page0 = [...Array.from({length: 249}, (_, i) => point(`filler-${i}`, {})), FEATURES[2]];
+    const page1Full = FEATURES.filter((f) => f !== FEATURES[2]);
+    let truncated = false;
+    p.fetchProximiioFeatures = async (from: number) => ({json: async () => ({
+      features: from === 0 ? page0
+        // Short page that still answers 200, missing the F21 stall.
+        : truncated ? page1Full.filter((f) => !f.id.endsWith(':f-f21')) : page1Full,
+    })});
+
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    truncated = true;
+    later(13 * HOUR);
+    const entityIds = new Set((await p.getEntities()).map((e: any) => e.id));
+    expect(entityIds.has('energylandia-gifts')).toBe(false);
+    expect(entityIds.has('energylandia-churros')).toBe(false);
+    const live = (await p.getLiveData()).map((l: any) => l.id);
+    expect(live).not.toContain('energylandia-gifts');
+    expect(live).not.toContain('energylandia-churros');
+  });
+
+  test('a stall id not seen for 30 days ages out', async () => {
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fail = false;
+    let features: any[] = FEATURES;
+    p.fetchProximiioFeatures = async () => {
+      if (fail) throw new Error('proximiio 503');
+      return {json: async () => ({features})};
+    };
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    // Day 20: a good read that no longer carries the F21 stall. The record is
+    // rewritten, so its own TTL restarts, but F21 keeps its day-0 stamp.
+    features = FEATURES.filter((f) => !f.id.endsWith(':f-f21'));
+    later(20 * 24 * HOUR);
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    // Day 31, during an outage: F21 has aged out, M5 has not.
+    fail = true;
+    later(11 * 24 * HOUR);
+    expect(await attractionIds(p)).toEqual(['energylandia-gifts', ...RIDES].sort());
+    warn.mockRestore();
+  });
+
+  test('the last-good record is persistent state, kept by a routine cache flush', async () => {
+    expect(PERSISTENT_KEY_FRAGMENTS.some((f) => MARKET_STALLS_LAST_GOOD_KEY.includes(f))).toBe(true);
+
+    clockAt('2026-11-28T09:00:00Z');
+    const p = park();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fail = false;
+    p.fetchProximiioFeatures = async () => {
+      if (fail) throw new Error('proximiio 503');
+      return {json: async () => ({features: FEATURES})};
+    };
+    expect(await attractionIds(p)).toEqual(RIDES);
+
+    // An operator flush drops the cached index but not the record.
+    CacheLib.clear();
+    expect(CacheLib.get(MARKET_STALLS_LAST_GOOD_KEY)).not.toBeNull();
+    fail = true;
+    expect(await attractionIds(p)).toEqual(RIDES);
+    warn.mockRestore();
+  });
+
+  test('out of season, with no placeholder documents, Proximiio is not asked', async () => {
+    const p = park();
+    let calls = 0;
+    p.fetchProximiioFeatures = async () => { calls++; return {json: async () => ({features: FEATURES})}; };
+    p.getAttractionDocs = async () => [DOCS[0], DOCS[5]];
+    await p.getLiveData();
+    expect(calls).toBe(0);
+  });
+
+  test('unconfigured Proximiio drops nothing', async () => {
+    const p = park();
+    p.config = {...BLANK_CONFIG};
+    expect(await attractionIds(p)).toEqual(ALL_ATTRACTIONS);
   });
 });
 
@@ -1435,4 +1898,422 @@ describe('Energylandia — shows end to end', () => {
     const ids = live.map((l: any) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
+});
+
+/**
+ * Winter shows publish their performances in a date-keyed `agenda` instead of
+ * the weekday `timetable`, which they leave empty. Keys are `DDMMYYYY`; each
+ * slot is `{time, active, place, timeEnd?}` with park-local `HH:mm` times and a
+ * free-text, localised `place`. A show with any agenda entries is scheduled
+ * from the agenda entry for the date, and from the timetable otherwise.
+ */
+type AgendaSlotFixture = {time?: string; timeEnd?: string; active?: boolean; place?: string; raw?: any};
+const agendaSlot = (s: AgendaSlotFixture) => s.raw ?? ({mapValue: {fields: {
+  ...(s.time !== undefined ? {time: str(s.time)} : {}),
+  active: bool(s.active ?? true),
+  place: nameMap({PL: s.place ?? 'Dziedziniec', EN: (s.place ?? 'Courtyard').replace(/^\d+\.\s*/, '')}),
+  ...(s.timeEnd !== undefined ? {timeEnd: str(s.timeEnd)} : {}),
+}}});
+const agenda = (days: Record<string, AgendaSlotFixture[]>) => ({mapValue: {fields: Object.fromEntries(
+  Object.entries(days).map(([key, slots]) => [key, {arrayValue: {values: slots.map(agendaSlot)}}]),
+)}});
+
+describe('agenda-scheduled shows', () => {
+  describe('agendaDateKey', () => {
+    test('is DDMMYYYY, zero-padded', () => {
+      expect(agendaDateKey('2026-11-29')).toBe('29112026');
+      expect(agendaDateKey('2027-01-05')).toBe('05012027');
+    });
+  });
+
+  describe('agendaKeyToDate', () => {
+    test('reads a DDMMYYYY key and rejects anything else', () => {
+      expect(agendaKeyToDate('28112026')).toBe('2026-11-28');
+      expect(agendaKeyToDate('05012027')).toBe('2027-01-05');
+      expect(agendaKeyToDate('2026-11-28')).toBeUndefined();
+      expect(agendaKeyToDate('28-11-2026')).toBeUndefined();
+      expect(agendaKeyToDate('2811202')).toBeUndefined();   // unpadded
+      expect(agendaKeyToDate('31022027')).toBeUndefined();  // no such day
+      expect(agendaKeyToDate('20261128')).toBeUndefined();  // YYYYMMDD
+    });
+  });
+
+  describe('agendaSchedule', () => {
+    const winter = agenda({'28112026': [{time: '12:30'}], '31012027': [{time: '12:30'}]});
+
+    test('an agenda in range schedules the show', () => {
+      expect(agendaSchedule(winter, '2026-11-29')).toBe('agenda');
+    });
+
+    test('inside 60 days of its last entry the agenda still governs, so a lingering show has no performances', () => {
+      expect(agendaSchedule(winter, '2027-02-07')).toBe('agenda');
+      expect(agendaSchedule(winter, '2027-04-01')).toBe('agenda');   // day 60
+    });
+
+    test('a stale agenda gives way to the timetable', () => {
+      expect(agendaSchedule(winter, '2027-04-02')).toBe('timetable'); // day 61
+      expect(agendaSchedule(winter, '2027-07-04')).toBe('timetable');
+      expect(agendaSchedule(winter, '2026-09-01')).toBe('timetable'); // well before it starts
+    });
+
+    test('entries under keys that are not DDMMYYYY dates are unreadable', () => {
+      expect(agendaSchedule(agenda({'2026-11-28': [{time: '12:30'}]}), '2026-11-29')).toBe('unreadable');
+      // An unreadable key beside a readable one is just ignored.
+      expect(agendaSchedule(agenda({'2026-11-28': [{time: '12:30'}], '29112026': [{time: '13:00'}]}), '2026-11-29'))
+        .toBe('agenda');
+      expect(agendaSchedule(agenda({'2026-11-28': []}), '2026-11-29')).toBe('timetable');
+      expect(agendaSchedule(undefined, '2026-11-29')).toBe('timetable');
+    });
+  });
+
+  describe('hasAgendaEntries', () => {
+    test('only an agenda with at least one slot counts', () => {
+      expect(hasAgendaEntries(undefined)).toBe(false);
+      expect(hasAgendaEntries({mapValue: {}})).toBe(false);
+      expect(hasAgendaEntries(agenda({'29112026': []}))).toBe(false);
+      expect(hasAgendaEntries(agenda({'28112026': [], '29112026': [{time: '12:30'}]}))).toBe(true);
+    });
+  });
+
+  describe('parseAgendaSlots', () => {
+    test('a normal day: sorted, with a stated end kept', () => {
+      const a = agenda({'29112026': [
+        {time: '16:00', place: '238. Town Hall Theatre'},
+        {time: '12:30', timeEnd: '17:30', place: '164. Lancelot Shop'},
+      ]});
+      expect(parseAgendaSlots(a, '2026-11-29')).toEqual([
+        {time: '12:30', timeEnd: '17:30'},
+        {time: '16:00', timeEnd: undefined},
+      ]);
+    });
+
+    test('a date with no agenda entry has no performances', () => {
+      const a = agenda({'28112026': [{time: '12:30'}]});
+      expect(parseAgendaSlots(a, '2026-11-29')).toEqual([]);
+      expect(parseAgendaSlots(undefined, '2026-11-29')).toEqual([]);
+    });
+
+    test('malformed slots are skipped, and a bad end falls back, without throwing', () => {
+      const a = agenda({'29112026': [
+        {time: '25:99'},
+        {},                                   // no time at all
+        {time: '13:00', active: false},       // switched off by the park
+        {raw: {stringValue: 'not a slot'}},
+        {time: '14:00', timeEnd: 'soon'},
+        {time: '15:00', timeEnd: '14:30'},    // ends before it starts
+        {time: '16:00', timeEnd: '16:00'},
+        {time: ' 17:00 ', timeEnd: '17:20'},
+      ]});
+      expect(parseAgendaSlots(a, '2026-11-29')).toEqual([
+        {time: '14:00', timeEnd: undefined},
+        {time: '15:00', timeEnd: undefined},
+        {time: '16:00', timeEnd: undefined},
+        {time: '17:00', timeEnd: '17:20'},
+      ]);
+    });
+  });
+
+  describe('times across the DST changes in Europe/Warsaw', () => {
+    test('the offset follows the date, on both sides of each change', () => {
+      const slots = [{time: '12:30', timeEnd: '13:00'}];
+      expect(buildShowtimes(slots, '2026-10-24', 'Europe/Warsaw', 15)[0])
+        .toEqual({type: 'Performance Time', startTime: '2026-10-24T12:30:00+02:00', endTime: '2026-10-24T13:00:00+02:00'});
+      expect(buildShowtimes(slots, '2026-10-25', 'Europe/Warsaw', 15)[0])
+        .toEqual({type: 'Performance Time', startTime: '2026-10-25T12:30:00+01:00', endTime: '2026-10-25T13:00:00+01:00'});
+      expect(buildShowtimes(slots, '2027-03-27', 'Europe/Warsaw', 15)[0].startTime).toBe('2027-03-27T12:30:00+01:00');
+      expect(buildShowtimes(slots, '2027-03-28', 'Europe/Warsaw', 15)[0].startTime).toBe('2027-03-28T12:30:00+02:00');
+    });
+
+    test('an agenda keyed on the change day reads that day', () => {
+      const a = agenda({'28032027': [{time: '12:30', timeEnd: '17:30'}]});
+      const shows = buildShowtimes(parseAgendaSlots(a, '2027-03-28'), '2027-03-28', 'Europe/Warsaw', 15);
+      expect(shows).toEqual([{type: 'Performance Time',
+        startTime: '2027-03-28T12:30:00+02:00', endTime: '2027-03-28T17:30:00+02:00'}]);
+    });
+  });
+
+  describe('resolveAgendaVenueId', () => {
+    const venue = (id: string, number: any, name: string, active = true) => doc(id, {
+      active: bool(active), type: str('restaurant'), number, name: nameMap({PL: name, EN: name}),
+    });
+    const VENUES = [
+      venue('ice', int(168), '168. Ice Factory'),
+      venue('hall', int(238), '238. Town Hall Theatre'),
+      venue('dupA', int(239), '239. Twin'),
+      venue('dupB', int(239), '239. Twin'),
+      venue('old', int(71), '71. Ice Cream Lab', false),
+      venue('ph', int(1000), '1000. Placeholder'),
+    ];
+
+    test('a numbered place matching one active document on number and name', () => {
+      expect(resolveAgendaVenueId(agenda({
+        '28112026': [{time: '12:30', place: '168. Ice Factory'}],
+        '29112026': [{time: '12:30', place: '168. Ice Factory'}],
+      }), VENUES)).toBe('ice');
+      // The English place drops the number; the Polish one is what links.
+      expect(resolveAgendaVenueId(agenda({'29112026': [{time: '12:30', place: '238. Town Hall Theatre'}]}), VENUES))
+        .toBe('hall');
+    });
+
+    test('anything less certain links to nothing', () => {
+      const one = (place: string) => agenda({'29112026': [{time: '12:30', place}]});
+      expect(resolveAgendaVenueId(one('Strefa Formuła'), VENUES)).toBeUndefined();
+      expect(resolveAgendaVenueId(one('168. Ice Palace'), VENUES)).toBeUndefined();   // number, wrong name
+      expect(resolveAgendaVenueId(one('239. Twin'), VENUES)).toBeUndefined();         // two documents
+      expect(resolveAgendaVenueId(one('71. Ice Cream Lab'), VENUES)).toBeUndefined(); // inactive venue
+      expect(resolveAgendaVenueId(one('1000. Placeholder'), VENUES)).toBeUndefined();
+      expect(resolveAgendaVenueId(undefined, VENUES)).toBeUndefined();
+    });
+
+    test('a switched-off slot at an unlinked place does not strip the venue', () => {
+      expect(resolveAgendaVenueId(agenda({'29112026': [
+        {time: '12:30', place: '168. Ice Factory'},
+        {time: '15:00', place: 'Strefa Formuła', active: false},
+      ]}), VENUES)).toBe('ice');
+    });
+
+    test('the right name on a document with the wrong number does not match', () => {
+      const misnumbered = [venue('ice1000', int(1000), '168. Ice Factory')];
+      expect(resolveAgendaVenueId(agenda({'29112026': [{time: '12:30', place: '168. Ice Factory'}]}), misnumbered))
+        .toBeUndefined();
+      const renumbered = [venue('ice169', int(169), '168. Ice Factory')];
+      expect(resolveAgendaVenueId(agenda({'29112026': [{time: '12:30', place: '168. Ice Factory'}]}), renumbered))
+        .toBeUndefined();
+    });
+
+    test('a show that also plays at an unlinked place gets no venue', () => {
+      expect(resolveAgendaVenueId(agenda({'29112026': [
+        {time: '13:45', place: 'Strefa Formuła'},
+        {time: '16:30', place: '168. Ice Factory'},
+      ]}), VENUES)).toBeUndefined();
+    });
+  });
+
+  describe('end to end', () => {
+    const SHOWS = [
+      // A meet-and-greet window with a stated end, at a numbered venue.
+      showDoc('santa', {active: bool(true), duration: str('10'),
+        name: nameMap({EN: 'Meeting with Santa Claus'}),
+        timetable: timetable({}),
+        agenda: agenda({
+          '29112026': [{time: '12:30', timeEnd: '17:30', place: '164. Lancelot Shop'}],
+          '28112026': [{time: '12:30', timeEnd: '17:30', place: '164. Lancelot Shop'}],
+        })}),
+      // Several short performances with no stated end.
+      showDoc('elf', {active: bool(true), duration: str('15'),
+        name: nameMap({EN: 'Elfastycznie!'}),
+        timetable: timetable({}),
+        agenda: agenda({'29112026': [
+          {time: '12:30', place: '238. Town Hall Theatre'},
+          {time: '14:00', place: '238. Town Hall Theatre'},
+        ]})}),
+      // Both a weekday timetable and an agenda, with the same 12:30 slot.
+      showDoc('ornaments', {active: bool(true), duration: str('15'),
+        name: nameMap({EN: 'Christmas Ornaments Workshop'}),
+        timetable: timetable({
+          sunday: [{time: '12:30', place: '71. Ice Cream Lab'}],
+          tuesday: [{time: '12:30', place: '71. Ice Cream Lab'}],
+        }),
+        agenda: agenda({'29112026': [{time: '12:30', timeEnd: '17:30', place: '71. Ice Cream Lab'}]})}),
+      // Moves between an unlinked and a linked place.
+      showDoc('mascots', {active: bool(true), duration: str('15'),
+        name: nameMap({EN: 'Meet the Mascots'}),
+        timetable: timetable({}),
+        agenda: agenda({'29112026': [
+          {time: '13:45', place: 'Strefa Formuła'},
+          {time: '16:30', place: '164. Lancelot Shop'},
+        ]})}),
+      // A summer show on the weekday timetable only.
+      showDoc('summer', {active: bool(true), duration: str('20'),
+        name: nameMap({EN: 'Summer Show'}),
+        timetable: timetable({sunday: [{time: '15:00', venue: 'hall'}]})}),
+    ];
+    const venue = (id: string, n: number, name: string, f: string) => doc(id, {
+      active: bool(true), type: str('restaurant'), open: bool(true), number: int(n),
+      name: nameMap({PL: name}), proximiioId: str(`org:${f}`),
+    });
+    const VENUES = [
+      venue('lancelot', 164, '164. Lancelot Shop', 'f-lancelot'),
+      venue('hall', 238, '238. Town Hall Theatre', 'f-hall'),
+      venue('lab', 71, '71. Ice Cream Lab', 'f-lab'),
+    ];
+
+    function park(days = ['2026-11-28', '2026-11-29', '2026-12-01']) {
+      const p: any = new Energylandia({config: {...BLANK_CONFIG}});
+      p.getAttractionDocs = async () => VENUES;
+      p.getShowDocs = async () => SHOWS;
+      p.getWaitTimes = async () => new Map();
+      p.getLocationIndexSafe = async () => ({
+        'org:f-lancelot': {latitude: 49.1, longitude: 19.1},
+        'org:f-hall': {latitude: 49.2, longitude: 19.2},
+        'org:f-lab': {latitude: 49.3, longitude: 19.3},
+      });
+      p.getCalendarPeriods = async () => [{openFrom: '11:30', openTo: '18:30', days}];
+      return p;
+    }
+    const liveFor = async (iso: string, days?: string[]) => {
+      vi.setSystemTime(new Date(iso));
+      const live = await park(days).getLiveData();
+      return Object.fromEntries(live.filter((l: any) => l.id.startsWith('energylandia-show-'))
+        .map((l: any) => [l.id.replace('energylandia-show-', ''), l]));
+    };
+
+    beforeEach(() => {
+      CacheLib.clear({includePersistent: true});
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      CacheLib.clear({includePersistent: true});
+    });
+
+    test('a normal day publishes the agenda slots, all of them, with status from the times', async () => {
+      const live = await liveFor('2026-11-29T16:00:00Z'); // 17:00 in Warsaw
+      expect(live.santa.showtimes).toEqual([{type: 'Performance Time',
+        startTime: '2026-11-29T12:30:00+01:00', endTime: '2026-11-29T17:30:00+01:00'}]);
+      expect(live.santa.status).toBe('OPERATING');
+      // Past performances stay published, as with the timetable; the show is
+      // CLOSED once its last one has ended.
+      expect(live.elf.showtimes.map((t: any) => [t.startTime, t.endTime])).toEqual([
+        ['2026-11-29T12:30:00+01:00', '2026-11-29T12:45:00+01:00'],
+        ['2026-11-29T14:00:00+01:00', '2026-11-29T14:15:00+01:00'],
+      ]);
+      expect(live.elf.status).toBe('CLOSED');
+      // The timetable path is unchanged for a show without an agenda.
+      expect(live.summer.showtimes.map((t: any) => t.startTime)).toEqual(['2026-11-29T15:00:00+01:00']);
+    });
+
+    test('timetable and agenda overlap: one slot, the agenda one, with its stated end', async () => {
+      const live = await liveFor('2026-11-29T12:00:00Z');
+      expect(live.ornaments.showtimes).toEqual([{type: 'Performance Time',
+        startTime: '2026-11-29T12:30:00+01:00', endTime: '2026-11-29T17:30:00+01:00'}]);
+    });
+
+    test('a day with no agenda entry has no performances, even where the timetable has one', async () => {
+      // Tuesday 1 December: the park operates, the ornaments timetable lists
+      // Tuesday, but the show schedules by agenda and the agenda has no entry.
+      const live = await liveFor('2026-12-01T12:00:00Z');
+      expect(live.ornaments).toEqual({id: 'energylandia-show-ornaments', status: 'CLOSED'});
+      expect(live.santa).toEqual({id: 'energylandia-show-santa', status: 'CLOSED'});
+    });
+
+    test('an agenda whose keys changed format falls back to the timetable, and says so once', async () => {
+      const reKeyed = (id: string) => showDoc(id, {active: bool(true), duration: str('15'),
+        name: nameMap({EN: id}),
+        timetable: timetable({sunday: [{time: '15:00'}]}),
+        agenda: agenda({'2026-11-28': [{time: '12:30'}], '2026-11-29': [{time: '12:30'}]})});
+      const p = park();
+      p.getShowDocs = async () => [reKeyed('a'), reKeyed('b')];
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));
+      const live = Object.fromEntries((await p.getLiveData())
+        .filter((l: any) => l.id.startsWith('energylandia-show-')).map((l: any) => [l.id, l]));
+      expect(live['energylandia-show-a'].showtimes.map((t: any) => t.startTime)).toEqual(['2026-11-29T15:00:00+01:00']);
+      expect(live['energylandia-show-b'].showtimes.map((t: any) => t.startTime)).toEqual(['2026-11-29T15:00:00+01:00']);
+      const agendaWarnings = warn.mock.calls.filter((c) => /no DDMMYYYY date key/.test(String(c[0])));
+      expect(agendaWarnings).toHaveLength(1);
+      expect(String(agendaWarnings[0][0])).toMatch(/^\[Energylandia\] 2 show agenda/);
+      warn.mockRestore();
+    });
+
+    test('a winter show lingering into February goes CLOSED; a stale agenda gives way in summer', async () => {
+      const lingering = showDoc('linger', {active: bool(true), duration: str('15'),
+        name: nameMap({EN: 'Linger'}),
+        timetable: timetable({sunday: [{time: '15:00'}]}),
+        agenda: agenda({'30012027': [{time: '12:30'}], '31012027': [{time: '12:30'}]})});
+      const p = park(['2027-02-07', '2027-07-04']);
+      p.getShowDocs = async () => [lingering];
+
+      vi.setSystemTime(new Date('2027-02-07T12:00:00Z')); // a Sunday, 7 days after the agenda ends
+      const feb = (await p.getLiveData()).find((l: any) => l.id === 'energylandia-show-linger');
+      expect(feb).toEqual({id: 'energylandia-show-linger', status: 'CLOSED'});
+
+      vi.setSystemTime(new Date('2027-07-04T10:00:00Z')); // a summer Sunday
+      const jul = (await p.getLiveData()).find((l: any) => l.id === 'energylandia-show-linger');
+      expect(jul.showtimes.map((t: any) => t.startTime)).toEqual(['2027-07-04T15:00:00+02:00']);
+    });
+
+    test('a day the park does not operate publishes no agenda performances', async () => {
+      const live = await liveFor('2026-11-29T12:00:00Z', ['2026-12-01']);
+      expect(live.santa).toEqual({id: 'energylandia-show-santa', status: 'CLOSED'});
+    });
+
+    test('ids and listing are unchanged; a linked agenda venue gives the show a location', async () => {
+      vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));
+      const shows = (await park().getEntities()).filter((e: any) => e.entityType === 'SHOW');
+      const byId = Object.fromEntries(shows.map((e: any) => [e.id, e.location]));
+      expect(Object.keys(byId).sort()).toEqual([
+        'energylandia-show-elf', 'energylandia-show-mascots', 'energylandia-show-ornaments',
+        'energylandia-show-santa', 'energylandia-show-summer',
+      ]);
+      expect(byId['energylandia-show-santa']).toEqual({latitude: 49.1, longitude: 19.1});
+      expect(byId['energylandia-show-elf']).toEqual({latitude: 49.2, longitude: 19.2});
+      expect(byId['energylandia-show-ornaments']).toEqual({latitude: 49.3, longitude: 19.3});
+      expect(byId['energylandia-show-mascots']).toBeUndefined();
+    });
+  });
+});
+
+/**
+ * Through the real `@http` layer, with only the network replaced. Feature
+ * pages are HTTP-cached for 12 hours, so the five-minute retry on an empty
+ * stall list only reaches Proximiio if the recompute reads past that cache.
+ * Kept last in the file because it stops the shared HTTP queue.
+ */
+describe('Christmas-market stalls — an empty answer re-reads past the HTTP cache', () => {
+  afterEach(() => {
+    setHttpTransport(null);
+    CacheLib.clear({includePersistent: true});
+    vi.useRealTimers();
+  });
+  afterAll(() => stopHttpQueue());
+
+  test('stalls the map service starts serving are filtered within minutes, not 12 hours', async () => {
+    CacheLib.clear({includePersistent: true});
+
+    const placeholder = (id: string, feature: string) => doc(id, {
+      active: bool(true), type: str('attraction'), open: bool(true),
+      name: nameMap({PL: id}), number: int(1000), queueTimeId: str(''),
+      subtype: {nullValue: null}, proximiioId: str(`org:${feature}`),
+    });
+    const p: any = new Energylandia({config: {
+      ...BLANK_CONFIG, proximiioBaseUrl: 'http://127.0.0.1:9', proximiioToken: 'token',
+    }});
+    p.getShowDocs = async () => [];
+    p.getCalendarPeriods = async () => [];
+    p.getAttractionDocs = async () => [placeholder('iglo', 'f-iglo'), placeholder('churros', 'f-m5')];
+
+    let marketPublished = false;
+    let networkCalls = 0;
+    setHttpTransport(async () => {
+      networkCalls++;
+      const stall = {zrodlo: 'jarmarki-2026', nr: 'M5'};
+      const features = [
+        {id: 'org:f-iglo', geometry: {type: 'Point', coordinates: [19.4, 49.99]}, properties: {metadata: {}}},
+        {id: 'org:f-m5', geometry: {type: 'Point', coordinates: [19.4, 49.99]},
+          properties: {metadata: marketPublished ? stall : {}}},
+      ];
+      return new Response(JSON.stringify({features}), {status: 200, headers: {'content-type': 'application/json'}});
+    });
+
+    const ids = async () => (await p.getEntities())
+      .filter((e: any) => e.entityType === 'ATTRACTION').map((e: any) => e.id).sort();
+
+    // First run: no market features yet, no last-good record. Fails open.
+    expect(await ids()).toEqual(['energylandia-churros', 'energylandia-iglo']);
+
+    // The map service starts serving the market. The cached page still says
+    // otherwise, and stays cached for 12 hours.
+    // The five-minute index entry and the hourly bypass stamp lapse. (The real clock is kept: a frozen
+    // one also freezes the HTTP queue's rate limiter.) The 12-hour page cache
+    // is left in place, which is the point of the test.
+    marketPublished = true;
+    const before = networkCalls;
+    // The hour between bypass re-reads has passed too.
+    const cleared = CacheLib.clearMatching('Energylandia', {contains: 'getMarketStallFeatureIds'});
+    expect(cleared.cleared).toBeGreaterThan(0);
+    CacheLib.delete(MARKET_STALLS_BYPASS_KEY);
+    expect(await ids()).toEqual(['energylandia-iglo']);
+    expect(networkCalls).toBeGreaterThan(before);
+  }, 20000);
 });
