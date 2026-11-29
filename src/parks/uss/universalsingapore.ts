@@ -251,9 +251,23 @@ export class UniversalSingapore extends Destination {
   // ─── Initialisation ──────────────────────────────────────────────────────
 
   /** Pre-warm the auth token so it is cached before buildEntityList /
-   *  buildLiveData fire their concurrent fetchAttractionList requests. */
+   *  buildLiveData fire their concurrent fetchAttractionList requests.
+   *
+   *  The app API that mints this token can be unavailable while the
+   *  website-backed schedule (buildSchedules) still works. init() gates
+   *  getSchedules(), getEntities() and getLiveData() alike, so a throw here
+   *  would take the auth-free schedule down with the live data. Swallow a
+   *  failed pre-warm — injectAuth() retries getToken() lazily per request, so
+   *  live data and the roster recover on their own once the app API returns. */
   protected async _init(): Promise<void> {
-    await this.getToken();
+    try {
+      await this.getToken();
+    } catch (err) {
+      console.warn(
+        'UniversalSingapore: auth pre-warm failed, continuing without a cached ' +
+        `token (website schedule still publishes): ${(err as Error)?.message ?? err}`,
+      );
+    }
   }
 
   // ─── Authentication ──────────────────────────────────────────────────────
