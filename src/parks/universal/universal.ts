@@ -174,11 +174,25 @@ function resolveScheduleVenue(venueId: string | undefined): string | null {
 }
 
 /**
- * Latest stamped wall-clock hour a close may carry and still be read as
- * "after midnight". Parks that run late (New Year's Eve) close at 00:00-02:00;
- * nothing real closes at 06:00 or later the morning after opening.
+ * The legacy venue-hours server stamps every row in US Eastern time, Hollywood
+ * venues included (see buildSchedules).
+ */
+const VENUE_HOURS_SERVER_TIMEZONE = 'America/New_York';
+
+/**
+ * Latest Eastern wall-clock hour a close may carry and still be read as
+ * "after midnight". Parks that run late (New Year's Eve) close at 00:00-02:00
+ * local, which is at most 05:00 Eastern for Hollywood; nothing real closes at
+ * 06:00 Eastern or later the morning after opening.
  */
 const PAST_MIDNIGHT_CLOSE_MAX_HOUR = 6;
+
+/**
+ * Longest operating window a rolled-forward close may produce. A late night
+ * with early entry runs about 18 hours (08:00 to 02:00); anything longer is a
+ * placeholder or garbage row, not a past-midnight close.
+ */
+const PAST_MIDNIGHT_MAX_WINDOW_MS = 20 * 60 * 60 * 1000;
 
 /**
  * Close instant (epoch ms) for one row of the legacy venue-hours endpoint,
@@ -191,21 +205,30 @@ const PAST_MIDNIGHT_CLOSE_MAX_HOUR = 6;
  * closes at 01:00 on 1 January. CloseTimeUnix carries the same wrong
  * instant, so there is no better field to read.
  *
- * So a close at or before the open moves forward one day, but only when its
- * stamped wall-clock hour is in the small hours. Any other inverted window
- * (e.g. 17:00 open, 09:00 close) is still malformed and comes back NaN.
+ * So a close strictly before the open moves forward one calendar day, but only
+ * when its Eastern wall-clock hour is in the small hours and the resulting
+ * window is a plausible length. The move is by calendar day in Eastern time,
+ * not by 24 hours, so a late night on a DST weekend keeps its wall-clock
+ * close. Anything else (17:00 open with 09:00 close, open equal to close, a
+ * close dated before the opening day) is still malformed and comes back NaN.
  */
 export function resolveVenueCloseMs(openMs: number, closeTimeString: string | undefined): number {
   const closeMs = new Date(closeTimeString || NaN).getTime();
   if (!Number.isFinite(openMs) || !Number.isFinite(closeMs)) return NaN;
   if (closeMs > openMs) return closeMs;
+  if (closeMs === openMs) return NaN;
 
-  // Wall-clock hour as stamped, in the string's own offset.
-  const stampedHour = /T(\d{2}):/.exec(closeTimeString!)?.[1];
-  if (stampedHour === undefined || Number(stampedHour) >= PAST_MIDNIGHT_CLOSE_MAX_HOUR) return NaN;
+  // Read the close in the server's zone, whatever offset the string carries.
+  const eastern = formatInTimezone(new Date(closeMs), VENUE_HOURS_SERVER_TIMEZONE, 'iso');
+  const wallClock = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(eastern);
+  if (!wallClock || Number(wallClock[2]) >= PAST_MIDNIGHT_CLOSE_MAX_HOUR) return NaN;
 
-  const rolledMs = closeMs + 24 * 60 * 60 * 1000;
-  return rolledMs > openMs ? rolledMs : NaN;
+  const [, date, hh, mm, ss] = wallClock;
+  const rolledMs = new Date(constructDateTime(
+    shiftDateString(date, 1), `${hh}:${mm}:${ss}`, VENUE_HOURS_SERVER_TIMEZONE,
+  )).getTime();
+  if (!Number.isFinite(rolledMs) || rolledMs <= openMs) return NaN;
+  return rolledMs - openMs <= PAST_MIDNIGHT_MAX_WINDOW_MS ? rolledMs : NaN;
 }
 
 /** Read a single attribute value from a place's place_type.attributes[]. */
@@ -1649,8 +1672,15 @@ class Universal extends Destination {
         const openMs = Number.isFinite(earlyOpenMs) && earlyOpenMs < regularOpenMs
           ? earlyOpenMs
           : regularOpenMs;
-        if (isRelevant) {
-          sawValidRelevantDay = true;
+        if (isRelevant) sawValidRelevantDay = true;
+        // A past-midnight close lands on the next calendar date, so just after
+        // 01:00 on 1 January the nearest window is 31 December's, not 1
+        // January's daytime one. It must stay a candidate here or a show that
+        // started just before the late close loses its grace hour. It does
+        // not count as today's row for the fail-open checks above and below:
+        // only a row keyed to today proves the response included today.
+        const closesOnRelevantDate = relevantDates.has(formatDate(new Date(closeMs), this.timezone));
+        if (isRelevant || closesOnRelevantDate) {
           // Keep the relevant day's boundaries even when `now` sits outside
           // them — that is precisely the case the grace window is for. Keep
           // the NEAREST such day rather than the last one seen: Hollywood has
