@@ -173,6 +173,41 @@ function resolveScheduleVenue(venueId: string | undefined): string | null {
   return venue;
 }
 
+/**
+ * Latest stamped wall-clock hour a close may carry and still be read as
+ * "after midnight". Parks that run late (New Year's Eve) close at 00:00-02:00;
+ * nothing real closes at 06:00 or later the morning after opening.
+ */
+const PAST_MIDNIGHT_CLOSE_MAX_HOUR = 6;
+
+/**
+ * Close instant (epoch ms) for one row of the legacy venue-hours endpoint,
+ * or NaN when the row has no usable window.
+ *
+ * When a park closes after midnight, the endpoint keeps the close on the
+ * opening day's date: New Year's Eve 2026 came back as
+ * `OpenTimeString: 2026-12-31T09:00:00-05:00`,
+ * `CloseTimeString: 2026-12-31T01:00:00-05:00`, where the park actually
+ * closes at 01:00 on 1 January. CloseTimeUnix carries the same wrong
+ * instant, so there is no better field to read.
+ *
+ * So a close at or before the open moves forward one day, but only when its
+ * stamped wall-clock hour is in the small hours. Any other inverted window
+ * (e.g. 17:00 open, 09:00 close) is still malformed and comes back NaN.
+ */
+export function resolveVenueCloseMs(openMs: number, closeTimeString: string | undefined): number {
+  const closeMs = new Date(closeTimeString || NaN).getTime();
+  if (!Number.isFinite(openMs) || !Number.isFinite(closeMs)) return NaN;
+  if (closeMs > openMs) return closeMs;
+
+  // Wall-clock hour as stamped, in the string's own offset.
+  const stampedHour = /T(\d{2}):/.exec(closeTimeString!)?.[1];
+  if (stampedHour === undefined || Number(stampedHour) >= PAST_MIDNIGHT_CLOSE_MAX_HOUR) return NaN;
+
+  const rolledMs = closeMs + 24 * 60 * 60 * 1000;
+  return rolledMs > openMs ? rolledMs : NaN;
+}
+
 /** Read a single attribute value from a place's place_type.attributes[]. */
 function attr(place: UniversalPlace, name: string): string | undefined {
   return place.place_type.attributes?.find((a) => a.name === name)?.value;
@@ -1601,10 +1636,11 @@ class Universal extends Destination {
         }
         const regularOpenMs = new Date(day.OpenTimeString || NaN).getTime();
         const earlyOpenMs = new Date(day.EarlyEntryString || NaN).getTime();
-        const closeMs = new Date(day.CloseTimeString || NaN).getTime();
-        if (!Number.isFinite(regularOpenMs)
-            || !Number.isFinite(closeMs)
-            || closeMs <= regularOpenMs) {
+        // Past-midnight closes (New Year's Eve) are stamped on the opening
+        // day; the helper rolls them forward so 00:30 on 1 January still
+        // counts as inside 31 December's window.
+        const closeMs = resolveVenueCloseMs(regularOpenMs, day.CloseTimeString);
+        if (!Number.isFinite(regularOpenMs) || !Number.isFinite(closeMs)) {
           if (isRelevant) sawMalformedRelevantDay = true;
           continue;
         }
@@ -2314,10 +2350,10 @@ class Universal extends Destination {
         if (!daySchedule.OpenTimeString || !daySchedule.CloseTimeString) continue;
 
         const rawOpen = new Date(daySchedule.OpenTimeString);
-        const rawClose = new Date(daySchedule.CloseTimeString);
-        if (!Number.isFinite(rawOpen.getTime())
-            || !Number.isFinite(rawClose.getTime())
-            || rawClose <= rawOpen) {
+        // A past-midnight close comes back on the opening day's date; see
+        // resolveVenueCloseMs.
+        const rawClose = new Date(resolveVenueCloseMs(rawOpen.getTime(), daySchedule.CloseTimeString));
+        if (!Number.isFinite(rawOpen.getTime()) || !Number.isFinite(rawClose.getTime())) {
           console.warn(`[${this.constructor.name}] skipping malformed venue hours for ${placeId} on ${daySchedule.Date}`);
           continue;
         }
