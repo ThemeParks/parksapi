@@ -103,12 +103,12 @@ type WeeklyHours = Record<number, {open: string; close: string}>;
 /** A good website scrape is reused for 12 h; the CMS changes rarely. */
 const WEBSITE_SCHEDULE_TTL_SECONDS = 60 * 60 * 12;
 /**
- * An EMPTY scrape (Cloudflare 403, markup change) is retried after 15 min
- * instead of being cached for 12 h: the block is intermittent, and caching
+ * An EMPTY scrape (a 403, markup change) is retried after 15 min
+ * instead of being cached for 12 h: the 403 is intermittent, and caching
  * the `{}` used to drop the multi-day schedule to today-only for half a day.
  */
 const EMPTY_WEBSITE_SCHEDULE_TTL_SECONDS = 60 * 15;
-/** How long the last good weekly pattern stands in for a blocked scrape. */
+/** How long the last good weekly pattern stands in for a failed scrape. */
 const LAST_GOOD_WEEKLY_HOURS_TTL_SECONDS = 60 * 60 * 24 * 7;
 const LAST_GOOD_WEEKLY_HOURS_KEY = 'qiddiyacity:lastGoodWeeklyHours';
 
@@ -165,7 +165,7 @@ export function parseDashboardHours(str: string): {open: string; close: string} 
 
 /**
  * Fallback schedule source for when the website scrape that normally
- * supplies the weekly hours pattern is unavailable (e.g. WAF-blocked —
+ * supplies the weekly hours pattern is unavailable (e.g. answered 403 —
  * see getWebsiteSchedule). The dashboard endpoint lives on a different
  * subdomain and only ever reports *today's* hours, not a weekly pattern,
  * so this covers a single day rather than a full projection.
@@ -422,11 +422,10 @@ export class QiddiyaCity extends Destination {
    * Returns a map of day index (0=Sun..6=Sat) → {open, close} in HH:mm,
    * or absent for closed days.
    *
-   * sixflagsqiddiyacity.com sits behind Cloudflare Bot Management, which
-   * can 403 this fetch independently of the api.* subdomain used for
-   * activities/live data (confirmed 2026-07-19: browser UA didn't help,
-   * bot-management blocks are fingerprint/reputation-based, not header-
-   * based). When that happens this returns {}, cached for 15 min only
+   * sixflagsqiddiyacity.com can answer this fetch with a 403 independently
+   * of the api.* subdomain used for activities/live data (seen 2026-07-19;
+   * the 403 does not depend on the request's headers, so there is nothing
+   * to configure). When that happens this returns {}, cached for 15 min only
    * (websiteScheduleTtl), and getWeeklyHours() falls back to the last good
    * pattern, then buildSchedules() to buildTodayScheduleFromDashboard() for a
    * same-day-only schedule.
@@ -458,7 +457,7 @@ export class QiddiyaCity extends Destination {
 
   /**
    * The weekly pattern buildSchedules projects. A parsed scrape is stored as
-   * the last good pattern for 7 days, so an intermittent Cloudflare block
+   * the last good pattern for 7 days, so an intermittent 403
    * keeps the multi-day schedule instead of collapsing it to today only.
    */
   async getWeeklyHours(): Promise<WeeklyHours> {

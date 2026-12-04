@@ -69,9 +69,9 @@ export const PERSISTENT_KEY_FRAGMENTS = Object.freeze([
   // performance: a ride's dispatch times must not lock it into SHOW.
   ':seenAsShow:v1:',
 
-  // Long-lived upstream refresh tokens. Losing one is self-healing for us and
-  // not free for the operator: a park whose auth mints a fresh anonymous
-  // account per sign-up gets a permanent extra account every time we flush.
+  // Long-lived upstream refresh tokens. Losing one is self-healing, but it
+  // ends a session that could have been renewed and starts a new sign-in, so
+  // a cache flush keeps them.
   ':refreshToken',
 
   // Energylandia's last known Christmas-market stall ids. Losing it during a

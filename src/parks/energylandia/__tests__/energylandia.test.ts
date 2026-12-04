@@ -1181,9 +1181,8 @@ describe('Energylandia — auth reuses one identity', () => {
   afterEach(() => CacheLib.clear({includePersistent: true}));
 
   test('signs up once, then refreshes — it does not mint an account per token', async () => {
-    // Anonymous sign-up creates a PERMANENT account in the park's Firebase
-    // project, so a token renewal must refresh the existing account rather than
-    // sign up again.
+    // Anonymous sign-in returns a refresh token, so a token renewal must
+    // refresh the existing session rather than sign in again.
     const p: any = new Energylandia({config: CFG});
     let signUps = 0, refreshes = 0;
     p.fetchAnonymousSignUp = async () => {
@@ -1247,7 +1246,7 @@ describe('Energylandia — auth reuses one identity', () => {
   test('a 403 does not clear the token, so it cannot drive a sign-up loop', async () => {
     // 403 is a permission verdict — a denying security rule, or anonymous auth
     // switched off. Re-authenticating cannot fix it, and clearing the response
-    // made http.ts treat the request as retryable, so every retry minted again.
+    // made http.ts treat the request as retryable, so every retry signed in again.
     const p: any = new Energylandia({config: CFG});
     CacheLib.set('energylandia:idToken', 'tok', 3000);
     const req: any = {response: {status: 403}};

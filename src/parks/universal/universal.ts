@@ -1016,7 +1016,7 @@ class Universal extends Destination {
   flutterAppVersion: string = "";
 
   /**
-   * Park centre latitude — used to jitter Express Now offers requests.
+   * Park centre latitude — the Express Now offers request carries a position near it.
    * NaN by default so the `Number.isFinite` guard in `getExpressNowOffers`
    * fails until the value is actually configured. (A literal `0` for a
    * park sited at the equator is a valid finite value and would pass.)
@@ -1179,7 +1179,7 @@ class Universal extends Destination {
   // ─── UDX platform API (Express Now, new Flutter app) ────────────────────
 
   /**
-   * Inject Bearer token + Flutter-app fingerprint headers on UDX requests.
+   * Inject Bearer token + the app's client headers on UDX requests.
    * Skipped for the OAuth call itself (tagged `udxAuth`).
    */
   @inject({
@@ -1284,9 +1284,9 @@ class Universal extends Destination {
   }
 
   /**
-   * POST UDX `/instances/{instanceId}/get-offers`. The lat/lon are jittered
-   * within 150m of the park centre per request so successive polls don't
-   * fingerprint as identical.
+   * POST UDX `/instances/{instanceId}/get-offers`. The endpoint takes a
+   * position; each request carries a lat/lon drawn within 150m of the park
+   * centre.
    */
   @http({retries: 0})
   async fetchExpressNowOffers(): Promise<HTTPObj> {

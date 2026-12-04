@@ -687,8 +687,8 @@ export class SeaworldDestination extends Destination {
       // upstream, so an unguarded throw here loses live data for the whole
       // family: a single 403 on Discovery Cove would take SeaWorld Orlando and
       // Aquatica down with it. src/http.ts treats 4xx as non-retryable
-      // (correctly — a rejection is definitive, and retrying a bot-protection
-      // block in-cycle just adds load), so the throw arrives immediately.
+      // (correctly — a rejection is definitive, and retrying a refused
+      // request in-cycle just adds load), so the throw arrives immediately.
       // Skipping omits this park's rows for this cycle only; the next cycle
       // retries from scratch. Sibling parks keep reporting.
       //

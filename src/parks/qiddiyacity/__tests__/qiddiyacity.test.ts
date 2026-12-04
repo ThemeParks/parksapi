@@ -2,7 +2,7 @@
  * Unit tests for Qiddiya City's dashboard-derived schedule fallback.
  *
  * The website scrape that normally supplies the weekly hours pattern
- * (getWebsiteSchedule) can be WAF-blocked independently of the API
+ * (getWebsiteSchedule) can answer 403 independently of the API
  * subdomain that supplies activities/live data. These tests cover the
  * pure fallback logic that derives a single-day schedule from the
  * (separately-sourced, unaffected) dashboard endpoint when that happens.
@@ -142,8 +142,8 @@ describe('buildTodayScheduleFromDashboard', () => {
   });
 });
 
-// The website scrape 403s intermittently behind Cloudflare. Before this, the
-// {} it returned on a block was cached for 12 h, so one blocked request cut
+// The website scrape 403s intermittently. Before this, the
+// {} it returned on a 403 was cached for 12 h, so one refused request cut
 // the 30-day schedule to today only for half a day.
 describe('weekly hours survive an intermittent website block', () => {
   const WEEK = {0: {open: '16:00', close: '00:00'}, 5: {open: '16:00', close: '00:00'}};

@@ -1772,7 +1772,7 @@ describe('buildSchedules', () => {
 // ── injectUserAgent ───────────────────────────────────────────────────────────
 
 describe('injectUserAgent', () => {
-  // www.oceanpark.com.hk WAF-blocks any request without a browser-like UA
+  // www.oceanpark.com.hk refuses any request without a browser User-Agent
   // (returns a 403 "System Maintenance" page instead of the real SSR
   // content) — regression coverage for the bug this caused: every
   // attractions/dining/schedule fetch failed on every single sync, so
