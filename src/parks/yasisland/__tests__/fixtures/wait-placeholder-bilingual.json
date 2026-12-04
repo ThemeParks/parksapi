@@ -1,0 +1,99 @@
+{
+  "responseHeader": {
+    "status": "Success",
+    "code": "200",
+    "logId": "APIGW:00000000-0000-0000-0000-000000000000:000000"
+  },
+  "$rootArray": [
+    {
+      "id": "1",
+      "RideID": "21",
+      "RideName": "Turbo Track",
+      "RideStatus": "ACTIVE / متاح",
+      "BronzeStatus": "25",
+      "SilverGoldStatus": "8",
+      "ParkClosed": "0"
+    },
+    {
+      "id": "2",
+      "RideID": "3",
+      "RideName": "Bell’ Italia",
+      "RideStatus": "RIDE OPENS AT 10:40 AM / تفتح اللعبة في الساعة 10:40 صباحا",
+      "BronzeStatus": "17",
+      "SilverGoldStatus": "20",
+      "ParkClosed": "0"
+    },
+    {
+      "id": "3",
+      "RideID": "4",
+      "RideName": "Formula Rossa  ",
+      "RideStatus": "UNAVAILABLE / اللعبة غير متاحة",
+      "BronzeStatus": "28",
+      "SilverGoldStatus": "7",
+      "ParkClosed": "0"
+    },
+    {
+      "id": "4",
+      "RideID": "5",
+      "RideName": "Flying Aces",
+      "RideStatus": "RIDE OPENS AT 11:00 AM / تفتح اللعبة في الساعة 11:00 صباحا",
+      "BronzeStatus": "30",
+      "SilverGoldStatus": "10",
+      "ParkClosed": "0"
+    },
+    {
+      "id": "5",
+      "RideID": "6",
+      "RideName": "Fiorano GT Challenge",
+      "RideStatus": "ACTIVE / متاح",
+      "BronzeStatus": "35",
+      "SilverGoldStatus": "12",
+      "ParkClosed": "0"
+    },
+    {
+      "id": "6",
+      "RideID": "7",
+      "RideName": "Speed Of Magic",
+      "RideStatus": "UNAVAILABLE / اللعبة غير متاحة",
+      "BronzeStatus": "15",
+      "SilverGoldStatus": "12",
+      "ParkClosed": "0"
+    },
+    {
+      "id": "7",
+      "RideID": "8",
+      "RideName": "Viaggio In Italia  ",
+      "RideStatus": "ACTIVE / متاح",
+      "BronzeStatus": "20",
+      "SilverGoldStatus": "6",
+      "ParkClosed": "0"
+    },
+    {
+      "id": "8",
+      "RideID": "16",
+      "RideName": "Tyre Twist  ",
+      "RideStatus": "RIDE OPENS AT 2:00 PM / تفتح اللعبة في الساعة 2:00 مساءا",
+      "BronzeStatus": "29",
+      "SilverGoldStatus": "3",
+      "ParkClosed": "0"
+    },
+    {
+      "id": "9",
+      "RideID": "17",
+      "RideName": "Benno’s Great Race",
+      "RideStatus": "ACTIVE / متاح",
+      "BronzeStatus": "24",
+      "SilverGoldStatus": "17",
+      "ParkClosed": "0"
+    },
+    {
+      "id": "10",
+      "RideID": "18",
+      "RideName": "Driving With The Champion",
+      "RideStatus": "ACTIVE / متاح",
+      "BronzeStatus": "20",
+      "SilverGoldStatus": "6",
+      "ParkClosed": "0"
+    }
+  ]
+}
