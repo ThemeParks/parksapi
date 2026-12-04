@@ -763,6 +763,13 @@ class AttractionsIOV1 extends Destination {
   @config
   calendarURL: string = '';
 
+  /**
+   * Hosts the asset pack may be downloaded from besides the API's own, as a
+   * comma-separated list of host names. Empty accepts any public https host.
+   */
+  @config
+  assetPackHosts: string = '';
+
   @config
   appBuild: number = 0;
 
@@ -958,6 +965,49 @@ class AttractionsIOV1 extends Destination {
   }
 
   /**
+   * The URL to download the asset pack from, given the Location of the 303.
+   *
+   * The Location is followed by hand, so it is checked first. A target on the
+   * API's own origin is accepted as it is. Any other target has to be https
+   * and a public host name: not an IP address, not `localhost`, and not a
+   * name without a dot. With `assetPackHosts` set, it also has to be one of
+   * those hosts.
+   */
+  private resolveAssetPackUrl(location: string): string {
+    const requestUrl = `${this.baseURL}data`;
+    let target: URL;
+    try {
+      target = new URL(location, requestUrl);
+    } catch {
+      throw new Error(`AttractionsIO 303 Location is not a URL for ${this.destinationId}`);
+    }
+    if (target.origin === new URL(requestUrl).origin) return target.toString();
+
+    const refuse = (why: string) => new Error(
+      `AttractionsIO asset pack redirect refused for ${this.destinationId}: ${why} (${target.protocol}//${target.host})`,
+    );
+    if (target.protocol !== 'https:') throw refuse('the target is not https');
+
+    const host = target.hostname.toLowerCase().replace(/\.$/, '');
+    const allowed = this.assetPackHosts.split(',').map(h => h.trim().toLowerCase()).filter(Boolean);
+    if (allowed.length > 0) {
+      if (!allowed.includes(host)) {
+        throw refuse('the host is not in assetPackHosts (ATTRACTIONSIO_ASSETPACKHOSTS)');
+      }
+      return target.toString();
+    }
+
+    // An IPv6 literal keeps its brackets in `hostname`; an IPv4 one, in any
+    // notation, is normalised to four decimal numbers by the URL parser.
+    const isIpAddress = host.startsWith('[') || /^\d+(\.\d+){3}$/.test(host);
+    if (isIpAddress) throw refuse('the host is an IP address');
+    if (!host.includes('.') || host === 'localhost' || host.endsWith('.localhost')) {
+      throw refuse('the host is not a public host name');
+    }
+    return target.toString();
+  }
+
+  /**
    * Download and extract the asset ZIP file from the given URL.
    */
   private async downloadAssetPack(url: string): Promise<{
@@ -1056,10 +1106,11 @@ class AttractionsIOV1 extends Destination {
     }
 
     // 303 — redirect to ZIP
-    const zipUrl = response.headers.get('location');
-    if (!zipUrl) {
+    const location = response.headers.get('location');
+    if (!location) {
       throw new Error('AttractionsIO 303 response missing Location header');
     }
+    const zipUrl = this.resolveAssetPackUrl(location);
 
     const {manifestData, recordsData} = await this.downloadAssetPack(zipUrl);
 
