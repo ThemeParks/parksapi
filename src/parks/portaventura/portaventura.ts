@@ -78,7 +78,7 @@ export class PortAventuraWorld extends Destination {
       'X-App-Platform': 'android',
       'X-App-Version': '6.0.0',
     };
-    // Cloudflare requires mutual TLS — client SSL certs must be presented
+    // The endpoint requires mutual TLS, so the configured client certificate is sent
     const certs = this.loadCerts();
     if (certs) {
       if (!requestObj.options) requestObj.options = {};

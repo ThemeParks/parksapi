@@ -90,8 +90,8 @@ interface NiglolandCalendarDate {
  * Nigloland, Dolancourt, France
  *
  * Public aggregated endpoint at /pointsOfInterest returns rides (with live
- * wait times), food services, and shows. CrowdSec WAF blocks default clients —
- * browser-like User-Agent injection is required.
+ * wait times), food services, and shows. The endpoint answers 403 to a request
+ * without a browser User-Agent, so the configured one is sent.
  */
 @destinationController({category: 'Nigloland'})
 export class Nigloland extends Destination {
@@ -418,7 +418,7 @@ export class Nigloland extends Destination {
 
   protected async buildLiveData(): Promise<LiveData[]> {
     // Live data must not be held up by a calendar outage. If /calendar_dates
-    // fails (WAF glitch, transient 5xx, etc.) we fall back to an empty
+    // fails (a 403, transient 5xx, etc.) we fall back to an empty
     // calendar — rides keep the `hasFreshWaitTime` extension fallback, shows
     // emit CLOSED until the calendar recovers. The @cache layer makes this
     // path rare in practice (6h TTL).

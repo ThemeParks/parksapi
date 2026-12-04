@@ -23,7 +23,7 @@ import { CacheLib } from "../../../cache.js";
  *
  *   GET /contentdata/uor/en/us/hhn//about/index.html
  *
- * Served as text/html, JSON throughout, no auth and no browser fingerprint
+ * Served as text/html, JSON throughout, no auth and no particular headers
  * needed. Fixture captured 2026-08-28, trimmed to the calendar presentation.
  */
 
@@ -632,7 +632,7 @@ describe("event calendar fetch discipline", () => {
   });
 
   test("a blocked fetch keeps failing rather than sticking as empty", async () => {
-    // One box's IP is blocked by the site's WAF (2026-08-28). A failure that
+    // The site can answer 403 (seen 2026-08-28). A failure that
     // cached as [] would mean twelve silent hours of "no events"; it has to
     // stay loud so the next poll retries and the warning keeps appearing.
     const orlando: any = new UniversalOrlando({ config: CONFIG } as any);

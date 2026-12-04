@@ -549,15 +549,6 @@ async fetchData(): Promise<HTTPObj> { ... }
 
 The guard `req.response &&` is important — on the retry itself, `req.response` may already be undefined, and calling `req.status` on a missing response throws.
 
-### Anonymous Auth (Phantasialand pattern)
-Create throwaway account, cache credentials for months, inject token via `@inject`. Exclude auth endpoints using tags.
-
-### Location Spoofing (Phantasialand pattern)
-Generate random coords within park bounds for endpoints requiring GPS.
-
-### Client SSL Certificates (PortAventura pattern)
-Store cert files outside repo, configure path via env var `PARKNAME_CERTDIR`. Read certs in `@inject`, set `requestObj.options.key` and `requestObj.options.cert`.
-
 ### HTML Scraping Gotchas
 - Match both `value='...'` and `value="..."` in regex
 - Decode HTML entities before JSON.parse: use `decodeHtmlEntities()`
@@ -603,7 +594,7 @@ Bootstrap device ID via POST, cache for weeks. Send as header on subsequent requ
 | Tags | `TagBuilder.*()` | N/A | Static factory methods |
 
 ### User-Agent Headers
-A default User-Agent (`parksapi/2.0`, configurable via `DEFAULT_USER_AGENT` env var) is sent on all HTTP requests. Parks that need app-specific UAs override via `@inject` headers. Some park websites (calendar endpoints) require a browser-like UA — use a Chrome/Android string for those.
+A default User-Agent (`parksapi/2.0`, configurable via `DEFAULT_USER_AGENT` env var) is sent on all HTTP requests. A park whose endpoint expects a different User-Agent sets it via `@inject` headers.
 
 ### Form-Encoded vs JSON POST Bodies
 Check whether the API expects `application/json` or `application/x-www-form-urlencoded`. The JS library used `needle` which defaults to form-encoding for object bodies. Use `URLSearchParams` for form-encoded:
@@ -650,8 +641,8 @@ For parks using OAuth2 (e.g., Europa-Park), POST to the token endpoint with `gra
 - **Cedar Fair** (`src/parks/cedarfair/attractionsio.ts`) — Framework: API-discovery, 12 parks
 - **Attractions.io v1** (`src/parks/attractionsio/attractionsiov1.ts`) — Framework: 16 parks, SQLite entity store, ZIP data packs, form-encoded auth
 - **TE2** (`src/parks/te2/te2.ts`) — Dual ride status endpoints, Basic Auth, category-based POI discovery
-- **Phantasialand** (`src/parks/phantasialand/phantasialand.ts`) — Anonymous auth, location spoofing, HTML scraping
-- **PortAventura** (`src/parks/portaventura/portaventura.ts`) — Client SSL certificates, Strapi CMS, FTPName join
+- **Phantasialand** (`src/parks/phantasialand/phantasialand.ts`) — Guest-session auth, position parameter on the signage endpoint, HTML calendar
+- **PortAventura** (`src/parks/portaventura/portaventura.ts`) — Mutual TLS, Strapi CMS, FTPName join
 - **Parc Asterix** (`src/parks/parcasterix/parcasterix.ts`) — GraphQL persisted queries, offline ZIP/SQLite package
 - **Europa-Park** (`src/parks/europapark/europapark.ts`) — OAuth2, 3 sub-parks, showlocation recursion, virtual queues
 - **Toverland** (`src/parks/toverland/toverland.ts`) — Simple REST API with bearer token, monthly calendar
