@@ -126,12 +126,12 @@ describe('entities', () => {
     expect(tagTypes(BIG_O)).toEqual([]);
   });
 
-  test('an attraction missing from the English index keeps its Japanese name in both', async () => {
+  test('an attraction missing from the English index is published with its Japanese name only', async () => {
     const start = indexEn.indexOf('<li class="m-layout-card__item">');
     const withoutFirst = indexEn.slice(0, start) + indexEn.slice(indexEn.indexOf('</li>', start) + 5);
     const {park} = stubbedPark({indexEn: withoutFirst});
     const entities = byId(await park.getEntities());
-    expect(entities.get(BIG_O)!.name).toEqual({ja: 'ビッグ・オー', en: 'ビッグ・オー'});
+    expect(entities.get(BIG_O)!.name).toEqual({ja: 'ビッグ・オー'});
     expect(entities.get(THUNDER_DOLPHIN)!.name).toEqual({ja: 'サンダードルフィン', en: 'Thunder Dolphin'});
   });
 
@@ -140,7 +140,7 @@ describe('entities', () => {
     const {park} = stubbedPark({indexEn: new Error('HTTP request not OK: 503')});
     const entities = await park.getEntities();
     expect(entities).toHaveLength(10);
-    expect(byId(entities).get(BIG_O)!.name).toEqual({ja: 'ビッグ・オー', en: 'ビッグ・オー'});
+    expect(byId(entities).get(BIG_O)!.name).toEqual({ja: 'ビッグ・オー'});
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/No English attraction names/));
   });
 

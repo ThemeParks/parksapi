@@ -285,7 +285,8 @@ export class TokyoDomeCity extends Destination {
     for (const attraction of attractions) {
       const entity: Entity = {
         id: attraction.id,
-        name: {ja: attraction.name, en: attraction.nameEn || attraction.name},
+        // No English name is no `en` key: a Japanese name is not passed off as one.
+        name: attraction.nameEn ? {ja: attraction.name, en: attraction.nameEn} : {ja: attraction.name},
         entityType: 'ATTRACTION',
         parentId: PARK_ID,
         parkId: PARK_ID,
