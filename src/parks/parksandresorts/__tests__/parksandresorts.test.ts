@@ -307,6 +307,22 @@ describe('schedules', () => {
     });
   });
 
+  test('today and the next opening day count even when the season list leaves them out', () => {
+    const day = (date: string) => ({
+      date,
+      operatingTimes: [{opensOn: `${date}T10:00:00`, closesOn: `${date}T16:00:00`, isOpenToPublic: true}],
+    });
+    const schedule = prAttractionSchedule({
+      attractionId: 48,
+      attractionName: 'Nyckelpigan',
+      today: day('2026-12-05'),
+      nextOpeningDay: day('2026-12-06'),
+      // The list repeats the next day and adds one more; today is not in it.
+      seasonSchedule: [day('2026-12-12'), day('2026-12-06')],
+    }, TZ);
+    expect(schedule.map((s) => s.date)).toEqual(['2026-12-05', '2026-12-06', '2026-12-12']);
+  });
+
   test('an attraction with no season schedule has no hours', () => {
     const kvasten = attractionSchedule.find((a: any) => a.attractionId === 29);
     expect(prAttractionSchedule(kvasten, TZ)).toEqual([]);
@@ -372,7 +388,7 @@ describe('GronaLund against a stub of the three feeds', () => {
     ]);
     const kvasten = entities.find((e) => e.id === 'gronalund_29');
     expect(kvasten).toMatchObject({name: 'Kvasten', entityType: 'ATTRACTION', parentId: 'gronalundpark', timezone: TZ});
-    // 308 (entrance) and 323 (concert admission) are in the feed but are not attractions.
+    // 308 (an entrance) and 323 are in the feed but are not rides.
     expect(ids).not.toContain('gronalund_308');
     expect(ids).not.toContain('gronalund_323');
     expect((await park().getDestinations())[0]).toMatchObject({id: 'gronalund', name: 'Gröna Lund'});
