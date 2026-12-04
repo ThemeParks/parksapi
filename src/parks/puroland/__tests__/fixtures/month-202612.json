@@ -1,0 +1,191 @@
+{
+ "month_year": "2026/12",
+ "schedule": {
+  "1": {
+   "status": 1,
+   "start": "9:30",
+   "end": "17:00",
+   "close_disp_ja": {}
+  },
+  "2": {
+   "status": 1,
+   "start": "9:30",
+   "end": "17:00",
+   "close_disp_ja": {}
+  },
+  "3": {
+   "status": 0,
+   "start": {},
+   "end": {},
+   "close_disp_ja": "本日は休館日です。"
+  },
+  "4": {
+   "status": 1,
+   "start": "9:30",
+   "end": "17:00",
+   "close_disp_ja": {}
+  },
+  "5": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "6": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "7": {
+   "status": 1,
+   "start": "9:00",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "8": {
+   "status": 1,
+   "start": "9:00",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "9": {
+   "status": 0,
+   "start": {},
+   "end": {},
+   "close_disp_ja": "本日は休館日です。"
+  },
+  "10": {
+   "status": 0,
+   "start": {},
+   "end": {},
+   "close_disp_ja": "本日は休館日です。"
+  },
+  "11": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "12": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "13": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "14": {
+   "status": 1,
+   "start": "9:00",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "15": {
+   "status": 1,
+   "start": "9:00",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "16": {
+   "status": 1,
+   "start": "9:30",
+   "end": "17:00",
+   "close_disp_ja": {}
+  },
+  "17": {
+   "status": 1,
+   "start": "9:30",
+   "end": "17:00",
+   "close_disp_ja": {}
+  },
+  "18": {
+   "status": 1,
+   "start": "9:30",
+   "end": "17:00",
+   "close_disp_ja": {}
+  },
+  "19": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "20": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "21": {
+   "status": 1,
+   "start": "9:00",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "22": {
+   "status": 1,
+   "start": "9:00",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "23": {
+   "status": 1,
+   "start": "9:00",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "24": {
+   "status": 1,
+   "start": "9:00",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "25": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "26": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "27": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "28": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "29": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "30": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  },
+  "31": {
+   "status": 1,
+   "start": "8:30",
+   "end": "18:00",
+   "close_disp_ja": {}
+  }
+ }
+}
