@@ -187,7 +187,7 @@ describe('live data', () => {
 
   test('a row joins by name before link, so two rows sharing a link stay two attractions', async () => {
     // The page has carried both towers under one link.
-    const shared = waitOpen.replace('https://www.yomiuriland.com/attraction/hyuu/', 'http://www.yomiuriland.com/attraction/houston.html');
+    const shared = waitOpen.replace('https://park.invalid/attraction/hyuu/', 'http://park.invalid/attraction/houston.html');
     expect(shared).not.toBe(waitOpen);
     const page = parseWaitPage(shared);
     expect(page.rows.filter((r) => r.slug === 'houston')).toHaveLength(2);
