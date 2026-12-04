@@ -428,6 +428,15 @@ describe('live data', () => {
     expect(live.every((l) => l.status === 'CLOSED')).toBe(true);
   });
 
+  test('with no feed, the calendar day that applies is Tokyo\'s', async () => {
+    // 08:45 on the 5th in Tokyo is still the 4th in UTC. The 5th opens at
+    // 8:30; the 4th ran 9:30-17:00, so read as the UTC day the park is "shut".
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.setSystemTime(new Date('2026-12-04T23:45:00Z'));
+    const {park} = stubbedPark({waiting: new Error('HTTP request not OK: 503')});
+    expect(byId(await park.getLiveData()).get(BOAT_RIDE)).toMatchObject({status: 'OPERATING'});
+  });
+
   test('a fresh feed is believed over the calendar', async () => {
     // 19:00, an hour after the calendar's close, and the feed is fresh and open.
     vi.setSystemTime(new Date('2026-12-05T10:00:00Z'));
