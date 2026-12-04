@@ -510,9 +510,20 @@ describe('YasIsland destination', () => {
     expect(live.find((l) => l.id === ID.bellItalia)?.status).toBe('OPERATING');
   });
 
-  test('a failed wait fetch fails the live data rather than publishing nothing as fact', async () => {
+  test('every wait fetch failing fails the live data rather than publishing nothing as fact', async () => {
     pin('2026-12-04T12:00:00Z');
     await expect(mocked({waitFails: true}).getLiveData()).rejects.toThrow();
+  });
+
+  test('one park failing leaves the other park published', async () => {
+    pin('2026-12-04T12:00:00Z');
+    const dest = mocked();
+    dest.getWaitRows = async (tenant: string) => {
+      if (tenant === WARNER) throw new Error('upstream down');
+      return yasWaitRows(WAIT_FERRARI_WRAPPED);
+    };
+    const live = await dest.getLiveData();
+    expect(live.map((l) => l.id).sort()).toEqual([ID.bellItalia, ID.flyingAces, ID.speedOfMagic].sort());
   });
 
   test('schedules are published per park', async () => {

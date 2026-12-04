@@ -473,7 +473,9 @@ export class YasIsland extends Destination {
     const content = await this.getRides();
     const now = new Date();
 
-    const perPark = await Promise.all(YAS_PARKS.map(async (park) => {
+    // Each park is read on its own, so one park's feed failing does not take
+    // the other park's readings down with it. All of them failing is an error.
+    const perPark = await Promise.allSettled(YAS_PARKS.map(async (park) => {
       const [rows, window] = await Promise.all([
         this.getWaitRows(park.tenant),
         this.getParkWindow(park, now),
@@ -485,7 +487,9 @@ export class YasIsland extends Destination {
       });
     }));
 
-    return perPark.flat();
+    const failed = perPark.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+    if (failed.length === perPark.length && failed.length > 0) throw failed[0].reason;
+    return perPark.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
   }
 
   /** A failed or empty timings fetch is "unknown", so it cannot close a park. */
