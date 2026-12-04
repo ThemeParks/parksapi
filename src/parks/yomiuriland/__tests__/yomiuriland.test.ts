@@ -269,18 +269,24 @@ describe('live data', () => {
     expect(live.get('bandit')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
   });
 
-  test('a page left in its open state after closing is not believed, queues included', async () => {
+  test('a page left in its open state after closing: reported queues stand, unlisted attractions are closed', async () => {
     vi.setSystemTime(new Date('2026-12-04T18:00:00Z')); // 03:00 on the 5th in Tokyo, park opens at 10:00
     const {park} = stubbedPark({wait: waitOpen});
-    const live = await park.getLiveData();
-    expect(live).toHaveLength(43);
-    expect(live.every((l) => l.status === 'CLOSED' && !l.queue)).toBe(true);
+    const live = byId(await park.getLiveData());
+    expect(live.size).toBe(43);
+    // A calendar never overrides a queue the page reports.
+    expect(live.get('bandit')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
+    expect(live.get('splashufo')).toMatchObject({status: 'CLOSED'});
+    // But "everything else is under 15 minutes" is not believed at 03:00.
+    expect(live.get('merry')).toMatchObject({status: 'CLOSED'});
   });
 
-  test('a page in its open state on a day the calendar marks closed is not believed', async () => {
+  test('on a day the calendar marks closed, unlisted attractions are closed too', async () => {
     vi.setSystemTime(new Date('2027-01-12T05:00:00Z')); // 14:00 on a closed day
     const {park} = stubbedPark({wait: waitOpen});
-    expect((await park.getLiveData()).every((l) => l.status === 'CLOSED')).toBe(true);
+    const live = byId(await park.getLiveData());
+    expect(live.get('merry')).toMatchObject({status: 'CLOSED'});
+    expect(live.get('bandit')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
   });
 
   test('the park-local day decides which hours apply', async () => {
@@ -289,7 +295,7 @@ describe('live data', () => {
     // as the UTC day it would be "after the 31st closed" and wrongly closed.
     vi.setSystemTime(new Date('2027-01-31T23:00:00Z'));
     const {park} = stubbedPark({wait: waitOpen});
-    expect(byId(await park.getLiveData()).get('bandit')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
+    expect(byId(await park.getLiveData()).get('merry')).toMatchObject({status: 'OPERATING'});
   });
 
   test('with no readable calendar the page is taken at its word', async () => {
