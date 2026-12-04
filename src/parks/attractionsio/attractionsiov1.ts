@@ -35,6 +35,7 @@ import {constructDateTime, addDays, formatInTimezone, formatDate, shiftDateStrin
 import {TagBuilder} from '../../tags/index.js';
 import type {Entity, LiveData, EntitySchedule, LiveTimeSlot} from '@themeparks/typelib';
 import AdmZip from 'adm-zip';
+import {createZipEntryReader, zipMaxDownloadBytes} from '../../zipLimits.js';
 import crypto from 'node:crypto';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -970,10 +971,13 @@ class AttractionsIOV1 extends Destination {
         'accept-encoding': 'identity', // raw ZIP bytes, no gzip
         'user-agent': 'okhttp/4.11.0',
       },
+      // An archive is larger than the general response limit allows for.
+      maxResponseBytes: zipMaxDownloadBytes(),
     });
 
     const buffer = Buffer.from(await response.arrayBuffer());
     const zip = new AdmZip(buffer);
+    const readEntry = createZipEntryReader();
 
     const manifestEntry = zip.getEntry('manifest.json');
     const recordsEntry = zip.getEntry('records.json');
@@ -981,8 +985,8 @@ class AttractionsIOV1 extends Destination {
     if (!recordsEntry) throw new Error('No records.json found in ZIP');
 
     return {
-      manifestData: JSON.parse(zip.readAsText(manifestEntry)),
-      recordsData: JSON.parse(zip.readAsText(recordsEntry)),
+      manifestData: JSON.parse(readEntry(manifestEntry).toString('utf8')),
+      recordsData: JSON.parse(readEntry(recordsEntry).toString('utf8')),
     };
   }
 

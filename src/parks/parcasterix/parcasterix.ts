@@ -18,6 +18,7 @@ import {addDays, constructDateTime, hostnameFromUrl, formatDate} from '../../dat
 import {TagBuilder} from '../../tags/index.js';
 
 import AdmZip from 'adm-zip';
+import {createZipEntryReader, zipMaxDownloadBytes} from '../../zipLimits.js';
 import {DatabaseSync} from 'node:sqlite';
 import {writeFileSync, unlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -495,7 +496,8 @@ export class ParcAsterix extends Destination {
     return {
       method: 'GET',
       url: info.url,
-      options: {json: false},
+      // An archive is larger than the general response limit allows for.
+      options: {json: false, maxResponseBytes: zipMaxDownloadBytes()},
       tags: ['package'],
     } as any as HTTPObj;
   }
@@ -513,6 +515,7 @@ export class ParcAsterix extends Destination {
 
     const zip = new AdmZip(Buffer.from(buffer));
     const zipEntries = zip.getEntries();
+    const readEntry = createZipEntryReader();
 
     // The package ships one database per culture. The first one drives the POI
     // list, coordinates and calendar; the rest contribute their translated
@@ -537,7 +540,7 @@ export class ParcAsterix extends Destination {
       );
       if (!entry) continue;
 
-      const result = this.loadSqliteDatabase(entry.getData(), culture);
+      const result = this.loadSqliteDatabase(readEntry(entry), culture);
 
       if (!primaryLoaded) {
         // First culture present: it owns the shape of the output.
