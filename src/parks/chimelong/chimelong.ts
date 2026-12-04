@@ -112,8 +112,9 @@ const DESTINATIONS: DestinationConfig[] = [
     ],
   },
   {
-    // A separate resort in Qingyuan, about 70 km north of the Guangzhou parks.
-    // The feed carries no coordinates; these are WGS-84, taken at the park entrance.
+    // A separate resort in Qingyuan, about 67 km north of the Guangzhou parks.
+    // The feed carries no coordinates. This is the WGS-84 position of the
+    // transit station named for the park, beside its entrance, to three decimals.
     id: 'chimelongqingyuan',
     name: 'Qingyuan Chimelong Resort',
     lat: 23.592,

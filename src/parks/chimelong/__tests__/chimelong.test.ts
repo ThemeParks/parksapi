@@ -47,7 +47,7 @@ describe('destinations', () => {
     const qingyuan = destinations.find(d => d.id === 'chimelongqingyuan')!;
     expect(qingyuan.entityType).toBe('DESTINATION');
     expect(qingyuan.timezone).toBe('Asia/Shanghai');
-    // About 65 km north of the Guangzhou resort (23.005, 113.327): not one cluster.
+    // About 67 km north of the Guangzhou resort (23.005, 113.327): not one cluster.
     expect(qingyuan.location!.latitude).toBeGreaterThan(23.5);
     expect(qingyuan.location!.latitude).toBeLessThan(23.7);
     expect(qingyuan.location!.longitude).toBeGreaterThan(113.1);
