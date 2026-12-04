@@ -189,14 +189,19 @@ export function prParkSchedule(days: PROpeningDay[], timezone: string): EntitySc
   return schedule;
 }
 
-/** One attraction's public windows, one OPERATING entry per window. */
+/**
+ * One attraction's public windows, one OPERATING entry per window.
+ * `today` and `nextOpeningDay` are read as well as the season list, so the
+ * current day keeps its hours if the list only looks ahead.
+ */
 export function prAttractionSchedule(
   attraction: PRAttractionSchedule,
   timezone: string,
 ): EntitySchedule['schedule'] {
   const schedule: EntitySchedule['schedule'] = [];
   const seen: Record<string, true> = {};
-  for (const day of attraction.seasonSchedule ?? []) {
+  const days = [attraction.today, attraction.nextOpeningDay, ...(attraction.seasonSchedule ?? [])];
+  for (const day of days) {
     for (const window of prPublicWindows(day)) {
       const key = `${window.from}/${window.to}`;
       if (seen[key]) continue;
@@ -209,6 +214,7 @@ export function prAttractionSchedule(
       });
     }
   }
+  schedule.sort((x, y) => (x.openingTime < y.openingTime ? -1 : x.openingTime > y.openingTime ? 1 : 0));
   return schedule;
 }
 
@@ -439,7 +445,7 @@ export class GronaLund extends ParksAndResortsBase {
     this.parkId = 'gronalundpark';
     this.parkName = 'Gröna Lund';
     this.parkLocation = {latitude: 59.3233, longitude: 18.0964};
-    // 308 is a park entrance and 323 is concert admission, not attractions.
+    // 308 is a park entrance and 323 is not a ride.
     this.ignoredAttractionIds = ['308', '323'];
   }
 }
