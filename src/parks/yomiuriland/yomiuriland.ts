@@ -598,15 +598,13 @@ export class Yomiuriland extends Destination {
       return attractions.map((a) => ({id: a.slug, status: 'CLOSED'} as LiveData));
     }
 
-    // The page has been seen still in its open state, with the previous
-    // day's rows, in the small hours. When the calendar says the park is shut
-    // the page is not believed, queues included.
-    if (await this.calendarSaysClosed(now)) {
-      return attractions.map((a) => ({id: a.slug, status: 'CLOSED'} as LiveData));
-    }
-
     const nowHHMM = formatInTimezone(now, this.timezone, 'iso').slice(11, 16);
     const rows = this.joinRows(attractions, page.rows);
+    // The page has been seen still in its open state, with the previous
+    // day's rows, in the small hours. A row is still a reading and is
+    // published as it stands: a calendar never overrides a reported queue.
+    // The calendar is used only where there is no reading at all.
+    const shut = await this.calendarSaysClosed(now);
 
     const out: LiveData[] = [];
     for (const attraction of attractions) {
@@ -628,8 +626,9 @@ export class Yomiuriland extends Destination {
       // Not listed. The page says such an attraction is under 15 minutes,
       // which is a sentence about the whole park, not a reading for this ride.
       // It is taken as "open, queue length not given" and never turned into a
-      // number. Without the sentence nothing is published for the attraction.
-      if (page.othersUnder15) out.push({id: attraction.slug, status: 'OPERATING'} as LiveData);
+      // number. When the calendar says the park is shut the sentence is not
+      // believed. Without the sentence nothing is published for the attraction.
+      if (page.othersUnder15) out.push({id: attraction.slug, status: shut ? 'CLOSED' : 'OPERATING'} as LiveData);
     }
     return out;
   }
