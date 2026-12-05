@@ -151,6 +151,7 @@ Run `npm run dev -- --list` for the same list with categories.
 | Gardaland | `gardaland` |
 | Genting Skyworlds | `gentingskyworlds` |
 | Great Escape Parks | `greatescapeparks` |
+| Grona Lund | `gronalund` |
 | Hansa Park | `hansapark` |
 | Heide Park | `heidepark` |
 | Hersheypark | `hersheypark` |
