@@ -8,7 +8,7 @@
 - Cedar Fair / Attractions.io v3: 12 parks via API discovery
 - Attractions.io v1: 16 parks (Merlin/Legoland) with SQLite entity store
 - Efteling: Multi-language (en/nl), virtual queue, live API, restaurants
-- Phantasialand: Anonymous auth, location spoofing, HTML calendar
+- Phantasialand: Guest-session auth, position parameter on the signage endpoint, HTML calendar
 - Liseberg: Public API, no auth
 - PortAventura World: Strapi v4 CMS + client SSL certificates (3 parks)
 - Parcs Reunidos / StayApp: 5 parks

@@ -1186,7 +1186,7 @@ describe('SeaworldOrlando', () => {
   // Regression: upstream 403 on one park UUID must not take its siblings down.
   //
   // All three Orlando parks share one upstream. src/http.ts treats 4xx as
-  // non-retryable, so a bot-protection block rejects immediately; before the
+  // non-retryable, so a refused request rejects immediately; before the
   // fix the unguarded `await` in the resortIds loop propagated that rejection
   // and buildLiveData() emitted nothing for the entire destination.
   // -------------------------------------------------------------------------

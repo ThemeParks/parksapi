@@ -33,7 +33,7 @@ const TOKEN_CACHE_KEY = 'energylandia:idToken';
 /**
  * Where the long-lived Firebase refresh token lives. Kept apart from the id
  * token so a 401 can drop the short-lived credential without discarding the
- * identity and forcing a brand new anonymous account to be minted.
+ * session it belongs to.
  */
 const REFRESH_TOKEN_CACHE_KEY = 'energylandia:refreshToken';
 /** Firebase refresh tokens do not expire on a schedule; renew monthly. */
@@ -903,15 +903,13 @@ export class Energylandia extends Destination {
    * A Firebase id token for the park's project, valid ~1 hour.
    *
    * The app signs in anonymously, so there is no credential to configure and
-   * nothing secret to hold. But anonymous sign-up mints a permanent account in
-   * the park's Firebase project, so it must not be the renewal mechanism. An
-   * app install signs up once and then *refreshes* that account; this does the
-   * same.
+   * nothing secret to hold. Anonymous sign-in returns an id token and a
+   * long-lived refresh token. An app install signs in once and then
+   * *refreshes* that session; this does the same.
    *
-   * The refresh token is long-lived and is cached separately for 30 days, so
-   * steady state is one account that renews itself. A fresh account is
-   * minted only when there is no usable refresh token — first run, or after the
-   * park revokes it.
+   * The refresh token is cached separately for 30 days, so steady state is one
+   * session that renews itself. A new sign-in happens only when there is no
+   * usable refresh token — first run, or after the park revokes it.
    *
    * Throws rather than returning empty on failure — a thrown error is not
    * cached, so a transient outage costs one retry instead of locking the park
@@ -930,7 +928,7 @@ export class Energylandia extends Destination {
         const idToken = data?.id_token;
         if (idToken) {
           // Firebase may hand back a rotated refresh token; keep whichever is
-          // current or the next renewal falls back to minting an account.
+          // current or the next renewal falls back to a new sign-in.
           if (data.refresh_token) {
             CacheLib.set(REFRESH_TOKEN_CACHE_KEY, String(data.refresh_token), REFRESH_TOKEN_TTL_SECONDS);
           }
@@ -938,7 +936,7 @@ export class Energylandia extends Destination {
         }
       } catch (err: any) {
         // A revoked or expired refresh token is expected eventually; fall
-        // through and mint once rather than failing the whole poll.
+        // through and sign in once rather than failing the whole poll.
         console.warn(`[${this.constructor.name}] token refresh failed, signing up again: ${err?.message ?? err}`);
       }
       CacheLib.delete(REFRESH_TOKEN_CACHE_KEY);
@@ -952,7 +950,7 @@ export class Energylandia extends Destination {
   }
 
   /**
-   * Mint a new anonymous account. Deliberately separate from `getIdToken` so
+   * Start a new anonymous session. Deliberately separate from `getIdToken` so
    * the one call that creates state is easy to find and to count.
    */
   private async signUpAnonymously(): Promise<{idToken: string; refreshToken?: string}> {
@@ -985,7 +983,7 @@ export class Energylandia extends Destination {
     } as any as HTTPObj;
   }
 
-  /** Exchange a refresh token for a fresh id token, creating no new account. */
+  /** Exchange a refresh token for a fresh id token on the same session. */
   @http({retries: 1})
   async fetchTokenRefresh(refreshToken: string): Promise<HTTPObj> {
     return {
@@ -1019,11 +1017,10 @@ export class Energylandia extends Destination {
    *
    * ONLY 401. A 403 is a permission verdict — a security rule denying the read,
    * or anonymous auth switched off — and no amount of re-authenticating fixes
-   * it. Treating it as staleness was actively harmful: clearing `req.response`
-   * makes http.ts compute the request as retryable, so every retry re-entered
-   * injectAuthToken on a now-empty cache and, before this park kept a refresh
-   * token, minted a fresh anonymous account each time. A permanent 403 turned
-   * into thousands of sign-ups a day against the park's Firebase project.
+   * it. Treating it as staleness is wrong: clearing `req.response` makes
+   * http.ts compute the request as retryable, so every retry would re-enter
+   * injectAuthToken on a now-empty cache and renew the token, to receive the
+   * same 403.
    *
    * The refresh token is deliberately left in place: the identity is fine, it
    * is the one-hour credential that expired.

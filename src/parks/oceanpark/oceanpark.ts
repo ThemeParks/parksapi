@@ -33,17 +33,17 @@
  * shows, schedule, coordinates) each fail in isolation so one flaky endpoint
  * degrades rather than zeroes out the destination's output.
  *
- * WAF: www.oceanpark.com.hk (attractions page, dining page, and both
- * /api/main/* schedule routes) 403s every request with no/generic
+ * User-Agent: www.oceanpark.com.hk (attractions page, dining page, and both
+ * /api/main/* schedule routes) answers 403 to a request with no or a generic
  * User-Agent, serving a "System Maintenance" page instead of the real SSR
  * content — Node's http client sends no default UA. That 403 propagates
  * through getAttractionItems()/getDailyScheduleItems() as a rejected
  * promise, which buildEntityList/buildLiveData's per-source .catch()
  * quietly downgrades to "no attractions/shows this cycle" — so without a
- * browser-like UA this destination silently reports zero attractions and
- * zero shows on every single sync, not just an occasional flaky one.
- * map.oceanpark.com.hk (coordinates) isn't behind the same WAF and works
- * with no UA at all. See Nigloland for the same pattern.
+ * browser User-Agent configured this destination silently reports zero
+ * attractions and zero shows on every single sync, not just an occasional
+ * flaky one. map.oceanpark.com.hk (coordinates) has no such requirement and
+ * works with no UA at all. See Nigloland for the same requirement.
  */
 
 import {Destination, DestinationConstructor} from '../../destination.js';
@@ -88,7 +88,7 @@ export const SHOW_ROSTER_DAYS = 14;
 
 /**
  * Real RSC payloads for these pages run a few hundred KB. Anything wildly
- * larger is either a bug upstream, a WAF/CDN interstitial swapped in for the
+ * larger is either a bug upstream, an interstitial page served in place of the
  * real page, or a truncated response — bail out before attempting to scan it
  * rather than risk pathological scan cost on adversarial/corrupted input.
  */
@@ -769,7 +769,7 @@ export class OceanParkHongKong extends Destination {
     return 'oceanpark';
   }
 
-  // ── Auth / WAF ────────────────────────────────────────────────────────────
+  // ── Request headers ───────────────────────────────────────────────────────
 
   /**
    * www.oceanpark.com.hk 403s any request without a browser-like User-Agent

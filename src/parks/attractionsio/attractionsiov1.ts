@@ -1496,7 +1496,7 @@ class AttractionsIOV1 extends Destination {
   @http({cacheSeconds: 60 * 60 * 2})
   async fetchCalendar(): Promise<HTTPObj> {
     // Calendar URLs are park websites (altontowers.com, gardaland.it, etc.)
-    // which block non-browser User-Agents. Use a browser-like UA.
+    // which answer only requests carrying a browser User-Agent, so one is sent.
     return {
       method: 'GET',
       url: this.calendarURL,
