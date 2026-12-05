@@ -195,6 +195,7 @@ Run `npm run dev -- --list` for the same list with categories.
 | Silver Dollar City | `silverdollarcity` |
 | Six Flags | `sixflags` |
 | Thorpe Park | `thorpepark` |
+| Tivoli | `tivoli` |
 | Tokyo Disney Resort | `tokyodisneyresort` |
 | Toverland | `toverland` |
 | Universal Orlando | `universalorlando` |
