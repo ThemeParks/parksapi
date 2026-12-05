@@ -250,6 +250,22 @@ EFTELING_FETCHWAITTIMES_CACHESECONDS=0     # never serve wait times from the cac
 HTTP_TIMEOUT_MS=10000   # give up on a request after 10 seconds
 ```
 
+`HTTP_MAX_RESPONSE_BYTES` sets the largest response body a request may return, counted after decompression. The default is 64 MiB. A larger body fails the request with an `HttpResponseTooLargeError`, which names the limit:
+
+```
+HTTP_MAX_RESPONSE_BYTES=134217728   # accept bodies up to 128 MiB
+```
+
+A single request can carry its own limit, as `maxResponseBytes` in the options of `makeHttpRequest`, or in the `options` of the request an `@http` method returns.
+
+The destinations that download a ZIP archive have three limits of their own, since an archive is larger than other responses and its entries are larger again once inflated. Going past one fails with a `ZipTooLargeError`:
+
+```
+ZIP_MAX_DOWNLOAD_BYTES=268435456   # the archive itself, default 256 MiB
+ZIP_MAX_ENTRY_BYTES=134217728      # one entry, uncompressed, default 128 MiB
+ZIP_MAX_TOTAL_BYTES=536870912      # all entries read from one archive, uncompressed, default 512 MiB
+```
+
 ## Architecture
 
 The library uses a **decorator-based design** with TypeScript:

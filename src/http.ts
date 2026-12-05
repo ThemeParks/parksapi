@@ -8,8 +8,8 @@ import {broadcast} from "./injector.js";
 import {tracing} from "./tracing.js";
 import Ajv, {type DefinedError} from "ajv";
 // Note: basic proxy URL is now set per-request via proxyUrl property (injected by Destination._injectProxy)
-import {HttpTransportError, encodeHttpBody, getHttpInstanceId, makeHttpRequest, redactProxyUrlSecrets, redactUrlSecrets, setHttpTransport, withDefaultHeaders, type HttpCaller, type HttpRequestBody, type HttpRequestOptions, type HttpTransport} from "./httpProxy.js";
-export {HttpTransportError, redactProxyUrlSecrets, redactUrlSecrets, setHttpTransport, type HttpCaller, type HttpRequestBody, type HttpRequestOptions, type HttpTransport};
+import {HttpResponseTooLargeError, HttpTransportError, encodeHttpBody, getHttpInstanceId, makeHttpRequest, redactProxyUrlSecrets, redactUrlSecrets, setHttpTransport, withDefaultHeaders, type HttpCaller, type HttpRequestBody, type HttpRequestOptions, type HttpTransport} from "./httpProxy.js";
+export {HttpResponseTooLargeError, HttpTransportError, redactProxyUrlSecrets, redactUrlSecrets, setHttpTransport, type HttpCaller, type HttpRequestBody, type HttpRequestOptions, type HttpTransport};
 const ajv = new Ajv.default();
 
 // OpenAPI-like parameter definition
@@ -59,6 +59,12 @@ export type HTTPOptions = {
   cert?: string;
   /** Client SSL private key (PEM string) for mutual TLS */
   key?: string;
+  /**
+   * Largest response body to accept, in bytes after decompression, for a
+   * request that legitimately returns more than the default (see
+   * `httpMaxResponseBytes()`)
+   */
+  maxResponseBytes?: number;
 };
 
 // Full HTTP object with response methods (for runtime use)
@@ -552,6 +558,7 @@ class HTTPRequestImpl implements HTTPObj {
       proxyUrl: this.proxyUrl, // Per-request proxy URL (set by Destination._injectProxy)
       cert: this.options?.cert,
       key: this.options?.key,
+      maxResponseBytes: this.options?.maxResponseBytes,
     }, caller);
 
     this.response = response;
@@ -1099,9 +1106,11 @@ async function fireRequest(
     //   - 5xx server error → retryable
     //   - 4xx client error (other than 429) → NOT retryable (definitive failure)
     //   - the HTTP transport's own error → NOT retryable (the park may already have answered)
+    //   - a body over the size limit → NOT retryable (the next attempt downloads it again)
     const responseStatus = entry.request.response?.status;
     const transportFailed = error instanceof HttpTransportError;
-    const isRetryable = !transportFailed && (
+    const tooLarge = error instanceof HttpResponseTooLargeError;
+    const isRetryable = !transportFailed && !tooLarge && (
       responseStatus === undefined ||
       responseStatus === 429 ||
       (responseStatus >= 500 && responseStatus < 600)
@@ -1134,8 +1143,8 @@ async function fireRequest(
       requeue(entry); // re-queue the request on its own queue
     } else {
       const errMsg = error instanceof Error ? error.message : String(error);
-      if (transportFailed && entry.request.retries && entry.request.retries > 0) {
-        // Had retries remaining but the transport itself failed
+      if ((transportFailed || tooLarge) && entry.request.retries && entry.request.retries > 0) {
+        // Had retries remaining but the transport itself failed, or the body was too large
         console.error(`HTTP request failed, not retrying: ${entry.request.method} ${redactedUrl} ${errMsg}`);
       } else if (!isRetryable && entry.request.retries && entry.request.retries > 0) {
         // Had retries remaining but error is non-retryable (4xx)
@@ -1152,7 +1161,9 @@ async function fireRequest(
       // and why it failed (refused, reset, DNS, connect timeout) is on its cause.
       const message = `${entry.request.method} ${redactedUrl}: ${errMsg}`;
       entry.request.rejectPromise(
-        transportFailed ? new HttpTransportError(message, {cause: error}) : new Error(message, {cause: error})
+        transportFailed ? new HttpTransportError(message, {cause: error})
+          : tooLarge ? new HttpResponseTooLargeError(message, error.limitBytes, {cause: error})
+          : new Error(message, {cause: error})
       );
     }
   }
