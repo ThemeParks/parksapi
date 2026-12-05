@@ -184,6 +184,7 @@ Run `npm run dev -- --list` for the same list with categories.
 | Plopsaland | `plopsaland` |
 | Plopsaland Deutschland | `plopsalanddeutschland` |
 | Port Aventura World | `portaventuraworld` |
+| Puroland | `puroland` |
 | Qiddiya City | `qiddiyacity` |
 | Sea World Gold Coast | `seaworldgoldcoast` |
 | Seaworld Orlando | `seaworldorlando` |
