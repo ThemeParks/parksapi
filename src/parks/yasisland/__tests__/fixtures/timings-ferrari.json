@@ -1,0 +1,105 @@
+{
+  "parkTimingslist": {
+    "error": null,
+    "parkTimings": [
+      {
+        "title": "FWAD",
+        "start": "2026-12-01T10:00:00Z",
+        "end": "2026-12-01T20:00:00Z",
+        "extendedProps": {
+          "isOpeningHours": true,
+          "isClosed": false,
+          "categoryStatus": null
+        },
+        "eventName": "Opening Hours",
+        "eventStartDate": "2026-12-01T10:00:00Z",
+        "eventEndDate": "2026-12-01T20:00:00Z",
+        "id": 9637
+      },
+      {
+        "title": "FWAD",
+        "start": "2026-12-02T10:00:00Z",
+        "end": "2026-12-02T20:00:00Z",
+        "extendedProps": {
+          "isOpeningHours": true,
+          "isClosed": false,
+          "categoryStatus": null
+        },
+        "eventName": "Opening Hours",
+        "eventStartDate": "2026-12-02T10:00:00Z",
+        "eventEndDate": "2026-12-02T20:00:00Z",
+        "id": 9638
+      },
+      {
+        "title": "FWAD",
+        "start": "2026-12-03T10:00:00Z",
+        "end": "2026-12-03T20:00:00Z",
+        "extendedProps": {
+          "isOpeningHours": true,
+          "isClosed": false,
+          "categoryStatus": null
+        },
+        "eventName": "Opening Hours",
+        "eventStartDate": "2026-12-03T10:00:00Z",
+        "eventEndDate": "2026-12-03T20:00:00Z",
+        "id": 9639
+      },
+      {
+        "title": "FWAD",
+        "start": "2026-12-04T10:00:00Z",
+        "end": "2026-12-04T20:00:00Z",
+        "extendedProps": {
+          "isOpeningHours": true,
+          "isClosed": false,
+          "categoryStatus": null
+        },
+        "eventName": "Opening Hours",
+        "eventStartDate": "2026-12-04T10:00:00Z",
+        "eventEndDate": "2026-12-04T20:00:00Z",
+        "id": 9640
+      },
+      {
+        "title": "FWAD",
+        "start": "2026-12-05T10:00:00Z",
+        "end": "2026-12-05T20:00:00Z",
+        "extendedProps": {
+          "isOpeningHours": true,
+          "isClosed": false,
+          "categoryStatus": null
+        },
+        "eventName": "Opening Hours",
+        "eventStartDate": "2026-12-05T10:00:00Z",
+        "eventEndDate": "2026-12-05T20:00:00Z",
+        "id": 9641
+      },
+      {
+        "title": "FWAD",
+        "start": "2026-12-06T10:00:00Z",
+        "end": "2026-12-06T20:00:00Z",
+        "extendedProps": {
+          "isOpeningHours": true,
+          "isClosed": false,
+          "categoryStatus": null
+        },
+        "eventName": "Opening Hours",
+        "eventStartDate": "2026-12-06T10:00:00Z",
+        "eventEndDate": "2026-12-06T20:00:00Z",
+        "id": 9642
+      },
+      {
+        "title": "FWAD",
+        "start": "2026-12-07T10:00:00Z",
+        "end": "2026-12-07T19:00:00Z",
+        "extendedProps": {
+          "isOpeningHours": true,
+          "isClosed": false,
+          "categoryStatus": null
+        },
+        "eventName": "Opening Hours",
+        "eventStartDate": "2026-12-07T10:00:00Z",
+        "eventEndDate": "2026-12-07T19:00:00Z",
+        "id": 9643
+      }
+    ]
+  }
+}

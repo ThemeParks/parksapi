@@ -1,0 +1,89 @@
+{
+  "responseHeader": {
+    "status": "Success",
+    "code": "200",
+    "logId": "APIGW:00000000-0000-0000-0000-000000000000:000000"
+  },
+  "$rootArray": [
+    {
+      "id": "1",
+      "RideID": "3",
+      "RideName": "Bell’ Italia",
+      "RideStatus": "ACTIVE",
+      "BronzeStatus": "10",
+      "SilverGoldStatus": "5"
+    },
+    {
+      "id": "2",
+      "RideID": "4",
+      "RideName": "Formula Rossa",
+      "RideStatus": "UNAVAILABLE",
+      "BronzeStatus": "0",
+      "SilverGoldStatus": "0"
+    },
+    {
+      "id": "3",
+      "RideID": "5",
+      "RideName": "Flying Aces",
+      "RideStatus": "ACTIVE",
+      "BronzeStatus": "5",
+      "SilverGoldStatus": "5"
+    },
+    {
+      "id": "4",
+      "RideID": "6",
+      "RideName": "Fiorano GT Challenge",
+      "RideStatus": "ACTIVE",
+      "BronzeStatus": "10",
+      "SilverGoldStatus": "5"
+    },
+    {
+      "id": "5",
+      "RideID": "7",
+      "RideName": "Speed Of Magic",
+      "RideStatus": "ACTIVE",
+      "BronzeStatus": "5",
+      "SilverGoldStatus": "5"
+    },
+    {
+      "id": "6",
+      "RideID": "8",
+      "RideName": "Viaggio In Italia",
+      "RideStatus": "ACTIVE",
+      "BronzeStatus": "15",
+      "SilverGoldStatus": "5"
+    },
+    {
+      "id": "7",
+      "RideID": "16",
+      "RideName": "Tyre Twist",
+      "RideStatus": "ACTIVE",
+      "BronzeStatus": "5",
+      "SilverGoldStatus": "5"
+    },
+    {
+      "id": "8",
+      "RideID": "17",
+      "RideName": "Benno’s Great Race",
+      "RideStatus": "ACTIVE",
+      "BronzeStatus": "5",
+      "SilverGoldStatus": "5"
+    },
+    {
+      "id": "9",
+      "RideID": "18",
+      "RideName": "Driving With The Champion",
+      "RideStatus": "ACTIVE",
+      "BronzeStatus": "10",
+      "SilverGoldStatus": "5"
+    },
+    {
+      "id": "10",
+      "RideID": "19",
+      "RideName": "Made In Maranello",
+      "RideStatus": "ACTIVE",
+      "BronzeStatus": "5",
+      "SilverGoldStatus": "5"
+    }
+  ]
+}
