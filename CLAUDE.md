@@ -78,6 +78,10 @@ Key: uses `node:http`/`node:https` (not `fetch`), global queue with 100ms interv
 
 **Timeout:** a request is aborted after 30 seconds. `HTTP_TIMEOUT_MS` sets another limit for the whole process.
 
+**Response size:** a body is read inside `makeHttpRequest`, counted after decompression, and the request fails with `HttpResponseTooLargeError` past 64 MiB. `HTTP_MAX_RESPONSE_BYTES` sets another limit for the whole process, `maxResponseBytes` in a request's `options` for one request. Such a failure is not retried.
+
+**ZIP archives:** read entries through `createZipEntryReader()` (`src/zipLimits.ts`), never `zip.readAsText()` or `entry.getData()` directly, and pass `zipMaxDownloadBytes()` as the download's `maxResponseBytes`. The reader refuses an entry over `ZIP_MAX_ENTRY_BYTES` (128 MiB) and stops at `ZIP_MAX_TOTAL_BYTES` (512 MiB) per archive, with a `ZipTooLargeError`.
+
 **HTTP transport:** `setHttpTransport(transport)` puts `transport(request, caller, send)` between the queue and the network. It sees every attempt after the injectors, never a cache hit. A request outside `@http` therefore goes through `makeHttpRequest(options, caller)`, never through the global `fetch`.
 
 **HTTP cache hits:** `setHttpCacheObserver(observer)` reports every request served from the HTTP cache with the request, its caller, the cached body and its expiry.

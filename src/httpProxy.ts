@@ -108,6 +108,41 @@ export function httpTimeoutMs(): number {
   return Number.isInteger(timeout) && timeout > 0 ? timeout : DEFAULT_TIMEOUT_MS;
 }
 
+const DEFAULT_MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
+
+/**
+ * The largest response body a request may return, in bytes, counted after
+ * decompression.
+ *
+ * The default is 64 MiB, several times the largest body any destination
+ * returns today. `HTTP_MAX_RESPONSE_BYTES` sets another limit for the whole
+ * process. Only a positive whole number counts, anything else falls back to
+ * the default so a typo in `.env` cannot switch the limit off or make every
+ * request fail at once. A `maxResponseBytes` passed to `makeHttpRequest`, or
+ * set in the `options` of an `@http` request, still wins.
+ */
+export function httpMaxResponseBytes(): number {
+  const raw = process.env.HTTP_MAX_RESPONSE_BYTES;
+  if (raw === undefined || raw === '') return DEFAULT_MAX_RESPONSE_BYTES;
+  const limit = Number(raw);
+  return Number.isSafeInteger(limit) && limit > 0 ? limit : DEFAULT_MAX_RESPONSE_BYTES;
+}
+
+/**
+ * A response body went past the size limit and the download was abandoned.
+ * `limitBytes` holds the limit that applied. The `@http` queue does not retry
+ * such a request, since the next attempt would download the same body again.
+ */
+export class HttpResponseTooLargeError extends Error {
+  readonly limitBytes: number;
+
+  constructor(message: string, limitBytes: number, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'HttpResponseTooLargeError';
+    this.limitBytes = limitBytes;
+  }
+}
+
 /** A request body as it goes out: text or bytes */
 export type HttpRequestBody = string | Uint8Array | ArrayBuffer;
 
@@ -136,6 +171,12 @@ export type HttpRequestOptions = {
   key?: string;
   /** Request timeout in milliseconds (default: `HTTP_TIMEOUT_MS`, else 30s) */
   timeoutMs?: number;
+  /**
+   * Largest response body to accept, in bytes after decompression (default:
+   * `HTTP_MAX_RESPONSE_BYTES`, else 64 MiB). A larger body fails the request
+   * with an `HttpResponseTooLargeError`.
+   */
+  maxResponseBytes?: number;
 };
 
 /**
@@ -311,6 +352,10 @@ export function withDefaultHeaders(headers: Record<string, string> | undefined):
 
 async function sendHttpRequest(options: HttpRequestOptions): Promise<Response> {
   const {method, url, headers, body, proxyUrl, cert, key, timeoutMs = httpTimeoutMs()} = options;
+  const maxResponseBytes =
+    Number.isSafeInteger(options.maxResponseBytes) && options.maxResponseBytes! > 0
+      ? options.maxResponseBytes!
+      : httpMaxResponseBytes();
 
   const hdrs = withDefaultHeaders(headers);
   const fetchBody = encodeHttpBody(body) as BodyInit | undefined;
@@ -337,7 +382,10 @@ async function sendHttpRequest(options: HttpRequestOptions): Promise<Response> {
     // undici's `Response` type is structurally compatible with the
     // global `Response`; cast through `unknown` to satisfy TS without
     // disabling type-checking on the call itself.
-    return await undiciFetch(url, init) as unknown as Response;
+    const response = await undiciFetch(url, init) as unknown as Response;
+    // The body is read here, inside the timeout and under the size limit, so
+    // that no caller can buffer more than the limit by reading it later.
+    return await readBoundedResponse(response, maxResponseBytes, method, url);
   } catch (err: any) {
     // Surface timeouts with the same message shape we used before so callers
     // (and log greps) don't need to change.
@@ -346,6 +394,75 @@ async function sendHttpRequest(options: HttpRequestOptions): Promise<Response> {
     }
     throw err;
   }
+}
+
+/**
+ * Read a response body while counting its bytes, and give back an equivalent
+ * Response over the bytes read. The stream is already decompressed, so the
+ * count is of the decoded body, whatever travelled on the wire. Past the limit
+ * the download is cancelled and the request fails.
+ */
+async function readBoundedResponse(
+  response: Response,
+  limitBytes: number,
+  method: string,
+  url: string,
+): Promise<Response> {
+  if (!response.body) return response;
+
+  const tooLarge = () => new HttpResponseTooLargeError(
+    `HTTP response larger than the limit of ${limitBytes} bytes: ${method} ${redactUrlSecrets(url)}. ` +
+    `Raise the limit with HTTP_MAX_RESPONSE_BYTES, or with maxResponseBytes on the request.`,
+    limitBytes,
+  );
+
+  const reader = response.body.getReader();
+  const abandon = async () => {
+    // Closes the connection. A failure to cancel changes nothing for the caller.
+    try {
+      await reader.cancel();
+    } catch { /* ignore */ }
+  };
+
+  // A body that states its size up front can be refused without reading it.
+  // Compressed, the stated size is the smaller one, so this never refuses a
+  // body the count below would accept.
+  const declared = Number(response.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > limitBytes) {
+    await abandon();
+    throw tooLarge();
+  }
+
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    received += value.byteLength;
+    if (received > limitBytes) {
+      await abandon();
+      throw tooLarge();
+    }
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  // 204, 205 and 304 cannot carry a body, not even an empty one.
+  const nullBody = response.status === 204 || response.status === 205 || response.status === 304;
+  const bounded = new Response(nullBody ? null : bytes, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: [...response.headers] as [string, string][],
+  });
+  // A constructed Response has no URL of its own.
+  Object.defineProperty(bounded, 'url', {value: response.url});
+  return bounded;
 }
 
 function buildDispatcher(
