@@ -196,6 +196,7 @@ Run `npm run dev -- --list` for the same list with categories.
 | Six Flags | `sixflags` |
 | Thorpe Park | `thorpepark` |
 | Tokyo Disney Resort | `tokyodisneyresort` |
+| Tokyo Dome City | `tokyodomecity` |
 | Toverland | `toverland` |
 | Universal Orlando | `universalorlando` |
 | Universal Singapore | `universalsingapore` |
