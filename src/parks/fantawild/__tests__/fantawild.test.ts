@@ -646,6 +646,10 @@ describe('Fantawild sticky SHOW classification', () => {
   const theatreWithShows = {parkId: XUZHOU, id: 1455, itemName: '熊出没剧场【熊大推荐】', waitTime: 0, itemOpened: true,
     statusStr: null, showTimeList: ['11:00', '13:00', '15:00', '17:00'], featureList: ['3D/4D', '观赏']};
   const theatreAllDay = {...theatreWithShows, showTimeList: ['11:00-20:00']};
+  // The same rows with a name that settles nothing (剧场 "theatre" makes the real one a SHOW by
+  // name alone), so the memory is what is under test.
+  const hallWithShows = {...theatreWithShows, itemName: '熊出没大厅'};
+  const hallAllDay = {...theatreAllDay, itemName: '熊出没大厅'};
   // A ride that never publishes discrete times (Tai'an 转转杯, same day).
   const teacups = {parkId: XUZHOU, id: 554, itemName: '转转杯【旋转游乐】', waitTime: 0, itemOpened: true,
     statusStr: null, showTimeList: ['09:30-20:40'], featureList: ['舒缓', '旋转', '亲子']};
@@ -676,11 +680,18 @@ describe('Fantawild sticky SHOW classification', () => {
     expect((d as any).isStickyShow(park, item(theatreAllDay))).toBe(true);
   });
 
-  test('never caches FALSE: an all-day-window day does not lock a later show out', async () => {
+  test('an all-day-window day settles nothing: it does not lock a later show out', async () => {
     const d = await dest();
     const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item(theatreAllDay))).toBe(false);
-    expect((d as any).isStickyShow(park, item(theatreWithShows))).toBe(true);
+    expect((d as any).isStickyShow(park, item(hallAllDay))).toBe(false);
+    expect((d as any).isStickyShow(park, item(hallWithShows))).toBe(true);
+    expect((d as any).isStickyShow(park, item(hallAllDay))).toBe(true);
+  });
+
+  test('a theatre is a SHOW by its name on any day, remembered or not', async () => {
+    const d = await dest();
+    expect((d as any).isStickyShow(++nextPark, item(theatreAllDay))).toBe(true);
+    expect((d as any).isStickyShow(++nextPark, item({...theatreAllDay, showTimeList: []}))).toBe(true);
   });
 
   test('a ride never seen with discrete times stays an ATTRACTION', async () => {
@@ -693,20 +704,31 @@ describe('Fantawild sticky SHOW classification', () => {
   test('memory is per park and per item', async () => {
     const d = await dest();
     const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item(theatreWithShows))).toBe(true);
-    expect((d as any).isStickyShow(park + 1, item(theatreAllDay))).toBe(false);
-    expect((d as any).isStickyShow(park, item({...theatreAllDay, id: 9999}))).toBe(false);
+    expect((d as any).isStickyShow(park, item(hallWithShows))).toBe(true);
+    expect((d as any).isStickyShow(park + 1, item(hallAllDay))).toBe(false);
+    expect((d as any).isStickyShow(park, item({...hallAllDay, id: 9999}))).toBe(false);
   });
 
-  test('falls back to the feed after 30 days without a SHOW sighting', async () => {
+  test('keeps a show through a long closure, and falls back to the feed after a year unseen', async () => {
+    // A show closed for refurbishment lists no times for months (2026: 魅力戏曲, Changsha). The
+    // old 30-day memory ran out and the show was published as a ride.
     vi.useFakeTimers({now: DAY1, toFake: ['Date']});
     const d = await dest();
     const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item(theatreWithShows))).toBe(true);
-    vi.setSystemTime(new Date(DAY1.getTime() + 29 * 24 * 3600 * 1000));
-    expect((d as any).isStickyShow(park, item(theatreAllDay))).toBe(true);
-    vi.setSystemTime(new Date(DAY1.getTime() + 31 * 24 * 3600 * 1000));
-    expect((d as any).isStickyShow(park, item(theatreAllDay))).toBe(false);
+    const closed = {...hallWithShows, showTimeList: [], statusStr: '项目升级，暂停开放'};
+    expect((d as any).isStickyShow(park, item(hallWithShows))).toBe(true);
+    vi.setSystemTime(new Date(DAY1.getTime() + 200 * 24 * 3600 * 1000));
+    expect((d as any).isStickyShow(park, item(closed))).toBe(true);
+    vi.setSystemTime(new Date(DAY1.getTime() + 366 * 24 * 3600 * 1000));
+    expect((d as any).isStickyShow(park, item(closed))).toBe(false);
+  });
+
+  test('remembers ATTRACTION too: a settled ride is not turned back by an old SHOW sighting', async () => {
+    const d = await dest();
+    const park = ++nextPark;
+    expect((d as any).isStickyShow(park, item({...swing, heightStr: undefined}))).toBe(true);
+    expect((d as any).isStickyShow(park, item(swing))).toBe(false);          // height limit: a ride
+    expect((d as any).isStickyShow(park, item({...swingWindow, heightStr: undefined}))).toBe(false);
   });
 
   test('buildEntityList keeps the theatre a SHOW across the day-to-day flip', async () => {
@@ -771,13 +793,17 @@ describe('Fantawild sticky SHOW classification', () => {
     }
   });
 
-  test('the height limit leaves the memory alone: a later day without one reads it again', async () => {
+  test('an entry of the earlier SHOW-only memory still counts as a SHOW', async () => {
+    const {CacheLib} = await import('../../../cache.js');
     const d = await dest();
     const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item({...swing, heightStr: undefined}))).toBe(true);
-    expect((d as any).isStickyShow(park, item(swing))).toBe(false);
-    // The record from the first call is still there, not erased by the limited call between.
-    expect((d as any).isStickyShow(park, item({...swingWindow, heightStr: undefined}))).toBe(true);
+    const key = `${(d as any).getCacheKeyPrefix()}:seenAsShow:v1:${park}:${hallAllDay.id}`;
+    CacheLib.set(key, true, 60 * 60 * 24 * 30);
+    try {
+      expect((d as any).isStickyShow(park, item(hallAllDay))).toBe(true);
+    } finally {
+      CacheLib.delete(key);
+    }
   });
 
   // A live stunt show with a 1.0 m minimum (real row: 水漫金山, Dreamland Qingdao, item 163),

@@ -294,6 +294,83 @@ export function isFantawildShow(item: FantawildItem): boolean {
 }
 
 /**
+ * Words in an item name that make it a show whatever the day's times say:
+ * 表演 (performance), 演出 (performance), 剧 (theatre, play: 剧场, 剧院) and
+ * 座满 (from `座满截止`, "entry closes when the seats are full", which only a
+ * seated theatre says). Measured over the 1,601 items the parks listed in
+ * December 2026: every one of them whose name has any of these is a show.
+ * Words that looked likely and are not on the list: 戏 (马戏 circus is a ride
+ * theme here: 马戏飞车), 戏曲 (opera: one park's 魅力戏曲 is a film exhibit),
+ * 秀, 影院 and 4D (4D轨道 is a dark ride).
+ */
+const SHOW_NAME_RE = /表演|演出|剧|座满/;
+
+/** Feature tag for a boat ride or river float (漂流). No item with it is a show. */
+const BOAT_RIDE_TAG = '漂流';
+
+/** A Fantawild water park, by its configured name ("Fantawild Water Park Wuhu"). */
+export function isFantawildWaterPark(parkId: number): boolean {
+  return FANTAWILD_PARKS.some(p => p.parkId === parkId && /Water Park/.test(p.name));
+}
+
+export type FantawildType = 'SHOW' | 'ATTRACTION';
+
+/**
+ * The type an item's own fields settle, or null when today's fields settle
+ * nothing. Unlike isFantawildShow, which reads the day's showTimeList shape,
+ * this answers only on evidence that does not change from day to day for the
+ * same item, plus discrete start times (a show's own schedule), so its answer
+ * can be remembered (Fantawild.classify).
+ *
+ * In order:
+ *  - a parade tag, a fireworks name or a show word in the name: SHOW.
+ *  - an item in a water park: ATTRACTION. Water parks run wave pools and
+ *    floats on a timetable (`12:00`, `13:40`, ...) that reads like showtimes,
+ *    and a wave pool with a stage carries the live-performance tag. A show
+ *    there says so in its name (水秀表演, "water show").
+ *  - a boat-ride tag: ATTRACTION.
+ *  - a live-performance tag: SHOW with session times (not one all-day
+ *    window); otherwise nothing is settled, so a stunt show with a splash-zone
+ *    height limit is not turned into a ride on a day it lists no times, and a
+ *    live-actor maze (one all-day window) is never recorded as a show.
+ *  - a numeric height limit: ATTRACTION.
+ *  - discrete start times only: SHOW.
+ * Everything else (no times, one window, several windows, a mix) settles
+ * nothing: a theatre lists one all-day window on some days, and a closed
+ * item lists nothing at all.
+ */
+export function fantawildTypeEvidence(item: FantawildItem, parkId: number = item.parkId): FantawildType | null {
+  const features = (item.featureList ?? []).map(f => f.trim());
+  const times = item.showTimeList ?? [];
+  const name = stripFantawildStars(item.itemName ?? '');
+  if (features.includes('巡游') || FIREWORKS_NAME_RE.test(name) || SHOW_NAME_RE.test(name)) return 'SHOW';
+  if (isFantawildWaterPark(parkId)) return 'ATTRACTION';
+  if (features.includes(BOAT_RIDE_TAG)) return 'ATTRACTION';
+  if (features.includes(LIVE_PERFORMANCE_TAG)) {
+    return times.length > 0 && !isSingleOperatingWindow(times) ? 'SHOW' : null;
+  }
+  if (hasHeightLimit(item)) return 'ATTRACTION';
+  if (times.length > 0 && times.every(t => /^\d{1,2}:\d{2}$/.test(t.trim()))) return 'SHOW';
+  return null;
+}
+
+/**
+ * The type to publish, from what is known about an item: today's evidence
+ * (fantawildTypeEvidence), else the type remembered from the last day that had
+ * evidence, else a SHOW remembered by the earlier SHOW-only memory, else the
+ * day's shape (isFantawildShow). Pure; Fantawild.classify keeps the memory.
+ */
+export function decideFantawildType(
+  item: FantawildItem, parkId: number, remembered: unknown, legacySeenAsShow: boolean,
+): FantawildType {
+  const evidence = fantawildTypeEvidence(item, parkId);
+  if (evidence) return evidence;
+  if (remembered === 'SHOW' || remembered === 'ATTRACTION') return remembered;
+  if (legacySeenAsShow) return 'SHOW';
+  return isFantawildShow(item) ? 'SHOW' : 'ATTRACTION';
+}
+
+/**
  * True when the park states a height requirement with a number in it
  * (`适合1.2米或以上` at least 1.2 m, `适合1.2米到2.0米` a range, `适合1.2米或以下`
  * at most 1.2 m). A guest is measured before boarding a ride, so this is
@@ -614,33 +691,34 @@ export class Fantawild extends Destination {
   /**
    * SHOW vs ATTRACTION for one item, stable across days.
    *
-   * isFantawildShow() reads the day's `showTimeList`, and the feed changes its
-   * shape from day to day for the same item: a theatre lists discrete
-   * performances one day and a single `11:00-20:00` window the next, or nothing
-   * at all when it is dark. Classified fresh each run, the entity's type
-   * flipped back and forth with the feed.
+   * The feed changes an item's showTimeList from day to day: a theatre lists
+   * discrete performances one day and a single `11:00-20:00` window the next,
+   * and a show closed for refurbishment lists nothing for months. Read fresh
+   * each run, an item's type flipped back and forth with the feed.
    *
-   * Once an item has been seen as a SHOW, that is remembered for 30 days and
-   * it stays a SHOW. Only TRUE is ever written, never FALSE: a single
-   * all-day-window day must not lock a show into ATTRACTION.
-   * Each SHOW sighting refreshes the 30 days, so an item that stops publishing
-   * performances for a month falls back to what the feed says.
+   * So the type comes from fantawildTypeEvidence(), and the last type it
+   * settled is remembered for a year, refreshed on every sighting that settles
+   * it. A day that settles nothing gets the remembered type. Both types are
+   * remembered: a wave pool once read as a show from its timetable is an
+   * ATTRACTION from the first day the water-park rule settles it, and stays
+   * one.
    *
-   * The memory does not apply to an item with a height limit (hasHeightLimit):
-   * that is a ride whatever an earlier day's dispatch times looked like. It is
-   * left as it is, not erased, and a ride with a limit is never recorded in it.
-   * The exception is an item tagged as a live performance: a stunt show beside
-   * a splash zone has a limit too, and the memory is what keeps it a SHOW on a
-   * day its times collapse into one all-day window.
+   * With nothing remembered, isFantawildShow() (the day's shape) decides,
+   * which is how a new item or an emptied cache was classified before.
+   * Entries written by the earlier SHOW-only memory (`seenAsShow:v1`, kept 30
+   * days) still count as a remembered SHOW until they expire.
    */
+  protected classify(parkId: number, item: FantawildItem): FantawildType {
+    const key = `${this.getCacheKeyPrefix()}:type:v2:${parkId}:${item.id}`;
+    const evidence = fantawildTypeEvidence(item, parkId);
+    if (evidence) CacheLib.set(key, evidence, 60 * 60 * 24 * 365);
+    return decideFantawildType(item, parkId, CacheLib.get(key),
+      CacheLib.get(`${this.getCacheKeyPrefix()}:seenAsShow:v1:${parkId}:${item.id}`) === true);
+  }
+
+  /** classify() as a boolean, for callers that ask "is it a show". */
   protected isStickyShow(parkId: number, item: FantawildItem): boolean {
-    const key = `${this.getCacheKeyPrefix()}:seenAsShow:v1:${parkId}:${item.id}`;
-    if (isFantawildShow(item)) {
-      CacheLib.set(key, true, 60 * 60 * 24 * 30);
-      return true;
-    }
-    if (hasHeightLimit(item) && !(item.featureList ?? []).includes(LIVE_PERFORMANCE_TAG)) return false;
-    return CacheLib.get(key) === true;
+    return this.classify(parkId, item) === 'SHOW';
   }
 
   /**
