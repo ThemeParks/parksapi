@@ -1,0 +1,119 @@
+{
+  "202611": {
+    "dates": {
+      "13": {
+        "close_hour": "21:00",
+        "holiday": null,
+        "jp_day": "金",
+        "limit_hour": "20:00",
+        "open_hour": "10:00"
+      },
+      "14": {
+        "close_hour": "24:00",
+        "holiday": null,
+        "jp_day": "土",
+        "limit_hour": "21:00",
+        "open_hour": "10:00"
+      },
+      "15": {
+        "close_hour": "21:00",
+        "holiday": null,
+        "jp_day": "日",
+        "limit_hour": "20:00",
+        "open_hour": "10:00"
+      }
+    }
+  },
+  "202612": {
+    "dates": {
+      "12": {
+        "close_hour": "22:00",
+        "holiday": null,
+        "jp_day": "土",
+        "limit_hour": "21:00",
+        "open_hour": "10:00"
+      },
+      "31": {
+        "close_hour": "26:00",
+        "holiday": "祝前日",
+        "jp_day": "木",
+        "limit_hour": "24:00",
+        "open_hour": "10:00"
+      },
+      "4": {
+        "close_hour": "21:00",
+        "holiday": null,
+        "jp_day": "金",
+        "limit_hour": "20:00",
+        "open_hour": "10:00"
+      },
+      "5": {
+        "close_hour": "22:00",
+        "holiday": null,
+        "jp_day": "土",
+        "limit_hour": "21:00",
+        "open_hour": "10:00"
+      },
+      "6": {
+        "close_hour": "21:00",
+        "holiday": null,
+        "jp_day": "日",
+        "limit_hour": "20:00",
+        "open_hour": "10:00"
+      },
+      "7": {
+        "close_hour": "21:00",
+        "holiday": null,
+        "jp_day": "月",
+        "limit_hour": "20:00",
+        "open_hour": "10:00"
+      }
+    }
+  },
+  "202701": {
+    "dates": {
+      "11": {
+        "close_hour": "21:00",
+        "holiday": "成人の日",
+        "jp_day": "月",
+        "limit_hour": "20:00",
+        "open_hour": "10:00"
+      },
+      "12": {
+        "close_hour": null,
+        "holiday": null,
+        "jp_day": "火",
+        "limit_hour": null,
+        "open_hour": null
+      },
+      "13": {
+        "close_hour": null,
+        "holiday": null,
+        "jp_day": "水",
+        "limit_hour": null,
+        "open_hour": null
+      },
+      "14": {
+        "close_hour": null,
+        "holiday": null,
+        "jp_day": "木",
+        "limit_hour": null,
+        "open_hour": null
+      },
+      "15": {
+        "close_hour": null,
+        "holiday": null,
+        "jp_day": "金",
+        "limit_hour": null,
+        "open_hour": null
+      },
+      "16": {
+        "close_hour": "22:00",
+        "holiday": null,
+        "jp_day": "土",
+        "limit_hour": "21:00",
+        "open_hour": "10:00"
+      }
+    }
+  }
+}
