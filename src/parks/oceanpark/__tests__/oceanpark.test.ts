@@ -7,6 +7,9 @@
  * schedule builders offline, without hitting the real site. Full integration
  * is exercised via `npm run dev -- oceanparkhongkong`.
  */
+import {readFileSync} from 'node:fs';
+import {dirname, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {describe, test, expect, vi, beforeEach, afterEach} from 'vitest';
 import {formatDate} from '../../../datetime.js';
 import {
@@ -25,9 +28,13 @@ import {
   projectPixel,
   SHOW_ALIASES,
   indexQueueTimes,
-  queueTextFor,} from '../oceanpark.js';
+  queueTextFor,
+} from '../oceanpark.js';
 
 const TZ = 'Asia/Hong_Kong';
+
+const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures');
+const readFixture = (name: string) => JSON.parse(readFileSync(resolve(FIXTURES, name), 'utf8'));
 
 // ── extractRscArray / findMatchingBracket ────────────────────────────────────
 
@@ -2108,6 +2115,56 @@ describe('queue figures from the queue endpoint', () => {
 
   test('queueTextFor does not read inherited object keys as figures', () => {
     expect(queueTextFor({pFlowId: 'constructor', queueTime: null}, {})).toBeNull();
+  });
+});
+
+describe('a capture taken with the park open', () => {
+  // Both files come from the same minute of an open day: the ride cards as
+  // the listing page shipped them (cut down to the fields this source reads)
+  // and the queue endpoint's body, unedited.
+  const cards = readFixture('attraction-cards-open.json') as any[];
+  const queueBody = readFixture('queuetime-open.json');
+
+  test('the listing page carries no queue figure on any card', () => {
+    expect(cards).toHaveLength(43);
+    expect(cards.filter((c) => c.queueTime != null)).toEqual([]);
+  });
+
+  test('read from the page alone, every ride is CLOSED while the park is open', async () => {
+    const probe = new Probe({attractions: cards, queueTimes: {}});
+    const live = await probe.liveData();
+    expect(live).toHaveLength(43);
+    expect(live.filter((l) => l.status !== 'CLOSED')).toEqual([]);
+  });
+
+  test('read with the queue endpoint, the rides with a figure are OPERATING', async () => {
+    const probe = new Probe({attractions: cards, queueTimes: indexQueueTimes(queueBody)!});
+    const live = await probe.liveData();
+    const byStatus = (status: string) => live.filter((l) => l.status === status).length;
+    // 31 endpoint rows carry a figure; one of them serves two cards.
+    expect(byStatus('OPERATING')).toBe(32);
+    expect(byStatus('CLOSED')).toBe(11);
+    expect(live.every((l) => Object.keys(l).sort().join() === 'id,status')).toBe(true);
+  });
+
+  test('a ride follows its own endpoint row', async () => {
+    const probe = new Probe({attractions: cards, queueTimes: indexQueueTimes(queueBody)!});
+    const live = await probe.liveData();
+    const statusOf = (label: string) =>
+      live.find((l) => l.id === `attraction_${cards.find((c) => c.nodeUrl.label === label).nodeId}`).status;
+    expect(statusOf('Arctic Blast')).toBe('OPERATING');
+    // No pFlowId on the card, so no endpoint row can ever match it.
+    expect(statusOf('Old Hong Kong')).toBe('CLOSED');
+    expect(statusOf('Panda Village')).toBe('CLOSED');
+  });
+
+  test('the real endpoint body goes through getQueueTimes unchanged in meaning', async () => {
+    const park = new OceanParkHongKong();
+    vi.spyOn(park, 'fetchQueueTimes').mockResolvedValue({json: async () => queueBody} as any);
+    const times = await park.getQueueTimes();
+    expect(Object.keys(times)).toHaveLength(49);
+    expect(parseQueueMinutes(times.arctic_blast?.text ?? null)).toBe(5);
+    expect(times.utc).toBeNull();
   });
 });
 

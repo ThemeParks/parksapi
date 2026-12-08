@@ -1,0 +1,574 @@
+{
+  "code": 200,
+  "message": null,
+  "data": [
+    {
+      "pFlowId": "utc",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "voodoobootp",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "troublesome",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "forbiddena",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "arctic_blast",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "balloon",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "bumper_blaster",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "cable_car_down",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "cable_car_up",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "castleofredd",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "crocoland",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "crazy_galleon",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "dld",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "de",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "ecoherbaltrail",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "expedition_trail",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "ferris_wheel",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "flying_swing",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "gpa",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "hair_raiser",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "jungleofgiants",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "hkjcst",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "meerkat",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "mmbrc",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "mgr",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "south_pole",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "melodykuromi",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "north_pole",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "oe_down",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "oe_up",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "ocean_park_tower",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "pacific_pier",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "pfsbcamp",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "pfwbombfun",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "pompomasg",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "reptile",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "rev_booster",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "sanrioundersea",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "sea_jelly",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "slc",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "shark_mystique",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "sloth",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "flash",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "grand_aquarium",
+      "queueTime": {
+        "text": " 0  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "rapids",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "toto_the_loco",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "whirly_bird",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    },
+    {
+      "pFlowId": "whiskersherb",
+      "queueTime": null
+    },
+    {
+      "pFlowId": "wildtwister",
+      "queueTime": {
+        "text": " 5  mins",
+        "icon": {
+          "type": "image",
+          "altText": "Green circle",
+          "desktop": {
+            "mediaUrl": "https://api.oceanpark.com.hk/media/b5tjuaw4/icon-green.webp",
+            "width": 32,
+            "height": 32
+          },
+          "mobile": null
+        }
+      }
+    }
+  ]
+}
