@@ -2084,11 +2084,19 @@ describe('queue figures from the queue endpoint', () => {
   });
 
   test('a queue endpoint failure publishes no attraction status, and shows are unaffected', async () => {
-    const probe = new Probe({attractions: [card()], scheduleItems: [{title: 'All Star Jam', timeSlot: ['13:00:00']}]});
-    vi.spyOn(probe, 'getQueueTimes').mockRejectedValue(new Error('queue endpoint 503'));
-    const live = await probe.liveData();
-    expect(live.find((l) => l.id.startsWith('attraction_'))).toBeUndefined();
-    expect(live.find((l) => l.id === 'show_all-star-jam').status).toBe('OPERATING');
+    // 10:00 in Hong Kong, before the 13:00 performance: without a fixed clock the
+    // show reads CLOSED whenever the suite runs after its last slot of the day.
+    vi.useFakeTimers({toFake: ['Date']});
+    vi.setSystemTime(new Date('2026-12-08T02:00:00Z'));
+    try {
+      const probe = new Probe({attractions: [card()], scheduleItems: [{title: 'All Star Jam', timeSlot: ['13:00:00']}]});
+      vi.spyOn(probe, 'getQueueTimes').mockRejectedValue(new Error('queue endpoint 503'));
+      const live = await probe.liveData();
+      expect(live.find((l) => l.id.startsWith('attraction_'))).toBeUndefined();
+      expect(live.find((l) => l.id === 'show_all-star-jam').status).toBe('OPERATING');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('indexQueueTimes keys rows by normalised pFlowId and drops rows without one', () => {

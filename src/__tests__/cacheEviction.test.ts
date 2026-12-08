@@ -65,4 +65,18 @@ describe('enforceSizeLimit', () => {
     // Eviction still did its job on the rows it is allowed to take.
     expect(Cache.size()).toBeLessThanOrEqual(6);
   });
+
+  test('never evicts a Fantawild remembered type, however cold', () => {
+    Cache.clear({includePersistent: true});
+    Cache.set('fantawild:type:v2:69:1859', 'ATTRACTION', 365 * 24 * 60 * 60);
+    db.prepare('UPDATE cache SET lastAccess = 0 WHERE key = ?').run('fantawild:type:v2:69:1859');
+    for (let i = 0; i < 10; i += 1) {
+      Cache.set(`WarmPark:getPOI:[${i}]`, {i}, 3600);
+    }
+
+    Cache.enforceSizeLimit();
+
+    expect(Cache.get('fantawild:type:v2:69:1859')).toBe('ATTRACTION');
+    expect(Cache.size()).toBeLessThanOrEqual(6);
+  });
 });

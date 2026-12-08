@@ -6,6 +6,10 @@ import {getHttpInstanceId, type HttpCaller} from './httpProxy.js';
 const CACHE_DB_PATH = process.env.CACHE_DB_PATH || './cache.sqlite';
 const MAX_CACHE_ENTRIES = parseInt(process.env.CACHE_MAX_ENTRIES || '50000', 10);
 const CLEANUP_INTERVAL_MS = parseInt(process.env.CACHE_CLEANUP_INTERVAL_MS || '300000', 10); // 5 minutes
+// How long an expired row is kept before startCleanup() deletes it. Expired rows
+// are unreachable through get(), but a reader that inspects the table directly
+// (diagnostics: "what did the upstream last answer?") can still use them.
+const EXPIRED_GRACE_MS = parseInt(process.env.CACHE_EXPIRED_GRACE_MS || '0', 10);
 // SQLite contention is handled by PRAGMA busy_timeout=5000 (waits up to 5s for
 // the lock). No application-level retry needed.
 
@@ -567,12 +571,13 @@ class CacheLib {
   }
 
   /**
-   * Remove all expired entries from cache
+   * Remove expired entries from the cache: every row that expired at least
+   * `graceMs` ago (default 0: every expired row).
    */
-  static cleanupExpired(): number {
+  static cleanupExpired(graceMs: number = 0): number {
     try {
       const stmt = database.prepare('DELETE FROM cache WHERE timestamp <= ?');
-      const result = stmt.run(Date.now());
+      const result = stmt.run(Date.now() - Math.max(0, graceMs));
       return Number(result.changes || 0);
     } catch (error) {
       console.error("Cache cleanup error:", error);
@@ -581,18 +586,27 @@ class CacheLib {
   }
 
   /**
-   * Start automatic cleanup of expired entries
+   * Start automatic cleanup of expired entries, every `intervalMs`
+   * (CACHE_CLEANUP_INTERVAL_MS, default 5 minutes), keeping rows for `graceMs`
+   * after they expire (CACHE_EXPIRED_GRACE_MS, default 0).
+   *
+   * A long-running process should call this once at startup. Without it,
+   * expired rows only leave through get() on the same key or through the size
+   * cap. Keys that never repeat (a timestamp in a request URL) are never read
+   * again, so they pile up to the cap, and the LRU eviction that follows takes
+   * live long-TTL rows with them.
    */
-  static startCleanup(): void {
+  static startCleanup(options: {intervalMs?: number; graceMs?: number} = {}): void {
     if (cleanupIntervalId) {
       return; // Already running
     }
+    const graceMs = options.graceMs ?? EXPIRED_GRACE_MS;
     cleanupIntervalId = setInterval(() => {
-      const removed = this.cleanupExpired();
+      const removed = this.cleanupExpired(graceMs);
       if (removed > 0) {
         console.log(`Cache cleanup: removed ${removed} expired entries`);
       }
-    }, CLEANUP_INTERVAL_MS);
+    }, options.intervalMs ?? CLEANUP_INTERVAL_MS);
 
     // Don't block Node.js from exiting
     cleanupIntervalId.unref();
