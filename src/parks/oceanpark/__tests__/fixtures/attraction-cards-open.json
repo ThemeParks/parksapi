@@ -1,0 +1,1002 @@
+[
+  {
+    "nodeId": "133e4a30-0998-4d63-a30d-d8ec9d194340",
+    "nodeUrl": {
+      "label": "Arctic Blast",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/arctic-blast",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#ffb800",
+        "textColor": "#1f2126",
+        "label": "Thrill Rides",
+        "id": "thrill-rides"
+      },
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 100
+    },
+    "queueTime": null,
+    "pFlowId": "arctic_blast"
+  },
+  {
+    "nodeId": "57aec59c-dfcc-49d0-b7b6-dfdb804dc6ca",
+    "nodeUrl": {
+      "label": "Balloons Up-Up-And-Away",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/balloons-up-up-and-away",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 91
+    },
+    "queueTime": null,
+    "pFlowId": "balloon"
+  },
+  {
+    "nodeId": "b28ecb15-dc2e-41e9-9e5d-c415c89ff33c",
+    "nodeUrl": {
+      "label": "Bumper Blaster",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/bumper-blaster",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 120
+    },
+    "queueTime": null,
+    "pFlowId": "bumper_blaster"
+  },
+  {
+    "nodeId": "8f2a925d-48d6-4ba7-b746-e0666b742dbc",
+    "nodeUrl": {
+      "label": "Cable Car (The Summit)",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/cable-car-the-summit",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#61731d",
+        "textColor": "#ffffff",
+        "label": "In-park Transportation",
+        "id": "in-park-transportation"
+      },
+      {
+        "color": "#d2bb97",
+        "textColor": "#1f2126",
+        "label": "Journey Experience",
+        "id": "journey-experience"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "cable_car_down"
+  },
+  {
+    "nodeId": "0817f31e-75b0-4369-9627-05e6f78c1ee7",
+    "nodeUrl": {
+      "label": "Cable Car (The Waterfront)",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/cable-car-the-waterfront",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#61731d",
+        "textColor": "#ffffff",
+        "label": "In-park Transportation",
+        "id": "in-park-transportation"
+      },
+      {
+        "color": "#d2bb97",
+        "textColor": "#1f2126",
+        "label": "Journey Experience",
+        "id": "journey-experience"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "cable_car_up"
+  },
+  {
+    "nodeId": "2412db72-9f49-4c92-aafb-38daf805d636",
+    "nodeUrl": {
+      "label": "Castle of Redd",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/castle-of-redd",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "castleofredd"
+  },
+  {
+    "nodeId": "4a1902a8-8bee-4e8a-a038-15e06f533ca4",
+    "nodeUrl": {
+      "label": "China Construction Bank (Asia) presents Croco Land",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/china-construction-bank-asia-presents-croco-land",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "crocoland"
+  },
+  {
+    "nodeId": "ac35637b-577c-4dbd-8cc6-f8020432212e",
+    "nodeUrl": {
+      "label": "Crazy Galleon",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/crazy-galleon",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#ffb800",
+        "textColor": "#1f2126",
+        "label": "Thrill Rides",
+        "id": "thrill-rides"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 122
+    },
+    "queueTime": null,
+    "pFlowId": "crazy_galleon"
+  },
+  {
+    "nodeId": "ec4ef4f6-431d-4ac9-8fb4-8c1f290db0b2",
+    "nodeUrl": {
+      "label": "Dive Into Local Diversity",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/dive-into-local-diversity",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "dld"
+  },
+  {
+    "nodeId": "cd1fd2fa-016d-4ae0-9376-3af628d4ca6f",
+    "nodeUrl": {
+      "label": "Dolphin Explorations",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/dolphin-explorations",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      },
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      },
+      {
+        "color": "#26a69a",
+        "textColor": "#1f2126",
+        "label": "Programmes",
+        "id": "programmes"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "de"
+  },
+  {
+    "nodeId": "cf6e688c-5728-48e1-8a7f-f3f8d47b3fa4",
+    "nodeUrl": {
+      "label": "Eco-Herbal Trail",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/eco-herbal-trail",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "ecoherbaltrail"
+  },
+  {
+    "nodeId": "5c327978-924d-406c-b0d7-f2e9757ecbbf",
+    "nodeUrl": {
+      "label": "Expedition Trail",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/expedition-trail",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "expedition_trail"
+  },
+  {
+    "nodeId": "156c3fc5-3635-40db-85f2-51c63baa4cc5",
+    "nodeUrl": {
+      "label": "Ferris Wheel",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/ferris-wheel",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 152
+    },
+    "queueTime": null,
+    "pFlowId": "ferris_wheel"
+  },
+  {
+    "nodeId": "2ec7ce04-e780-4e5d-aa95-8b0d93d686ed",
+    "nodeUrl": {
+      "label": "Flying Swing",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/flying-swing",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#ffb800",
+        "textColor": "#1f2126",
+        "label": "Thrill Rides",
+        "id": "thrill-rides"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 122
+    },
+    "queueTime": null,
+    "pFlowId": "flying_swing"
+  },
+  {
+    "nodeId": "a2c25056-46e5-4814-b173-acc79e51f20f",
+    "nodeUrl": {
+      "label": "Gator Marsh",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/gator-marsh",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "gpa"
+  },
+  {
+    "nodeId": "b0714e57-ce54-4665-953f-aa1e72ad21f3",
+    "nodeUrl": {
+      "label": "Giant Panda Adventure",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/giant-panda-adventure",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "gpa"
+  },
+  {
+    "nodeId": "39b67604-a8ea-4583-aef8-b49b87d97169",
+    "nodeUrl": {
+      "label": "Hair Raiser",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/hair-raiser",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#ffb800",
+        "textColor": "#1f2126",
+        "label": "Thrill Rides",
+        "id": "thrill-rides"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 140
+    },
+    "queueTime": null,
+    "pFlowId": "hair_raiser"
+  },
+  {
+    "nodeId": "f9d62ff3-5dde-400c-827d-52fce5acc317",
+    "nodeUrl": {
+      "label": "HiPP presents Jungle of Giants",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/hipp-presents-jungle-of-giants",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "jungleofgiants"
+  },
+  {
+    "nodeId": "1c3e1461-deb8-4648-944d-006556ad55b6",
+    "nodeUrl": {
+      "label": "Hong Kong Jockey Club Sichuan Treasures",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/hong-kong-jockey-club-sichuan-treasures",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "hkjcst"
+  },
+  {
+    "nodeId": "164c4049-8070-44eb-a569-255ec18bc398",
+    "nodeUrl": {
+      "label": "Little Meerkat and Giant Tortoise Adventure",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/little-meerkat-and-giant-tortoise-adventure",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      },
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "meerkat"
+  },
+  {
+    "nodeId": "98e66bc2-8a35-44f6-ab5f-47a5a0a9d627",
+    "nodeUrl": {
+      "label": "Marine Mammal Breeding and Research Centre",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/marine-mammal-breeding-and-research-centre",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "mmbrc"
+  },
+  {
+    "nodeId": "d49ea3bb-ad55-4fc3-993b-f75fd55e6dfe",
+    "nodeUrl": {
+      "label": "Merry-Go-Round",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/merry-go-round",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 107
+    },
+    "queueTime": null,
+    "pFlowId": "mgr"
+  },
+  {
+    "nodeId": "eecfa87d-bbb1-438f-b0c9-08f8db3efaab",
+    "nodeUrl": {
+      "label": "Monkey Tree presents South Pole Spectacular",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/monkey-tree-presents-south-pole-spectacular",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "south_pole"
+  },
+  {
+    "nodeId": "d99a4ec5-96e0-4294-9e10-173d39d23bbe",
+    "nodeUrl": {
+      "label": "North Pole Encounter",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/north-pole-encounter",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "north_pole"
+  },
+  {
+    "nodeId": "d38db358-64d7-41ae-bc92-c4e03e1eb819",
+    "nodeUrl": {
+      "label": "Ocean Express (The Summit)",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/ocean-express-the-summit",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#61731d",
+        "textColor": "#ffffff",
+        "label": "In-park Transportation",
+        "id": "in-park-transportation"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "oe_down"
+  },
+  {
+    "nodeId": "5a171190-288c-4765-adf7-43535376cd04",
+    "nodeUrl": {
+      "label": "Ocean Express (The Waterfront)",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/ocean-express-the-waterfront",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#61731d",
+        "textColor": "#ffffff",
+        "label": "In-park Transportation",
+        "id": "in-park-transportation"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "oe_up"
+  },
+  {
+    "nodeId": "afb993dc-48d7-47bc-9f89-a0b7167f6d87",
+    "nodeUrl": {
+      "label": "Ocean Park Tower",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/ocean-park-tower",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      },
+      {
+        "color": "#d2bb97",
+        "textColor": "#1f2126",
+        "label": "Journey Experience",
+        "id": "journey-experience"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 122
+    },
+    "queueTime": null,
+    "pFlowId": "ocean_park_tower"
+  },
+  {
+    "nodeId": "a7763b44-e010-464d-a250-b7901ad74349",
+    "nodeUrl": {
+      "label": "Old Hong Kong",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/old-hong-kong",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      },
+      {
+        "color": "#d2bb97",
+        "textColor": "#1f2126",
+        "label": "Journey Experience",
+        "id": "journey-experience"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": ""
+  },
+  {
+    "nodeId": "5ce4d732-a8ff-47fc-9298-adac7053db18",
+    "nodeUrl": {
+      "label": "Pacific Pier",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/pacific-pier",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "pacific_pier"
+  },
+  {
+    "nodeId": "b0d15d8c-0fb4-4c41-9b76-51b797379936",
+    "nodeUrl": {
+      "label": "Panda Village",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/panda-village",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": ""
+  },
+  {
+    "nodeId": "ff48be7b-61b4-4ee9-9078-90f4630c2b70",
+    "nodeUrl": {
+      "label": "Reptile Territory ",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/reptile-territory",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "reptile"
+  },
+  {
+    "nodeId": "6872f371-e1f0-41f6-b963-dcdf491bd4d1",
+    "nodeUrl": {
+      "label": "Rev Booster",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/rev-booster",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#ffb800",
+        "textColor": "#1f2126",
+        "label": "Thrill Rides",
+        "id": "thrill-rides"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 130
+    },
+    "queueTime": null,
+    "pFlowId": "rev_booster"
+  },
+  {
+    "nodeId": "6e176cba-850e-4034-96b2-179395d86b35",
+    "nodeUrl": {
+      "label": "Sea Jelly Spectacular",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/sea-jelly-spectacular",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "sea_jelly"
+  },
+  {
+    "nodeId": "913df4a2-07a9-41c1-bbd2-f8f4824850da",
+    "nodeUrl": {
+      "label": "Sea Life Carousel",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/sea-life-carousel",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 107
+    },
+    "queueTime": null,
+    "pFlowId": "slc"
+  },
+  {
+    "nodeId": "402a3dd4-8a6b-489b-bd42-fc664e39c4e9",
+    "nodeUrl": {
+      "label": "Shark Mystique",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/shark-mystique",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "shark_mystique"
+  },
+  {
+    "nodeId": "ef870314-05a4-4e6b-8607-0c7430b43679",
+    "nodeUrl": {
+      "label": "Sloth and Friends Studio",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/sloth-and-friends-studio",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "sloth"
+  },
+  {
+    "nodeId": "3498f507-9995-42d2-94c7-21adedccff62",
+    "nodeUrl": {
+      "label": "The Flash",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/the-flash",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#ffb800",
+        "textColor": "#1f2126",
+        "label": "Thrill Rides",
+        "id": "thrill-rides"
+      }
+    ],
+    "height": {
+      "max": 195,
+      "min": 137
+    },
+    "queueTime": null,
+    "pFlowId": "flash"
+  },
+  {
+    "nodeId": "f02f46f1-cf96-4991-b6af-779643311e44",
+    "nodeUrl": {
+      "label": "The Grand Aquarium",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/the-grand-aquarium",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#047a40",
+        "textColor": "#ffffff",
+        "label": "Animals",
+        "id": "animals"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "grand_aquarium"
+  },
+  {
+    "nodeId": "15d0e955-da37-4f9d-82e7-03949619313a",
+    "nodeUrl": {
+      "label": "The Rapids",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/the-rapids",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#ffb800",
+        "textColor": "#1f2126",
+        "label": "Thrill Rides",
+        "id": "thrill-rides"
+      },
+      {
+        "color": "#329ed5",
+        "textColor": "#1f2126",
+        "label": "Wet Rides",
+        "id": "wet-rides"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 120
+    },
+    "queueTime": null,
+    "pFlowId": "rapids"
+  },
+  {
+    "nodeId": "7c9d1954-6200-49f6-a577-af11240f3a60",
+    "nodeUrl": {
+      "label": "Toto the Loco",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/toto-the-loco",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 92
+    },
+    "queueTime": null,
+    "pFlowId": "toto_the_loco"
+  },
+  {
+    "nodeId": "d4d37a8c-8885-40dd-9a28-2b1194e6290d",
+    "nodeUrl": {
+      "label": "Whirly Bird",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/whirly-bird",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#ffb800",
+        "textColor": "#1f2126",
+        "label": "Thrill Rides",
+        "id": "thrill-rides"
+      }
+    ],
+    "height": {
+      "max": 299,
+      "min": 122
+    },
+    "queueTime": null,
+    "pFlowId": "whirly_bird"
+  },
+  {
+    "nodeId": "af7d0aab-0610-428b-bbc3-81e7c87bcbb5",
+    "nodeUrl": {
+      "label": "Whiskers Herbal Valley",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/whiskers-herbal-valley",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#0055b2",
+        "textColor": "#ffffff",
+        "label": "Family Fun",
+        "id": "family-fun"
+      }
+    ],
+    "height": {
+      "max": 300,
+      "min": 0
+    },
+    "queueTime": null,
+    "pFlowId": "whiskersherb"
+  },
+  {
+    "nodeId": "c5c90f29-16ad-411e-b638-17e1ff41cb4a",
+    "nodeUrl": {
+      "label": "Wild Twister",
+      "url": "https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/wild-twister",
+      "target": "_self"
+    },
+    "attractionTypes": [
+      {
+        "color": "#ffb800",
+        "textColor": "#1f2126",
+        "label": "Thrill Rides",
+        "id": "thrill-rides"
+      }
+    ],
+    "height": {
+      "max": 195,
+      "min": 137
+    },
+    "queueTime": null,
+    "pFlowId": "wildtwister"
+  }
+]

@@ -125,7 +125,18 @@ interface OceanParkAttractionItem {
   attractionTypes?: OceanParkTag[];
   height?: {min?: number; max?: number};
   queueTime?: OceanParkQueueTime | null;
+  /** Key the site's queue endpoint reports this attraction under. Empty for attractions the endpoint does not cover. */
+  pFlowId?: string | null;
 }
+
+/** One row of the site's queue endpoint. */
+interface OceanParkQueueRow {
+  pFlowId?: string | null;
+  queueTime?: OceanParkQueueTime | null;
+}
+
+/** Queue figures from the site's queue endpoint, keyed by normalised pFlowId. */
+export type OceanParkQueueTimes = Record<string, OceanParkQueueTime | null>;
 
 /** A restaurant card from the "Restaurants" tab's pageItems. */
 interface OceanParkRestaurantItem {
@@ -555,6 +566,46 @@ export function parseQueueMinutes(text: string | null | undefined): number | nul
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+/** The site matches queue rows to attraction cards on the trimmed, lower-cased pFlowId. */
+export function normalisePFlowId(id: string | null | undefined): string {
+  return typeof id === 'string' ? id.trim().toLowerCase() : '';
+}
+
+/**
+ * Index the queue endpoint's rows by normalised pFlowId.
+ *
+ * Returns null when the body is not the expected `{data: [...]}` shape, so
+ * the caller can reject it instead of reading "no figures" out of an error
+ * page.
+ */
+export function indexQueueTimes(body: unknown): OceanParkQueueTimes | null {
+  const rows = (body as {data?: unknown} | null)?.data;
+  if (!Array.isArray(rows)) return null;
+  const out: OceanParkQueueTimes = {};
+  for (const row of rows as OceanParkQueueRow[]) {
+    const key = normalisePFlowId(row?.pFlowId);
+    if (key) out[key] = row?.queueTime ?? null;
+  }
+  return out;
+}
+
+/**
+ * The queue text the site shows on an attraction card.
+ *
+ * The listing page used to embed each card's queue figure. It now ships the
+ * cards with a null figure and fills them in the browser from a separate
+ * queue endpoint, matched on pFlowId. Like the site, prefer the endpoint's
+ * text and fall back to whatever the page itself carries.
+ */
+export function queueTextFor(
+  item: {pFlowId?: string | null; queueTime?: OceanParkQueueTime | null},
+  queueTimes: OceanParkQueueTimes,
+): string | null {
+  const key = normalisePFlowId(item.pFlowId);
+  const fromEndpoint = key && Object.prototype.hasOwnProperty.call(queueTimes, key) ? queueTimes[key]?.text?.trim() : '';
+  return fromEndpoint || item.queueTime?.text || null;
+}
+
 /**
  * Parse one `timeSlot` entry from the daily-schedule feed.
  *
@@ -796,13 +847,23 @@ export class OceanParkHongKong extends Destination {
 
   // ── HTTP Fetch Methods ────────────────────────────────────────────────────
 
-  /** SSR attractions listing — embeds a per-ride queue figure, used as the open/closed signal. Short cache since it refreshes often. */
+  /** SSR attractions listing: the cards, and each card's pFlowId for the queue endpoint. Short cache since it refreshes often. */
   @http({cacheSeconds: 60})
   async fetchAttractionsPage(): Promise<HTTPObj> {
     return {
       method: 'GET',
       url: `${this.baseURL}/en/a-day-at-the-park/attractions`,
       options: {json: false},
+    } as any as HTTPObj;
+  }
+
+  /** Per-attraction queue figures. The listing page fills its cards from this in the browser. Short cache, same as the page. */
+  @http({cacheSeconds: 60})
+  async fetchQueueTimes(): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: `${this.baseURL}/api/main/queuetime`,
+      options: {json: true},
     } as any as HTTPObj;
   }
 
@@ -878,6 +939,21 @@ export class OceanParkHongKong extends Destination {
     // is cached and the entity build keeps the last good list.
     if (!items) throw new Error('OceanPark: attractions page RSC data not found');
     return items;
+  }
+
+  /**
+   * Queue figures keyed by normalised pFlowId.
+   *
+   * A body without its `data` array has not said every attraction is shut;
+   * it is an error page or a changed shape. Reject, so nothing is cached and
+   * the live build publishes no attraction status instead of all CLOSED.
+   */
+  @cache({ttlSeconds: 60})
+  async getQueueTimes(): Promise<OceanParkQueueTimes> {
+    const resp = await this.fetchQueueTimes();
+    const queueTimes = indexQueueTimes(await resp.json());
+    if (!queueTimes) throw new Error('OceanPark: queue endpoint returned no data array');
+    return queueTimes;
   }
 
   /** See getAttractionItems() — same caching/dropped-item rationale, restaurant items validated where they're flattened out of tabs in buildEntityList. */
@@ -1236,10 +1312,17 @@ export class OceanParkHongKong extends Destination {
     // came from the other, healthy one. `scheduleItems` is null, not empty,
     // when today's programme could not be read: an empty programme is an
     // answer, a failed request is not.
-    const [attractionItems, scheduleItems, showRoster] = await Promise.all([
+    // Attraction status needs both the card list and the queue figures. The
+    // cards alone carry no figure, so without the queue endpoint every ride
+    // would read CLOSED: a failure of either publishes no attraction status.
+    const [attractionItems, queueTimes, scheduleItems, showRoster] = await Promise.all([
       this.getAttractionItems().catch((err: unknown) => {
         console.warn(`[OceanPark] attractions fetch failed (${errMsg(err)}); no attraction status this cycle`);
         return [] as OceanParkAttractionItem[];
+      }),
+      this.getQueueTimes().catch((err: unknown) => {
+        console.warn(`[OceanPark] queue fetch failed (${errMsg(err)}); no attraction status this cycle`);
+        return null;
       }),
       this.getDailyScheduleItems(today).catch((err: unknown) => {
         console.warn(`[OceanPark] daily schedule fetch failed (${errMsg(err)}); no show live data this cycle`);
@@ -1253,8 +1336,8 @@ export class OceanParkHongKong extends Destination {
 
     const liveData: LiveData[] = [];
 
-    for (const item of attractionItems.filter(isValidAttractionItem)) {
-      // The website gives no explicit open/closed flag — queueTime is the
+    for (const item of queueTimes ? attractionItems.filter(isValidAttractionItem) : []) {
+      // The website gives no explicit open/closed flag — the queue figure is the
       // only live signal. Its minute figure is not a measured queue: it moves
       // in coarse steps (mostly 0 and 5) and does not track the
       // line, so it is read only for whether a figure is present and is never
@@ -1263,7 +1346,7 @@ export class OceanParkHongKong extends Destination {
       // mechanic" or "currently closed" and we can't tell which, so it falls
       // through to CLOSED rather than fabricating an OPERATING status with no
       // evidence behind it.
-      const hasQueueReading = parseQueueMinutes(item.queueTime?.text) !== null;
+      const hasQueueReading = parseQueueMinutes(queueTextFor(item, queueTimes!)) !== null;
 
       liveData.push({
         id: `attraction_${item.nodeId}`,

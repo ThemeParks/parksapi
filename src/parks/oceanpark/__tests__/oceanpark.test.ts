@@ -7,6 +7,9 @@
  * schedule builders offline, without hitting the real site. Full integration
  * is exercised via `npm run dev -- oceanparkhongkong`.
  */
+import {readFileSync} from 'node:fs';
+import {dirname, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {describe, test, expect, vi, beforeEach, afterEach} from 'vitest';
 import {formatDate} from '../../../datetime.js';
 import {
@@ -23,9 +26,15 @@ import {
   addDaysToDateString,
   computeAffineTransform,
   projectPixel,
-  SHOW_ALIASES,} from '../oceanpark.js';
+  SHOW_ALIASES,
+  indexQueueTimes,
+  queueTextFor,
+} from '../oceanpark.js';
 
 const TZ = 'Asia/Hong_Kong';
+
+const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures');
+const readFixture = (name: string) => JSON.parse(readFileSync(resolve(FIXTURES, name), 'utf8'));
 
 // ── extractRscArray / findMatchingBracket ────────────────────────────────────
 
@@ -865,8 +874,11 @@ class Probe extends OceanParkHongKong {
     failDates?: string[];
     hoursByDate?: Record<string, string | null>;
     coordEntries?: CoordEntry[];
+    /** Queue endpoint figures by pFlowId. Default: none, so cards fall back to their own figure. */
+    queueTimes?: Record<string, {text?: string | null} | null>;
   } = {}) {
     super();
+    this._queueTimes = opts.queueTimes ?? {};
     this._scheduleByDate = opts.scheduleByDate ?? {};
     this.failDates = new Set(opts.failDates ?? []);
     this._attractions = opts.attractions ?? [];
@@ -878,6 +890,12 @@ class Probe extends OceanParkHongKong {
 
   override async getAttractionItems(): Promise<any[]> {
     return this._attractions;
+  }
+
+  private _queueTimes: Record<string, {text?: string | null} | null>;
+
+  override async getQueueTimes(): Promise<Record<string, {text?: string | null} | null>> {
+    return this._queueTimes;
   }
 
   override async getDiningTabs(): Promise<any[]> {
@@ -2021,6 +2039,132 @@ describe('entity list when a source fails', () => {
     vi.spyOn(probe, 'getAttractionItems').mockRejectedValue(new Error('attractions page 503'));
     const live = await probe.liveData();
     expect(live.map((l: any) => l.id)).toContain('show_animal-fun-talk');
+  });
+});
+
+describe('queue figures from the queue endpoint', () => {
+  // The listing page ships every card with a null queue figure and fills
+  // them in the browser from a separate endpoint, matched on pFlowId.
+  const card = (overrides: Partial<any> = {}) => mkAttraction({queueTime: null, pFlowId: 'arctic_blast', ...overrides});
+
+  test('a card with no figure of its own is OPERATING when the endpoint has one for its pFlowId', async () => {
+    const probe = new Probe({attractions: [card()], queueTimes: {arctic_blast: {text: '5 mins'}}});
+    expect(await probe.liveData()).toEqual([{id: 'attraction_node-1', status: 'OPERATING'}]);
+  });
+
+  test('the endpoint figure is never published as a wait time', async () => {
+    const probe = new Probe({attractions: [card()], queueTimes: {arctic_blast: {text: '25 mins'}}});
+    const [entry] = await probe.liveData();
+    expect(Object.keys(entry).sort()).toEqual(['id', 'status']);
+  });
+
+  test('a null endpoint figure with no page figure is CLOSED', async () => {
+    const probe = new Probe({attractions: [card()], queueTimes: {arctic_blast: null}});
+    expect((await probe.liveData())[0].status).toBe('CLOSED');
+  });
+
+  test('a card whose pFlowId the endpoint does not list is CLOSED', async () => {
+    const probe = new Probe({attractions: [card({pFlowId: 'not_listed'})], queueTimes: {arctic_blast: {text: '5 mins'}}});
+    expect((await probe.liveData())[0].status).toBe('CLOSED');
+  });
+
+  test('a card with an empty pFlowId never matches an endpoint row', async () => {
+    const probe = new Probe({attractions: [card({pFlowId: ''})], queueTimes: {'': {text: '5 mins'}}});
+    expect((await probe.liveData())[0].status).toBe('CLOSED');
+  });
+
+  test('the page figure still counts when the endpoint has none', async () => {
+    const probe = new Probe({attractions: [card({queueTime: {text: '0 mins'}})], queueTimes: {arctic_blast: null}});
+    expect((await probe.liveData())[0].status).toBe('OPERATING');
+  });
+
+  test('pFlowId matching ignores case and surrounding space, as the site does', async () => {
+    const probe = new Probe({attractions: [card({pFlowId: ' Arctic_Blast '})], queueTimes: indexQueueTimes({data: [{pFlowId: 'ARCTIC_BLAST', queueTime: {text: '5 mins'}}]})!});
+    expect((await probe.liveData())[0].status).toBe('OPERATING');
+  });
+
+  test('a queue endpoint failure publishes no attraction status, and shows are unaffected', async () => {
+    const probe = new Probe({attractions: [card()], scheduleItems: [{title: 'All Star Jam', timeSlot: ['13:00:00']}]});
+    vi.spyOn(probe, 'getQueueTimes').mockRejectedValue(new Error('queue endpoint 503'));
+    const live = await probe.liveData();
+    expect(live.find((l) => l.id.startsWith('attraction_'))).toBeUndefined();
+    expect(live.find((l) => l.id === 'show_all-star-jam').status).toBe('OPERATING');
+  });
+
+  test('indexQueueTimes keys rows by normalised pFlowId and drops rows without one', () => {
+    expect(indexQueueTimes({code: 200, data: [
+      {pFlowId: 'Hair_Raiser ', queueTime: {text: '10 mins'}},
+      {pFlowId: 'flash', queueTime: null},
+      {pFlowId: '', queueTime: {text: '5 mins'}},
+      {queueTime: {text: '5 mins'}},
+    ]})).toEqual({hair_raiser: {text: '10 mins'}, flash: null});
+  });
+
+  test.each([[null], [undefined], ['<html>'], [{}], [{data: null}], [{data: {}}], [{code: 500, message: 'error'}]])(
+    'indexQueueTimes rejects a body without a data array: %j',
+    (body) => {
+      expect(indexQueueTimes(body)).toBeNull();
+    },
+  );
+
+  test('a queue endpoint body without a data array rejects instead of reading as no figures', async () => {
+    const park = new OceanParkHongKong();
+    vi.spyOn(park, 'fetchQueueTimes').mockResolvedValue({json: async () => ({code: 500, message: 'error'})} as any);
+    await expect(park.getQueueTimes()).rejects.toThrow(/queue endpoint/);
+  });
+
+  test('queueTextFor does not read inherited object keys as figures', () => {
+    expect(queueTextFor({pFlowId: 'constructor', queueTime: null}, {})).toBeNull();
+  });
+});
+
+describe('a capture taken with the park open', () => {
+  // Both files come from the same minute of an open day: the ride cards as
+  // the listing page shipped them (cut down to the fields this source reads)
+  // and the queue endpoint's body, unedited.
+  const cards = readFixture('attraction-cards-open.json') as any[];
+  const queueBody = readFixture('queuetime-open.json');
+
+  test('the listing page carries no queue figure on any card', () => {
+    expect(cards).toHaveLength(43);
+    expect(cards.filter((c) => c.queueTime != null)).toEqual([]);
+  });
+
+  test('read from the page alone, every ride is CLOSED while the park is open', async () => {
+    const probe = new Probe({attractions: cards, queueTimes: {}});
+    const live = await probe.liveData();
+    expect(live).toHaveLength(43);
+    expect(live.filter((l) => l.status !== 'CLOSED')).toEqual([]);
+  });
+
+  test('read with the queue endpoint, the rides with a figure are OPERATING', async () => {
+    const probe = new Probe({attractions: cards, queueTimes: indexQueueTimes(queueBody)!});
+    const live = await probe.liveData();
+    const byStatus = (status: string) => live.filter((l) => l.status === status).length;
+    // 31 endpoint rows carry a figure; one of them serves two cards.
+    expect(byStatus('OPERATING')).toBe(32);
+    expect(byStatus('CLOSED')).toBe(11);
+    expect(live.every((l) => Object.keys(l).sort().join() === 'id,status')).toBe(true);
+  });
+
+  test('a ride follows its own endpoint row', async () => {
+    const probe = new Probe({attractions: cards, queueTimes: indexQueueTimes(queueBody)!});
+    const live = await probe.liveData();
+    const statusOf = (label: string) =>
+      live.find((l) => l.id === `attraction_${cards.find((c) => c.nodeUrl.label === label).nodeId}`).status;
+    expect(statusOf('Arctic Blast')).toBe('OPERATING');
+    // No pFlowId on the card, so no endpoint row can ever match it.
+    expect(statusOf('Old Hong Kong')).toBe('CLOSED');
+    expect(statusOf('Panda Village')).toBe('CLOSED');
+  });
+
+  test('the real endpoint body goes through getQueueTimes unchanged in meaning', async () => {
+    const park = new OceanParkHongKong();
+    vi.spyOn(park, 'fetchQueueTimes').mockResolvedValue({json: async () => queueBody} as any);
+    const times = await park.getQueueTimes();
+    expect(Object.keys(times)).toHaveLength(49);
+    expect(parseQueueMinutes(times.arctic_blast?.text ?? null)).toBe(5);
+    expect(times.utc).toBeNull();
   });
 });
 
