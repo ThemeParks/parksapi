@@ -2043,6 +2043,17 @@ describe('entity list when a source fails', () => {
 });
 
 describe('queue figures from the queue endpoint', () => {
+  // Noon in Hong Kong, so a show later the same day has not yet run. Without
+  // a fixed clock the show assertions depend on when the suite is run.
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-07T04:00:00Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   // The listing page ships every card with a null queue figure and fills
   // them in the browser from a separate endpoint, matched on pFlowId.
   const card = (overrides: Partial<any> = {}) => mkAttraction({queueTime: null, pFlowId: 'arctic_blast', ...overrides});
@@ -2119,6 +2130,17 @@ describe('queue figures from the queue endpoint', () => {
 });
 
 describe('a capture taken with the park open', () => {
+  // Noon in Hong Kong, so a show later the same day has not yet run. Without
+  // a fixed clock the show assertions depend on when the suite is run.
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-07T04:00:00Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   // Both files come from the same minute of an open day: the ride cards as
   // the listing page shipped them (cut down to the fields this source reads)
   // and the queue endpoint's body, unedited.
