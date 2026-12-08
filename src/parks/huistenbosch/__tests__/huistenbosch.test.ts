@@ -1,8 +1,9 @@
-import {describe, test, expect, vi, afterEach} from 'vitest';
+import {describe, test, expect, vi, afterEach, afterAll} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
 import {AttractionTypeEnum, type LiveData} from '@themeparks/typelib';
+import {setHttpTransport, stopHttpQueue} from '../../../http.js';
 import {
   HuisTenBosch,
   HUISTENBOSCH_LOCATION,
@@ -16,6 +17,7 @@ import {
   hbFacilitySchedules,
   hbFeedDay,
   hbFeedDays,
+  hbFeedDescribes,
   hbLiveData,
   hbLocation,
   hbMinutes,
@@ -76,6 +78,11 @@ const countStatus = (rows: LiveData[], status: string) => rows.filter((r) => r.s
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  setHttpTransport(null);
+});
+
+afterAll(() => {
+  stopHttpQueue();
 });
 
 // ---------------------------------------------------------------------------
@@ -107,6 +114,14 @@ describe('hbFeedDays: the two days the app feed describes', () => {
     ]);
   });
 
+  test('an hour that cannot be read is kept as it stands, so that it can be reported', () => {
+    // Dropped here, the day would look closed, and nothing would say so.
+    expect(hbFeedDays({calendars: [{date: '2026-12-07', open: '10:00', close: '夜まで'}]}))
+      .toEqual([{date: '2026-12-07', open: '10:00', close: '夜まで', last: null}]);
+    expect(hbFeedDays({calendars: [{date: '2026-12-07', open: '10:00'}]}))
+      .toEqual([{date: '2026-12-07', open: '10:00', close: null, last: null}]);
+  });
+
   test('no calendars is an empty list', () => {
     expect(hbFeedDays({})).toEqual([]);
     expect(hbFeedDays(null)).toEqual([]);
@@ -115,23 +130,43 @@ describe('hbFeedDays: the two days the app feed describes', () => {
 });
 
 // ---------------------------------------------------------------------------
-describe('hbFeedDay: the hours that count as today', () => {
-  test('a feed whose first day is the one asked for describes that day', () => {
+describe('hbFeedDay: what the feed says about one day', () => {
+  test('a day the feed names is answered wherever it appears', () => {
+    // Its hours carry their own date, so tomorrow's are tomorrow's however
+    // recently the feed was cached.
     expect(hbFeedDay(hbFeedDays(INIT.data), '2026-12-06')).toEqual({open: '10:00', close: '21:00'});
+    expect(hbFeedDay(hbFeedDays(INIT.data), '2026-12-07')).toEqual({open: '10:00', close: '21:00'});
     expect(hbFeedDay(OPEN_DAYS, '2026-12-07')).toEqual({open: '10:00', close: '21:00'});
+  });
+
+  test('a day named without hours is a closed day', () => {
+    expect(hbFeedDay([{date: '2027-01-12', open: null, close: null, last: null}], '2027-01-12')).toBe('closed');
+  });
+
+  test('a day the feed does not name, or cannot read, is nothing', () => {
+    expect(hbFeedDay(hbFeedDays(INIT.data), '2026-12-08')).toBeNull();
+    expect(hbFeedDay(OPEN_DAYS, '2026-12-09')).toBeNull();
+    expect(hbFeedDay([], '2026-12-06')).toBeNull();
+    expect(hbFeedDay([{date: '2026-12-06', open: 'ten', close: 'nine', last: null}], '2026-12-06')).toBeNull();
+    // Half a day cannot be read either way: it is not open, and not shut.
+    expect(hbFeedDay([{date: '2026-12-06', open: '10:00', close: null, last: null}], '2026-12-06')).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('hbFeedDescribes: whether the feed\'s hours belong to that day', () => {
+  test('only when the day asked for is the feed\'s first day', () => {
+    expect(hbFeedDescribes(hbFeedDays(INIT.data), '2026-12-06')).toBe(true);
+    expect(hbFeedDescribes(OPEN_DAYS, '2026-12-07')).toBe(true);
   });
 
   test('yesterday\'s feed names today only as its second day, and is not believed', () => {
     // 00:30 in the park: the feed is under an hour old and still lists yesterday
-    // first. Its facility hours are yesterday's, so it cannot stand for today.
-    expect(hbFeedDay(hbFeedDays(INIT.data), '2026-12-07')).toBeNull();
-    expect(hbFeedDay(OPEN_DAYS, '2026-12-08')).toBeNull();
-  });
-
-  test('a day with no hours is not a reading', () => {
-    expect(hbFeedDay([{date: '2027-01-12', open: null, close: null, last: null}], '2027-01-12')).toBeNull();
-    expect(hbFeedDay([], '2026-12-06')).toBeNull();
-    expect(hbFeedDay([{date: '2026-12-06', open: 'ten', close: 'nine', last: null}], '2026-12-06')).toBeNull();
+    // first. A facility's hours belong to the day the feed describes, which is
+    // yesterday, so they cannot stand for today.
+    expect(hbFeedDescribes(hbFeedDays(INIT.data), '2026-12-07')).toBe(false);
+    expect(hbFeedDescribes(OPEN_DAYS, '2026-12-08')).toBe(false);
+    expect(hbFeedDescribes([], '2026-12-07')).toBe(false);
   });
 });
 
@@ -350,6 +385,51 @@ describe('hbFacilityLiveData: one status row', () => {
     // The feed marks rows that have no wait display.
     expect(hbFacilityLiveData(row(9, '20', {is_wait: false}), NOON, TZ, PARK_TODAY)).toBeNull();
   });
+
+  test('a status word is read before the number beside it', () => {
+    // Every status word that is not a queue arrives with a zero beside it.
+    const unknown = vi.fn();
+    expect(hbFacilityLiveData(row(7, 0, {wait_name: '準備中'}), NOON, TZ, PARK_TODAY, unknown))
+      .toEqual({id: '7', status: 'CLOSED'} as LiveData);
+    expect(hbFacilityLiveData(row(7, 0, {wait_name: '準備中', is_close: true}), NOON, TZ, PARK_TODAY, unknown))
+      .toEqual({id: '7', status: 'CLOSED'} as LiveData);
+    expect(hbFacilityLiveData(row(7, '20', {wait_name: '準備中'}), NOON, TZ, PARK_TODAY, unknown))
+      .toEqual({id: '7', status: 'CLOSED'} as LiveData);
+    expect(unknown).toHaveBeenCalledTimes(3);
+  });
+
+  test('a boat is never given a queue, whatever number sits beside its departure', () => {
+    expect(hbFacilityLiveData(row(6, 0, {wait_name: '次回出港: 18:10'}), NOON, TZ, PARK_TODAY))
+      .toEqual({id: '6', status: 'OPERATING'} as LiveData);
+    expect(hbFacilityLiveData(row(6, 0, {wait_name: '運営中'}), NOON, TZ, PARK_TODAY))
+      .toEqual({id: '6', status: 'OPERATING'} as LiveData);
+    const afterMidnight = new Date('2026-12-06T15:30:00Z'); // 00:30, the feed says the park is shut
+    expect(hbFacilityLiveData(row(6, 0, {wait_name: '次回出港: 10:15', hour_open: null, hour_close: null}), afterMidnight, TZ, 'closed'))
+      .toEqual({id: '6', status: 'CLOSED'} as LiveData);
+  });
+
+  test('hours that run past midnight reach into the next morning', () => {
+    // New Year's Eve runs 10:00 to 26:00, which is two in the morning.
+    const eve = row(12, 0, {hour_open: '10:00', hour_close: '26:00'});
+    const evening = {open: '10:00', close: '26:00'};
+    const halfPastMidnight = new Date('2026-12-31T15:30:00Z'); // 00:30 on 1 January in the park
+    const halfPastTwo = new Date('2026-12-31T17:30:00Z');      // 02:30 on 1 January in the park
+    expect(hbFacilityLiveData(eve, halfPastMidnight, TZ, null)?.status).toBe('OPERATING');
+    expect(hbFacilityLiveData(eve, halfPastTwo, TZ, null)?.status).toBe('CLOSED');
+    // The same hours as the park's, for a ride with none of its own.
+    const noHours = row(13, 0, {hour_open: null, hour_close: null});
+    expect(hbFacilityLiveData(noHours, halfPastMidnight, TZ, evening)?.status).toBe('OPERATING');
+    expect(hbFacilityLiveData(noHours, halfPastTwo, TZ, evening)?.status).toBe('CLOSED');
+    // A boat on the same night.
+    const nightBoat = row(14, 0, {wait_name: '次回出港: 01:10', hour_open: '12:00', hour_close: '26:00'});
+    expect(hbFacilityLiveData(nightBoat, halfPastMidnight, TZ, null)?.status).toBe('OPERATING');
+    expect(hbFacilityLiveData(nightBoat, halfPastTwo, TZ, null)?.status).toBe('CLOSED');
+  });
+
+  test('on a day the feed says the park is shut, zero is not a queue', () => {
+    const noHours = row(3, 0, {hour_open: null, hour_close: null});
+    expect(hbFacilityLiveData(noHours, NOON, TZ, 'closed')).toEqual({id: '3', status: 'CLOSED'} as LiveData);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -410,6 +490,11 @@ describe('hbCalendarDays: the calendar file on the website', () => {
     expect(days.find((d) => d.date === '2027-01-12')).toEqual({date: '2027-01-12', open: null, close: null, last: null});
     expect(days.find((d) => d.date === '2026-12-04')).toMatchObject({open: '10:00', close: '21:00'});
     expect(days.map((d) => d.date)).toEqual([...days.map((d) => d.date)].sort());
+  });
+
+  test('an hour that cannot be read is kept as it stands, so that it can be reported', () => {
+    expect(hbCalendarDays({202612: {dates: {7: {open_hour: '10:00', close_hour: '夜まで'}}}}))
+      .toEqual([{date: '2026-12-07', open: '10:00', close: '夜まで', last: null}]);
   });
 
   test('junk is no days', () => {
@@ -500,6 +585,28 @@ describe('hbParkSchedule: the park\'s opening hours', () => {
     const backwards = [{date: '2026-12-06', open: '21:00', close: '10:00', last: null}];
     expect(hbParkSchedule(backwards, [], '2026-12-06', TZ)).toEqual([]);
   });
+
+  test('a day the calendar cannot be read is taken from the app feed', () => {
+    const onSkip = vi.fn();
+    const broken = hbCalendarDays({202612: {dates: {6: {open_hour: '10:00', close_hour: '夜まで'}}}});
+    const schedule = hbParkSchedule(broken, feed, '2026-12-06', TZ, onSkip);
+    expect(schedule).toHaveLength(2);
+    expect(schedule[0]).toMatchObject({date: '2026-12-06', closingTime: '2026-12-06T21:00:00+09:00'});
+    expect(onSkip).not.toHaveBeenCalled();
+  });
+
+  test('a day no source can read is skipped, and reported', () => {
+    // The first day's close is not a clock time. The second has no close at all.
+    const onSkip = vi.fn();
+    const broken = hbCalendarDays({202612: {dates: {
+      6: {open_hour: '10:00', close_hour: '夜まで'},
+      7: {open_hour: '10:00', close_hour: null},
+    }}});
+    expect(hbParkSchedule(broken, [], '2026-12-06', TZ, onSkip)).toEqual([]);
+    expect(onSkip).toHaveBeenCalledTimes(2);
+    expect(onSkip).toHaveBeenCalledWith('2026-12-06', expect.any(String));
+    expect(onSkip).toHaveBeenCalledWith('2026-12-07', expect.any(String));
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -528,6 +635,16 @@ describe('hbFacilitySchedules: each attraction\'s hours for today', () => {
   test('a feed that describes yesterday publishes no attraction hours', () => {
     // However recent it is: its hours belong to the day before.
     expect(hbFacilitySchedules(attractions, feed, '2026-12-07', TZ)).toEqual([]);
+  });
+
+  test('an attraction whose hours cannot be read is skipped, and reported', () => {
+    const onSkip = vi.fn();
+    const odd = [
+      {...row(20, 0), name: 'Odd', hour_open: '10:00', hour_close: '夜まで'},
+      {...row(21, 0), name: 'Half', hour_open: '10:00', hour_close: null},
+    ];
+    expect(hbFacilitySchedules(odd, feed, '2026-12-06', TZ, onSkip)).toEqual([]);
+    expect(onSkip).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -683,5 +800,71 @@ describe('HuisTenBosch destination', () => {
     await dest.getLiveData();
     expect(warn.mock.calls.filter((c) => String(c[0]).includes('準備中'))).toHaveLength(1);
     expect(warn.mock.calls.find((c) => String(c[0]).includes('準備中'))?.[0]).toMatch(/CLOSED/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('HuisTenBosch on the wire', () => {
+  /** A reserved example address: the park's real one never appears in this repository. */
+  const API = 'https://park.example/api/v2';
+  const CALENDAR_URL = 'https://park.example/calendar.json';
+
+  /** A destination whose calls `reply` answers, recording every address asked for. */
+  function online(reply: (url: string) => unknown, config: Record<string, string>) {
+    const asked: string[] = [];
+    setHttpTransport(async (request) => {
+      const url = String(request.url);
+      asked.push(url);
+      return new Response(JSON.stringify(reply(url)), {status: 200, headers: {'content-type': 'application/json'}});
+    });
+    return {dest: new HuisTenBosch({config} as any), asked};
+  }
+
+  test('asks the park under the configured base, with or without a trailing slash', async () => {
+    // Two spellings on two addresses, so neither answer can be served from the other's.
+    const spellings = ['https://slash.park.example/api/v2/', 'https://plain.park.example/api/v2'];
+    for (const apiBase of spellings) {
+      const {dest, asked} = online(() => INIT, {apiBase});
+      const base = apiBase.replace(/\/+$/, '');
+      await (await dest.fetchInit()).json();
+      await (await dest.fetchWaitTime()).json();
+      expect(asked).toEqual([`${base}/init`, `${base}/wait_time`]);
+    }
+  });
+
+  test('an error page served with HTTP 200 is not kept', async () => {
+    let serving: 'error' | 'park' = 'error';
+    const {dest} = online((url) => (url.endsWith('/init') && serving === 'error'
+      ? {status_code: 0, message: 'maintaining', data: {facilities: []}}
+      : INIT), {apiBase: API});
+    await expect(dest.getInit()).rejects.toThrow(/status_code/);
+    serving = 'park';
+    expect((await dest.getInit()).facilities).toHaveLength(53);
+  });
+
+  test('asks for the calendar where it is configured, and not at all where it is not', async () => {
+    const withCalendar = online((url) => (url.endsWith('/calendar.json') ? CALENDAR : INIT), {apiBase: API, calendarUrl: CALENDAR_URL});
+    expect(await withCalendar.dest.getCalendarDays()).toHaveLength(15);
+    expect(withCalendar.asked).toEqual([CALENDAR_URL]);
+
+    const without = online(() => INIT, {apiBase: API});
+    expect(await without.dest.getCalendarDays()).toEqual([]);
+    expect(without.asked).toEqual([]);
+  });
+
+  test('an empty calendar is an error, and is not kept', async () => {
+    // Its own address, so that no earlier test's answer can be served for it.
+    const emptyUrl = 'https://empty.park.example/calendar.json';
+    const {dest, asked} = online((url) => (url === emptyUrl ? {} : INIT), {apiBase: API, calendarUrl: emptyUrl});
+    for (let i = 0; i < 2; i++) {
+      await expect(dest.getCalendarDays()).rejects.toThrow(/no days/);
+    }
+    // Asked for again, so nothing was stored.
+    expect(asked).toEqual([emptyUrl, emptyUrl]);
+  });
+
+  test('an unconfigured calendar fails as a request, which the health check passes over', async () => {
+    const {dest} = online(() => INIT, {apiBase: API});
+    await expect(dest.fetchCalendar()).rejects.toThrow(/Invalid URL/);
   });
 });

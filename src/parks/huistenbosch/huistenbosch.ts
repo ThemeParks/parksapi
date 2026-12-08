@@ -5,7 +5,7 @@ import config from '../../config.js';
 import {destinationController} from '../../destinationRegistry.js';
 import {AttractionTypeEnum, ScheduleTypeEnum} from '@themeparks/typelib';
 import type {Entity, EntitySchedule, LiveData, MultilangString} from '@themeparks/typelib';
-import {constructDateTime, formatDate, formatInTimezone} from '../../datetime.js';
+import {addDays, constructDateTime, formatDate} from '../../datetime.js';
 
 /**
  * Huis Ten Bosch, Nagasaki.
@@ -77,7 +77,12 @@ export type HbFacility = {
   wait_name?: string | null;
 };
 
-/** One day of opening hours, as the calendar file and `init` both describe it. */
+/**
+ * One day of opening hours, as the calendar file and `init` both describe it.
+ *
+ * An hour that is not a clock time is kept as the park wrote it. Dropping it
+ * here would make the day look closed, and nothing would say so.
+ */
 export type HbDay = {
   date: string;
   open: string | null;
@@ -87,6 +92,9 @@ export type HbDay = {
 
 /** A day's opening hours. */
 export type HbParkHours = {open: string; close: string};
+
+/** What a source says about one day: its hours, that it is shut, or nothing. */
+export type HbDayStatus = HbParkHours | 'closed' | null;
 
 /** What one call of `init` holds. */
 export type HbInit = {
@@ -102,6 +110,11 @@ function isObject(x: unknown): x is Record<string, any> {
 
 function text(raw: unknown): string {
   return typeof raw === 'string' ? raw.trim() : '';
+}
+
+/** An hour as the park wrote it, or null when it gave none. */
+function hours(raw: unknown): string | null {
+  return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
 }
 
 /** A clock time as `HH:mm`, or null when it is not one. */
@@ -155,29 +168,44 @@ export function hbFeedDays(data: unknown): HbDay[] {
   return rows.filter(isObject)
     .map((row): HbDay => ({
       date: typeof row.date === 'string' ? row.date : '',
-      open: clock(row.open),
-      close: clock(row.close),
-      last: clock(row.last),
+      open: hours(row.open),
+      close: hours(row.close),
+      last: hours(row.last),
     }))
     .filter((day) => DATE.test(day.date))
     .sort(byDate);
 }
 
 /**
- * The park's hours for `date`, but only from a feed that describes that day.
+ * What `init` says about one day.
  *
- * `init` lists two days. Just after midnight a feed cached before then still
- * lists yesterday first and today second, and its facility hours belong to
- * yesterday. So the day asked for has to be the feed's first day.
+ * Its days carry their own dates, so tomorrow's hours are tomorrow's however
+ * recently the call was cached. A day named without hours is a closed day.
+ * A day named with hours that are not clock times is nothing: it is neither
+ * open nor shut.
  */
-export function hbFeedDay(days: HbDay[], date: string): HbParkHours | null {
-  if (!Array.isArray(days) || !days.length) return null;
-  const first = days.map((day) => day.date).sort()[0];
-  if (first !== date) return null;
-  const day = days.find((d) => d.date === date);
-  const open = clock(day?.open);
-  const close = clock(day?.close);
+export function hbFeedDay(days: HbDay[], date: string): HbDayStatus {
+  const day = Array.isArray(days) ? days.find((d) => isObject(d) && d.date === date) : undefined;
+  if (!day) return null;
+  if (!day.open && !day.close) return 'closed';
+  const open = clock(day.open);
+  const close = clock(day.close);
   return open && close ? {open, close} : null;
+}
+
+/**
+ * Whether the day asked for is the day `init` describes, which is its first.
+ *
+ * A facility's hours belong to the day the call describes and carry no date of
+ * their own. Just after midnight a call cached before then still lists
+ * yesterday first and today second, with yesterday's facility hours.
+ */
+export function hbFeedDescribes(days: HbDay[], date: string): boolean {
+  if (!Array.isArray(days) || !days.length) return false;
+  const first = days.filter((day) => isObject(day) && typeof day.date === 'string')
+    .map((day) => day.date)
+    .sort()[0];
+  return first === date;
 }
 
 /**
@@ -191,14 +219,14 @@ export function hbCalendarDays(body: unknown): HbDay[] {
   if (!isObject(body)) return out;
   for (const [month, value] of Object.entries(body)) {
     if (!/^\d{6}$/.test(month) || !isObject(value) || !isObject(value.dates)) continue;
-    for (const [dayOfMonth, hours] of Object.entries(value.dates)) {
+    for (const [dayOfMonth, entry] of Object.entries(value.dates)) {
       const n = Number(dayOfMonth);
-      if (!Number.isInteger(n) || n < 1 || n > 31 || !isObject(hours)) continue;
+      if (!Number.isInteger(n) || n < 1 || n > 31 || !isObject(entry)) continue;
       out.push({
         date: `${month.slice(0, 4)}-${month.slice(4)}-${String(n).padStart(2, '0')}`,
-        open: clock(hours.open_hour),
-        close: clock(hours.close_hour),
-        last: clock(hours.limit_hour),
+        open: hours(entry.open_hour),
+        close: hours(entry.close_hour),
+        last: hours(entry.limit_hour),
       });
     }
   }
@@ -276,26 +304,47 @@ function labelMinutes(label: string): number | null {
 }
 
 /**
+ * Whether `now` falls inside hours that open at `open` and close at `close`.
+ *
+ * The hours are tried on today's date and on yesterday's: a close past
+ * midnight ("26:00") belongs to the evening before, and the call that carries
+ * it may still be the evening before's.
+ */
+function withinHours(now: Date, tz: string, open: string, close: string): boolean {
+  const from = clock(open);
+  const to = clock(close);
+  // Hours that are not clock times are no evidence that anything is shut.
+  if (!from || !to) return true;
+  const nowMs = now.getTime();
+  for (const date of [formatDate(now, tz), formatDate(addDays(now, -1), tz)]) {
+    const openMs = Date.parse(constructDateTime(date, from, tz));
+    const closeMs = Date.parse(constructDateTime(date, to, tz));
+    if (openMs <= nowMs && nowMs <= closeMs) return true;
+  }
+  return false;
+}
+
+/**
  * Whether `now` is inside the facility's hours, falling back to the park's.
  *
- * Only a zero queue is held back by this, because zero is also the value that
- * sits beside every status word. No hours from anywhere is not evidence that
- * anything is shut.
+ * Only a zero queue and a boat's departure are held back by this. No hours
+ * from anywhere is not evidence that anything is shut; a day the feed names as
+ * closed is.
  */
-function isOpenNow(row: HbFacility, now: Date, tz: string, parkToday: HbParkHours | null): boolean {
-  const time = formatInTimezone(now, tz, 'iso').slice(11, 16);
-  const own = clock(row.hour_open);
-  const ownClose = clock(row.hour_close);
-  const open = own ?? parkToday?.open ?? null;
-  const close = ownClose ?? parkToday?.close ?? null;
-  if (open === null || close === null) return true;
-  return open <= time && time <= close;
+function isOpenNow(row: HbFacility, now: Date, tz: string, parkToday: HbDayStatus): boolean {
+  const open = hours(row.hour_open);
+  const close = hours(row.hour_close);
+  if (open && close) return withinHours(now, tz, open, close);
+  if (parkToday === 'closed') return false;
+  if (parkToday) return withinHours(now, tz, parkToday.open, parkToday.close);
+  return true;
 }
 
 /**
  * Live data for one status row.
  *
- * - A status word decides first, whatever number sits beside it.
+ * - A status word decides first, whatever number sits beside it. Every status
+ *   word that is not a queue arrives with a zero beside it.
  * - A queue length is a reading and is published as it stands, outside any
  *   published hours too. A park runs private hires and unlisted evenings.
  * - Zero only counts inside the hours: the app prints it as "no queue", and
@@ -308,7 +357,7 @@ export function hbFacilityLiveData(
   row: HbFacility,
   now: Date,
   tz: string,
-  parkToday: HbParkHours | null,
+  parkToday: HbDayStatus,
   onUnknown?: (label: string) => void,
 ): LiveData | null {
   if (row.is_wait === false) return null;
@@ -316,24 +365,23 @@ export function hbFacilityLiveData(
   if (id === null) return null;
   const label = text(row.wait_name);
 
-  if (DOWN_WORDS.has(label)) return {id, status: 'DOWN'} as LiveData;
+  if (label && labelMinutes(label) === null) {
+    if (DOWN_WORDS.has(label)) return {id, status: 'DOWN'} as LiveData;
+    if (CLOSED_WORDS.has(label)) return {id, status: 'CLOSED'} as LiveData;
+    if (label === RUNNING_WORD) return {id, status: 'OPERATING'} as LiveData;
+    if (NEXT_DEPARTURE.test(label)) {
+      return {id, status: isOpenNow(row, now, tz, parkToday) ? 'OPERATING' : 'CLOSED'} as LiveData;
+    }
+    onUnknown?.(label);
+    return {id, status: 'CLOSED'} as LiveData;
+  }
 
+  // A queue length: from wait_time, or from a label like "30分".
   const minutes = hbMinutes(row.wait_time) ?? labelMinutes(label);
-  if (minutes !== null) {
-    if (row.is_close === true || CLOSED_WORDS.has(label)) return {id, status: 'CLOSED'} as LiveData;
-    if (minutes === 0 && !isOpenNow(row, now, tz, parkToday)) return {id, status: 'CLOSED'} as LiveData;
-    return {id, status: 'OPERATING', queue: {STANDBY: {waitTime: minutes}}} as LiveData;
-  }
-
-  if (CLOSED_WORDS.has(label)) return {id, status: 'CLOSED'} as LiveData;
-  if (label === RUNNING_WORD) return {id, status: 'OPERATING'} as LiveData;
-  if (NEXT_DEPARTURE.test(label)) {
-    return {id, status: isOpenNow(row, now, tz, parkToday) ? 'OPERATING' : 'CLOSED'} as LiveData;
-  }
-  if (label === '') return null;
-
-  onUnknown?.(label);
-  return {id, status: 'CLOSED'} as LiveData;
+  if (minutes === null) return null;
+  if (row.is_close === true) return {id, status: 'CLOSED'} as LiveData;
+  if (minutes === 0 && !isOpenNow(row, now, tz, parkToday)) return {id, status: 'CLOSED'} as LiveData;
+  return {id, status: 'OPERATING', queue: {STANDBY: {waitTime: minutes}}} as LiveData;
 }
 
 /**
@@ -347,7 +395,7 @@ export function hbLiveData(
   waitRows: HbFacility[],
   now: Date,
   tz: string,
-  parkToday: HbParkHours | null,
+  parkToday: HbDayStatus,
   onUnknown?: (label: string) => void,
 ): LiveData[] {
   const byId = new Map<string, HbFacility>();
@@ -372,9 +420,10 @@ export function hbLiveData(
 /**
  * The park's opening hours from `today` on.
  *
- * The calendar file is read first and the two days of `init` fill in any day
- * it does not carry. A closed day has no entry. A day whose hours cannot be
- * read is skipped on its own, and `onSkip` is told.
+ * The calendar file is read first. A day it cannot be read is taken from the
+ * two days of `init`. A day the calendar names without hours is closed, and
+ * has no entry. A day with hours that no source can read is skipped on its
+ * own, and `onSkip` is told.
  */
 export function hbParkSchedule(
   calendarDays: HbDay[],
@@ -383,22 +432,31 @@ export function hbParkSchedule(
   tz: string,
   onSkip?: (date: string, reason: string) => void,
 ): ScheduleEntry[] {
-  const wanted = new Map<string, HbDay>();
+  // For each day, the sources that name it, best first.
+  const sources = new Map<string, HbDay[]>();
   for (const day of [...(calendarDays ?? []), ...(feedDays ?? [])]) {
     if (!isObject(day) || typeof day.date !== 'string' || day.date < today) continue;
-    // The first source to name a day is the one believed for it.
-    if (!wanted.has(day.date)) wanted.set(day.date, day);
+    if (!sources.has(day.date)) sources.set(day.date, []);
+    sources.get(day.date)!.push(day);
   }
 
   const out: ScheduleEntry[] = [];
-  for (const date of [...wanted.keys()].sort()) {
-    const day = wanted.get(date)!;
-    if (!day.open || !day.close) continue;
-    try {
-      out.push(dayEntry(date, day.open, day.close, tz));
-    } catch (err) {
-      onSkip?.(date, (err as Error).message);
+  for (const date of [...sources.keys()].sort()) {
+    const named = sources.get(date)!;
+    // The first source to name a day says whether it is open at all.
+    if (!named[0].open && !named[0].close) continue;
+
+    const reasons: string[] = [];
+    for (const day of named) {
+      try {
+        out.push(dayEntry(date, day.open ?? '', day.close ?? '', tz));
+        break;
+      } catch (err) {
+        reasons.push((err as Error).message);
+      }
     }
+    // Nothing could be read for a day that has hours.
+    if (reasons.length === named.length) onSkip?.(date, reasons.join('; '));
   }
   return out;
 }
@@ -406,7 +464,7 @@ export function hbParkSchedule(
 /**
  * Each attraction's hours for today, as `init` lists them.
  *
- * Nothing at all when `init` does not describe today: a feed that is a day
+ * Nothing at all when `init` does not describe today: a call that is a day
  * behind carries the hours of the day behind. Rides differ from the park, and
  * from each other: several close at 18:00 while the park runs to 21:00.
  */
@@ -417,16 +475,17 @@ export function hbFacilitySchedules(
   tz: string,
   onSkip?: (id: string, reason: string) => void,
 ): EntitySchedule[] {
-  if (!hbFeedDay(feedDays, today)) return [];
+  if (!hbFeedDescribes(feedDays, today)) return [];
 
   const out: EntitySchedule[] = [];
   for (const row of facilities) {
     const id = facilityId(row.id);
-    const open = clock(row.hour_open);
-    const close = clock(row.hour_close);
-    if (id === null || !open || !close) continue;
+    const open = hours(row.hour_open);
+    const close = hours(row.hour_close);
+    // No hours is an attraction that is not open today.
+    if (id === null || (!open && !close)) continue;
     try {
-      out.push({id, schedule: [dayEntry(today, open, close, tz)]});
+      out.push({id, schedule: [dayEntry(today, open ?? '', close ?? '', tz)]});
     } catch (err) {
       onSkip?.(id, (err as Error).message);
     }
@@ -439,10 +498,15 @@ export function hbFacilitySchedules(
  * hour past 24, which rolls onto the next morning.
  */
 function dayEntry(date: string, open: string, close: string, tz: string): ScheduleEntry {
-  const openingTime = constructDateTime(date, open, tz);
-  const closingTime = constructDateTime(date, close, tz);
+  const from = clock(open);
+  const to = clock(close);
+  if (!from || !to) {
+    throw new RangeError(`hours are "${open}" to "${close}", which are not clock times`);
+  }
+  const openingTime = constructDateTime(date, from, tz);
+  const closingTime = constructDateTime(date, to, tz);
   if (!(Date.parse(closingTime) > Date.parse(openingTime))) {
-    throw new RangeError(`closes at ${close}, before it opens at ${open}`);
+    throw new RangeError(`closes at ${to}, before it opens at ${from}`);
   }
   return {date, type: ScheduleTypeEnum.OPERATING, openingTime, closingTime};
 }
@@ -471,8 +535,12 @@ export class HuisTenBosch extends Destination {
 
   // ── HTTP ─────────────────────────────────────────────────────
 
-  /** An hour: the hours inside roll over at midnight in the park. */
-  @http({cacheSeconds: 3600, retries: 2})
+  // These carry no cache of their own. The HTTP layer keeps any successful
+  // body before this class has read it, and an error page served with a 200
+  // would then be kept for as long as the real answer would have been. Only a
+  // payload that parsed is cached, in the methods below.
+
+  @http({retries: 2})
   async fetchInit(): Promise<HTTPObj> {
     return {
       method: 'GET',
@@ -481,7 +549,7 @@ export class HuisTenBosch extends Destination {
     } as any as HTTPObj;
   }
 
-  @http({cacheSeconds: 60, retries: 1})
+  @http({retries: 1})
   async fetchWaitTime(): Promise<HTTPObj> {
     return {
       method: 'GET',
@@ -490,18 +558,18 @@ export class HuisTenBosch extends Destination {
     } as any as HTTPObj;
   }
 
-  @http({cacheSeconds: 43200, retries: 2})
-  async fetchCalendar(): Promise<HTTPObj> {
-    if (!this.calendarUrl) throw new Error('HuisTenBosch requires HUISTENBOSCH_CALENDARURL to be set');
+  @http({retries: 2})
+  async fetchCalendar(calendarUrl: string = this.calendarUrl): Promise<HTTPObj> {
     return {
       method: 'GET',
-      url: this.calendarUrl,
+      url: calendarUrl,
       options: {json: true},
     } as any as HTTPObj;
   }
 
   // ── Cached, parsed data ──────────────────────────────────────
 
+  /** An hour: the hours inside roll over at midnight in the park. */
   @cache({ttlSeconds: 3600})
   async getInit(): Promise<HbInit> {
     const resp = await this.fetchInit();
@@ -523,13 +591,19 @@ export class HuisTenBosch extends Destination {
    */
   async getCalendarDays(): Promise<HbDay[]> {
     if (!this.calendarUrl) return [];
-    return this.loadCalendarDays();
+    return this.loadCalendarDays(this.calendarUrl);
   }
 
+  /**
+   * A calendar with no day in it is an error, so that it is not kept: a file
+   * that has moved or changed shape must not stand in for the real one.
+   */
   @cache({ttlSeconds: 43200})
-  async loadCalendarDays(): Promise<HbDay[]> {
-    const resp = await this.fetchCalendar();
-    return hbCalendarDays(await resp.json());
+  async loadCalendarDays(calendarUrl: string): Promise<HbDay[]> {
+    const resp = await this.fetchCalendar(calendarUrl);
+    const days = hbCalendarDays(await resp.json());
+    if (!days.length) throw new Error('HuisTenBosch: the calendar file holds no days');
+    return days;
   }
 
   // ── Entities ─────────────────────────────────────────────────
@@ -559,7 +633,7 @@ export class HuisTenBosch extends Destination {
 
     const attractions = hbAttractions(facilities).map((row): Entity => {
       const entity: Entity = {
-        id: String(row.id),
+        id: facilityId(row.id)!,
         name: hbNames(row),
         entityType: 'ATTRACTION',
         attractionType: hbAttractionType(row.genre),
