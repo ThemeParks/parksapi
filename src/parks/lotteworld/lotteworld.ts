@@ -67,6 +67,27 @@ interface ClosedListResponse {
   operTime: OperTime | null;
 }
 
+// ── Helpers ────────────────────────────────────────────────────
+
+/** How many days ahead the schedule is read, one request per day. */
+export const SCHEDULE_DAYS = 40;
+
+/**
+ * True when a request was refused outright (HTTP 403).
+ *
+ * The schedule is read one day per request. A refusal is about the request,
+ * not the date, so the next date gets the same answer: the day loop stops on
+ * the first one instead of sending the rest.
+ */
+export function isRefusal(err: unknown): boolean {
+  let e: unknown = err;
+  for (let depth = 0; depth < 5 && e instanceof Error; depth++) {
+    if (/HTTP request not OK: 403\b/.test(e.message)) return true;
+    e = e.cause;
+  }
+  return false;
+}
+
 // ── Implementation ─────────────────────────────────────────────
 
 @destinationController({category: 'Lotte World'})
@@ -223,7 +244,7 @@ export class LotteWorld extends Destination {
     const schedule: EntitySchedule['schedule'] = [];
     const now = new Date();
 
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < SCHEDULE_DAYS; i++) {
       const day = addDays(now, i);
       const dateStr = formatDate(day);           // YYYY-MM-DD
       const searchDt = dateStr.replace(/-/g, ''); // YYYYMMDD
@@ -245,7 +266,13 @@ export class LotteWorld extends Destination {
           openingTime,
           closingTime,
         });
-      } catch {
+      } catch (err) {
+        if (isRefusal(err)) {
+          // Refused: every remaining date would be refused too. Keep the days
+          // already read and ask again next cycle.
+          console.warn(`LotteWorld: schedule request refused (403) on ${dateStr}, ${SCHEDULE_DAYS - i - 1} later dates not requested`);
+          break;
+        }
         // Skip days that fail (e.g. beyond available range)
       }
     }
