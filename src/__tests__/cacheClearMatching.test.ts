@@ -353,6 +353,16 @@ describe('CacheLib.clearMatching: guards the first test file left open', () => {
     });
   });
 
+  test('protects the remembered Fantawild type', () => {
+    Cache.set('fantawild:type:v2:5:1455', 'SHOW', 60 * 60 * 24 * 365);
+    Cache.set('fantawild:getParks:[]', ['x']);
+
+    const result = Cache.clearMatching('fantawild', {contains: ':'});
+
+    expect(result).toMatchObject({matched: 1, cleared: 1});
+    expect(Cache.has('fantawild:type:v2:5:1455')).toBe(true);
+  });
+
   test('a class name that recurs later in the key is still grouped by its first segment', () => {
     Cache.set('TestPark:getVersion:["TestPark:getOther"]', 'a');
 

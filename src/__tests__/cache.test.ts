@@ -1047,6 +1047,40 @@ describe('Cache', () => {
       Cache.stopCleanup();
     });
 
+    test('keeps rows inside the grace period and removes older expired rows', async () => {
+      Cache.clear({includePersistent: true});
+      Cache.set('expired-old', 'a', 1);
+      Cache.set('expired-recent', 'b', 1);
+      Cache.set('active', 'c', 60);
+      await new Promise(resolve => setTimeout(resolve, 1100));
+      // backdate one row so it expired an hour ago; the other expired a moment ago
+      database.prepare('UPDATE cache SET timestamp = ? WHERE key = ?').run(Date.now() - 3600_000, 'expired-old');
+
+      const removed = Cache.cleanupExpired(10 * 60_000);
+
+      expect(removed).toBe(1);
+      const left = (database.prepare('SELECT key FROM cache ORDER BY key').all() as Array<{key: string}>).map(r => r.key);
+      expect(left).toEqual(['active', 'expired-recent']);
+      // still unreachable through get(): the grace is for direct readers only
+      expect(Cache.get('expired-recent')).toBeNull();
+    });
+
+    test('the scheduled cleanup applies its grace period', async () => {
+      Cache.clear({includePersistent: true});
+      Cache.stopCleanup();
+      Cache.set('expired-old', 'a', 1);
+      Cache.set('expired-recent', 'b', 1);
+      await new Promise(resolve => setTimeout(resolve, 1100));
+      database.prepare('UPDATE cache SET timestamp = ? WHERE key = ?').run(Date.now() - 3600_000, 'expired-old');
+
+      Cache.startCleanup({intervalMs: 20, graceMs: 10 * 60_000});
+      await new Promise(resolve => setTimeout(resolve, 80));
+      Cache.stopCleanup();
+
+      const left = (database.prepare('SELECT key FROM cache ORDER BY key').all() as Array<{key: string}>).map(r => r.key);
+      expect(left).toEqual(['expired-recent']);
+    });
+
     test('should not start cleanup twice', () => {
       Cache.startCleanup();
       Cache.startCleanup(); // Should be no-op

@@ -69,6 +69,12 @@ export const PERSISTENT_KEY_FRAGMENTS = Object.freeze([
   // performance: a ride's dispatch times must not lock it into SHOW.
   ':seenAsShow:v1:',
 
+  // A Fantawild item's remembered type (SHOW or ATTRACTION), kept a year and
+  // refreshed whenever the item carries stable evidence. Losing it sends the
+  // item back to guessing from one day's showtimes, which is what flipped
+  // types back and forth before the memory existed.
+  ':type:v2:',
+
   // Long-lived upstream refresh tokens. Losing one is self-healing, but it
   // ends a session that could have been renewed and starts a new sign-in, so
   // a cache flush keeps them.

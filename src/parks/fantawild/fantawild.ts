@@ -557,17 +557,17 @@ export class Fantawild extends Destination {
    * day's show times are reported) but the auth headers we observed in the
    * mobile app are NOT enforced — anonymous GETs return the same payload.
    *
-   * Cache 60s — short enough for live-wait freshness, long enough to throttle.
-   * The selectedDate baked into the URL changes per second; the wrapping
-   * `@cache` on `getItems()` provides the cross-call dedup.
+   * Not cached at the HTTP layer: the selectedDate in the URL changes every
+   * minute, so each response would be stored under a key nothing reads again
+   * (one row per park per minute). The `@cache` on `getItems()` (60s, keyed by
+   * park) is the dedup.
    */
-  @http({cacheSeconds: 60, retries: 2})
+  @http({cacheSeconds: 0, retries: 2})
   async fetchItemBusinessList(parkId: number, timezone: string): Promise<HTTPObj> {
     // Wall-clock in the park's local timezone, formatted the way the app does:
-    // `YYYY-MM-DD HH:MM:SS.ffffff`. Round to the minute so the @http cache
-    // key stays stable for ~60s — otherwise every call shifts the URL and
-    // every request misses the upstream cache. Server reads only the date
-    // portion in practice; rounding is safe.
+    // `YYYY-MM-DD HH:MM:SS.ffffff`, rounded to the minute so calls within a
+    // minute send the same URL (kinder to any upstream cache). Server reads
+    // only the date portion in practice; rounding is safe.
     const minuteBoundary = new Date(Math.floor(Date.now() / 60_000) * 60_000);
     const stamp = formatInTimezone(minuteBoundary, timezone, 'iso').slice(0, 19).replace('T', ' ');
     const selectedDate = `${stamp}.000000`;
@@ -596,9 +596,8 @@ export class Fantawild extends Destination {
    * so an outage on one park doesn't take out the whole 50-park sweep.
    *
    * Cached 60s by `parkId` — `buildEntityList` and `buildLiveData` both
-   * call this for every park on the same tick; the @cache wrap dedupes
-   * even though `fetchItemBusinessList`'s @http cache key shifts per
-   * minute due to the rounded `selectedDate`.
+   * call this for every park on the same tick; this @cache is the only
+   * cache on the item list (`fetchItemBusinessList` stores nothing).
    *
    * `cacheVersion: 1` is set explicitly so future shape changes (new fields
    * surfaced, status mapping rewrites) can bump it and silently invalidate
