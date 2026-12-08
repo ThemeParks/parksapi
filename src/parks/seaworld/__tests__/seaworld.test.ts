@@ -647,6 +647,61 @@ describe('SeaworldOrlando', () => {
       expect(row.queue?.STANDBY?.waitTime).toBeNull();
     });
 
+    describe('the operating-hours warning', () => {
+      // Clock: CLOCK_PARK_OPEN, 14:00 Eastern on 2026-08-15.
+      const block = (day: string) => ({opens_at: `${day}T09:00:00.0000000Z`, closes_at: `${day}T21:00:00.0000000Z`});
+      const unmeasured = [{Id: 'r', Minutes: -1, Status: '', StatusDisplay: null, Title: 'A', LastUpDateTime: 'x'}];
+
+      async function run(hours: any[]) {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+          const park = parkReturning(unmeasured, true, hours);
+          const liveData = await (park as any).buildLiveData();
+          const lines = warn.mock.calls.map((c) => String(c[0])).filter((m) => /operating hours/.test(m));
+          return {status: liveData.find((ld: any) => ld.id === 'r').status, lines};
+        } finally {
+          warn.mockRestore();
+        }
+      }
+
+      it('stays silent for a park out of season (every block after today)', async () => {
+        // Adventure Island Tampa in December: its first block was 2027-03-06,
+        // and the old warning fired on every cycle, naming no park.
+        const {status, lines} = await run([block('2027-03-06'), block('2027-03-07')]);
+        expect(status).toBe('CLOSED');
+        expect(lines).toEqual([]);
+      });
+
+      it('stays silent on an ordinary closed day between open days', async () => {
+        const {status, lines} = await run([block('2026-08-14'), block('2026-08-16')]);
+        expect(status).toBe('CLOSED');
+        expect(lines).toEqual([]);
+      });
+
+      it('warns, naming the park and its latest block, when every block is before today', async () => {
+        const {status, lines} = await run([block('2026-08-13'), block('2026-08-14')]);
+        expect(status).toBe('CLOSED');
+        // one line per park of the destination (all mocked with these hours), each naming its own
+        expect(lines.length).toBeGreaterThan(0);
+        for (const l of lines) expect(l).toMatch(/park \S+ end before 2026-08-15 \(latest block 2026-08-14\)/);
+        expect(new Set(lines.map((l) => l.match(/park (\S+)/)![1])).size).toBe(lines.length);
+      });
+
+      it('warns, naming the park, when no hours are published at all', async () => {
+        const {status, lines} = await run([]);
+        expect(status).toBe('CLOSED');
+        expect(lines.length).toBeGreaterThan(0);
+        for (const l of lines) expect(l).toMatch(/no operating hours published for park \S+/);
+        expect(new Set(lines.map((l) => l.match(/park (\S+)/)![1])).size).toBe(lines.length);
+      });
+
+      it('is open, and silent, inside today\'s block', async () => {
+        const {status, lines} = await run([block('2026-08-15')]);
+        expect(status).toBe('OPERATING');
+        expect(lines).toEqual([]);
+      });
+    });
+
     it('publishes a live queue during an event the schedule does not list', async () => {
       // Early entry, a private hire, an extra ticketed hour. The calendar says
       // shut, the rides are running, and a real queue is being reported. This

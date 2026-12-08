@@ -442,16 +442,21 @@ export class SeaworldDestination extends Destination {
    * indistinguishable from "shut" at the call site, because the conservative
    * reading is the same either way, but the two cases that are NOT ordinary
    * closures get a warning so they are visible in logs rather than silently
-   * flipping a park's unmeasured rides to CLOSED at midday.
+   * flipping a park's unmeasured rides to CLOSED at midday: no hours at all, and
+   * hours that all end before today (a stale park detail). A day with no block
+   * but blocks after it is an ordinary closure (a closed weekday, a water park
+   * out of season) and stays silent: warning there fired every cycle for every
+   * seasonal park and read like a fault.
    */
-  private isParkOpenNow(parkDetail: SeaworldParkDetail, nowMs: number = Date.now()): boolean {
+  private isParkOpenNow(parkDetail: SeaworldParkDetail, nowMs: number = Date.now(), parkId: string = '?'): boolean {
     if (!parkDetail?.open_hours || parkDetail.open_hours.length === 0) {
-      console.warn(`[${this.constructor.name}] no operating hours published; treating unmeasured rides as closed`);
+      console.warn(`[${this.constructor.name}] no operating hours published for park ${parkId}; treating unmeasured rides as closed`);
       return false;
     }
 
     const todayLocal = formatDate(new Date(nowMs), this.timezone);
-    let sawToday = false;
+    let sawTodayOrLater = false;
+    let latestDay = '';
 
     for (const oh of parkDetail.open_hours) {
       const openingTime = localFromFakeUtc(oh.opens_at, this.timezone);
@@ -469,14 +474,16 @@ export class SeaworldDestination extends Destination {
       // the mirror of the >25h case): the half-open test below cannot match an
       // empty interval, so such a block is skipped naturally. An extra check
       // would be unreachable by any observable behaviour.
-      if (openingTime.slice(0, 10) === todayLocal) sawToday = true;
+      const day = openingTime.slice(0, 10);
+      if (day >= todayLocal) sawTodayOrLater = true;
+      if (day > latestDay) latestDay = day;
       if (nowMs >= open && nowMs < close) return true;
     }
 
-    if (!sawToday) {
+    if (!sawTodayOrLater) {
       console.warn(
-        `[${this.constructor.name}] operating hours contain no block for ${todayLocal}; ` +
-        `treating unmeasured rides as closed`
+        `[${this.constructor.name}] operating hours for park ${parkId} end before ${todayLocal}` +
+        (latestDay ? ` (latest block ${latestDay})` : '') + `; treating unmeasured rides as closed`
       );
     }
     return false;
@@ -713,7 +720,7 @@ export class SeaworldDestination extends Destination {
         // takes the conservative branch.
         try {
           const parkDetail = await this.getParkDetail(parkId);
-          parkIsOpen = this.isParkOpenNow(parkDetail);
+          parkIsOpen = this.isParkOpenNow(parkDetail, Date.now(), parkId);
           const aliases = mapShowAliases(this.getAllPoisOfTypes(parkDetail, ['Shows']));
           aslToBase = aliases.asl;
           duplicateToCanonical = aliases.duplicate;
