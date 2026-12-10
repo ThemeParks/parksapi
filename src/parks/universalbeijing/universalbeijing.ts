@@ -1,6 +1,6 @@
 import {Destination, DestinationConstructor} from '../../destination.js';
 import config from '../../config.js';
-import {cache} from '../../cache.js';
+import {cache, CacheLib} from '../../cache.js';
 import {http, HTTPObj} from '../../http.js';
 import {inject} from '../../injector.js';
 import {destinationController} from '../../destinationRegistry.js';
@@ -58,6 +58,67 @@ function gemsStatusToStatus(gemsStatus: string): string {
     default:
       return 'CLOSED';
   }
+}
+
+/**
+ * How long a show's first-seen map pin is kept before a fresh position from
+ * the feed may replace it.
+ */
+export const SHOW_PIN_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+/** Cache key under which a show's remembered pin is stored. */
+export function showPinKey(id: string): string {
+  return `UniversalStudiosBeijing:showPin:v1:${id}`;
+}
+
+type Pin = {latitude: number; longitude: number};
+
+/** A row's `position` as numbers, or undefined if either coordinate is missing or not a number. */
+function positionOf(item: {position?: {latitude?: unknown; longitude?: unknown}}): Pin | undefined {
+  const lat = item?.position?.latitude;
+  const lng = item?.position?.longitude;
+  if (lat == null || lng == null || lat === '' || lng === '') return undefined;
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return undefined;
+  return {latitude, longitude};
+}
+
+function isPin(value: unknown): value is Pin {
+  return !!value && typeof value === 'object'
+    && Number.isFinite((value as Pin).latitude)
+    && Number.isFinite((value as Pin).longitude);
+}
+
+/**
+ * A stable map pin for a perform-list row (show or scare zone).
+ *
+ * The perform list reports a show's `position` as the venue of the current
+ * day's performance while the park is open, and a default spot overnight, so
+ * the same show's coordinates alternate between two points from one day to
+ * the next (swings of 50 to 230 m have been seen, and two different shows
+ * have been given the identical point on the same afternoon).
+ *
+ * The first position seen for an id is remembered for 30 days and returned
+ * for every later call, so a pin never moves mid-day. It is written once and
+ * not refreshed on later sightings: after 30 days the next position seen
+ * becomes the new pin, which lets a show that has genuinely moved catch up.
+ * A row without a position keeps a remembered pin if there is one and
+ * otherwise has no location. If the cache cannot be read or written, the
+ * current position is used, as it was before.
+ */
+export function stableShowPin(item: {id?: unknown; position?: {latitude?: unknown; longitude?: unknown}}): Pin | undefined {
+  const current = positionOf(item);
+  if (item?.id == null) return current;
+  const key = showPinKey(String(item.id));
+  try {
+    const remembered = CacheLib.get(key);
+    if (isPin(remembered)) return {latitude: remembered.latitude, longitude: remembered.longitude};
+    if (current) CacheLib.set(key, current, SHOW_PIN_TTL_SECONDS);
+  } catch {
+    // Cache unavailable: fall back to the position in the feed.
+  }
+  return current;
 }
 
 @destinationController({category: 'Universal'})
@@ -215,6 +276,10 @@ export class UniversalStudiosBeijing extends Destination {
     const scareZones = shows.filter((item) => isScareZone(item));
     const performances = shows.filter((item) => !isScareZone(item));
 
+    // Upstream moves a show's position between venues day to day; pin each
+    // perform-list row to the first position seen (see stableShowPin).
+    const pins = new Map<any, Pin | undefined>(shows.map((item) => [item, stableShowPin(item)]));
+
     const scareZoneEntities = this.mapEntities(scareZones, {
       idField: (item) => String(item.id),
       nameField: (item) => formatName(item.title || ''),
@@ -223,8 +288,8 @@ export class UniversalStudiosBeijing extends Destination {
       destinationId: destId,
       timezone: this.timezone,
       locationFields: {
-        lat: (item) => item.position?.latitude != null ? Number(item.position.latitude) : undefined,
-        lng: (item) => item.position?.longitude != null ? Number(item.position.longitude) : undefined,
+        lat: (item) => pins.get(item)?.latitude,
+        lng: (item) => pins.get(item)?.longitude,
       },
       transform: (entity) => {
         // typelib has no walk-through member. RIDE is what the Halloween
@@ -243,8 +308,8 @@ export class UniversalStudiosBeijing extends Destination {
       destinationId: destId,
       timezone: this.timezone,
       locationFields: {
-        lat: (item) => item.position?.latitude != null ? Number(item.position.latitude) : undefined,
-        lng: (item) => item.position?.longitude != null ? Number(item.position.longitude) : undefined,
+        lat: (item) => pins.get(item)?.latitude,
+        lng: (item) => pins.get(item)?.longitude,
       },
     });
 

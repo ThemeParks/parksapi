@@ -75,6 +75,12 @@ export const PERSISTENT_KEY_FRAGMENTS = Object.freeze([
   // types back and forth before the memory existed.
   ':type:v2:',
 
+  // Universal Beijing's first-seen map pin per show, kept 30 days. Upstream
+  // reports a show's position as the day's venue during opening hours and a
+  // default spot overnight; losing the pin lets the published location jump
+  // between the two again until a new one is remembered.
+  ':showPin:v1:',
+
   // Long-lived upstream refresh tokens. Losing one is self-healing, but it
   // ends a session that could have been renewed and starts a new sign-in, so
   // a cache flush keeps them.
