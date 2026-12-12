@@ -1,6 +1,7 @@
 import {Destination, DestinationConstructor} from '../../destination.js';
 import {cache} from '../../cache.js';
 import {http, HTTPObj} from '../../http.js';
+import {bypassHttpCache} from '../../httpCacheBypass.js';
 import {inject} from '../../injector.js';
 import config from '../../config.js';
 import {destinationController} from '../../destinationRegistry.js';
@@ -49,8 +50,11 @@ type SHDRFacility = {
 };
 
 type SHDRVersionResponse = {
+  result_code?: string;
   data?: {
     facility?: {
+      clientVersionId?: number;
+      currentVersionId?: number;
       added?: SHDRFacility[];
       updated?: SHDRFacility[];
       removed?: string[];
@@ -145,10 +149,8 @@ export class ShanghaiDisneylandResort extends Destination {
 
   // ===== HTTP Fetch Methods =====
 
-  /**
-   * Fetch facility data via version compare endpoint
-   */
-  @http({cacheSeconds: 43200})
+  // Uncached at the HTTP layer so an empty 200 version/compare body cannot poison the cache for 12h.
+  @http()
   async fetchFacilities(): Promise<HTTPObj> {
     return {
       method: 'POST',
@@ -161,14 +163,19 @@ export class ShanghaiDisneylandResort extends Destination {
     } as any as HTTPObj;
   }
 
-  /**
-   * Get all facilities (cached 12h)
-   */
-  @cache({ttlSeconds: 43200})
+  // cacheVersion 2 + bypassHttpCache skip legacy cached empty 200 responses from earlier builds.
+  @cache({ttlSeconds: 43200, cacheVersion: 2})
   async getFacilities(): Promise<SHDRFacility[]> {
-    const resp = await this.fetchFacilities();
+    const resp = await bypassHttpCache(() => this.fetchFacilities());
     const data: SHDRVersionResponse = await resp.json();
-    return data?.data?.facility?.added || [];
+    const facilities = data?.data?.facility?.added;
+    if (!Array.isArray(facilities) || facilities.length === 0) {
+      throw new Error(
+        `ShanghaiDisneylandResort: version/compare returned no facilities ` +
+        `(result_code=${data?.result_code ?? 'unknown'}, currentVersionId=${data?.data?.facility?.currentVersionId ?? 'unknown'})`,
+      );
+    }
+    return facilities;
   }
 
   /**
