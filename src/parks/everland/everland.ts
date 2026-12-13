@@ -8,7 +8,7 @@
 import {Destination, DestinationConstructor} from '../../destination.js';
 import config from '../../config.js';
 import {cache} from '../../cache.js';
-import {http, HTTPObj} from '../../http.js';
+import {http, HTTPObj, HttpTransportError} from '../../http.js';
 import {inject} from '../../injector.js';
 import {destinationController} from '../../destinationRegistry.js';
 import type {Entity, LiveData, EntitySchedule} from '@themeparks/typelib';
@@ -18,6 +18,24 @@ import {constructDateTime, formatDate, addDays, hostnameFromUrl} from '../../dat
 
 const DESTINATION_ID = 'everlandresort';
 const TIMEZONE = 'Asia/Seoul';
+
+/** Days ahead read for each park schedule, one request per day. */
+export const SCHEDULE_DAYS = 30;
+
+/**
+ * True when a schedule request was refused rather than missing for that date
+ * (HTTP 302/403 or a transport-level refusal). Stops the 30-day loop instead
+ * of firing 60 refused requests per cycle.
+ */
+export function isScheduleRefusal(err: unknown): boolean {
+  let e: unknown = err;
+  for (let depth = 0; depth < 5 && e instanceof Error; depth++) {
+    if (e instanceof HttpTransportError) return true;
+    if (/HTTP request not OK: (?:302|403)\b/.test(e.message)) return true;
+    e = e.cause;
+  }
+  return false;
+}
 
 interface ParkConfig {
   name: string;
@@ -229,33 +247,45 @@ export class Everland extends Destination {
   protected async buildSchedules(): Promise<EntitySchedule[]> {
     const schedules: EntitySchedule[] = [];
     const now = new Date();
+    let refused = false;
 
-    for (const park of PARKS) {
+    for (let p = 0; p < PARKS.length; p++) {
+      const park = PARKS[p];
       const schedule: EntitySchedule['schedule'] = [];
 
-      for (let i = 0; i < 30; i++) {
-        const day = addDays(now, i);
-        const salesDate = formatDate(day).replace(/-/g, ''); // YYYYMMDD
+      if (!refused) {
+        for (let i = 0; i < SCHEDULE_DAYS; i++) {
+          const day = addDays(now, i);
+          const dateStr = formatDate(day);
+          const salesDate = dateStr.replace(/-/g, ''); // YYYYMMDD
 
-        try {
-          const resp = await this.fetchParkOpenTime(salesDate, park.parkKindCd);
-          const data = await resp.json();
+          try {
+            const resp = await this.fetchParkOpenTime(salesDate, park.parkKindCd);
+            const data = await resp.json();
 
-          const hours = Array.isArray(data)
-            ? data.find((h: any) => h.openTime && h.closeTime)
-            : null;
+            const hours = Array.isArray(data)
+              ? data.find((h: any) => h.openTime && h.closeTime)
+              : null;
 
-          if (hours) {
-            const dateStr = formatDate(day);
-            schedule.push({
-              date: dateStr,
-              type: 'OPERATING',
-              openingTime: constructDateTime(dateStr, hours.openTime, TIMEZONE),
-              closingTime: constructDateTime(dateStr, hours.closeTime, TIMEZONE),
-            });
+            if (hours) {
+              schedule.push({
+                date: dateStr,
+                type: 'OPERATING',
+                openingTime: constructDateTime(dateStr, hours.openTime, TIMEZONE),
+                closingTime: constructDateTime(dateStr, hours.closeTime, TIMEZONE),
+              });
+            }
+          } catch (err) {
+            if (isScheduleRefusal(err)) {
+              const skipped = (SCHEDULE_DAYS - i - 1) + (PARKS.length - p - 1) * SCHEDULE_DAYS;
+              console.warn(
+                `Everland: schedule request refused on ${dateStr} (${park.parkId}), ${skipped} later requests skipped`,
+              );
+              refused = true;
+              break;
+            }
+            // Skip days that fail
           }
-        } catch {
-          // Skip days that fail
         }
       }
 
