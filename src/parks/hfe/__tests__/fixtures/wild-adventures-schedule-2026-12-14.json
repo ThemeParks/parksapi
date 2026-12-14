@@ -1,0 +1,327 @@
+[
+ {
+  "date": "2026-12-14T00:00:00",
+  "parkHours": [],
+  "activities": []
+ },
+ {
+  "date": "2026-12-19T00:00:00",
+  "parkHours": [
+   {
+    "isAllDay": false,
+    "from": "2026-12-19T12:00:00",
+    "to": "2026-12-19T21:00:00",
+    "closedToPublic": false,
+    "cmsKey": "00000000-0000-4000-8000-000000000000"
+   }
+  ],
+  "activities": [
+   {
+    "cmsKey": "37a920b9-4cc3-4570-8ae6-3fbc3b8d2651",
+    "events": [
+     {
+      "from": "2026-12-19T18:00:00",
+      "to": "2026-12-19T21:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "df24735f-019b-4949-97a1-169f2dd110cb",
+    "events": [
+     {
+      "from": "2026-12-19T18:00:00",
+      "to": "2026-12-19T21:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "0e58a9e1-9aba-46b8-9e0c-2a1270718ca3",
+    "events": [
+     {
+      "from": "2026-12-19T18:15:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T19:15:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T20:15:00",
+      "to": null
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "7bb95b7a-e199-4a95-a56e-f39eec756a01",
+    "events": [
+     {
+      "from": "2026-12-19T12:00:00",
+      "to": "2026-12-19T17:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "ebf2a0d8-64f5-4889-9042-9281b3586d62",
+    "events": [
+     {
+      "from": "2026-12-19T13:30:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T15:30:00",
+      "to": null
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "16b5b7df-9f18-46d5-9ad0-829ea9068957",
+    "events": [
+     {
+      "from": "2026-12-19T18:00:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T18:30:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T19:00:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T19:30:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T20:00:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T20:30:00",
+      "to": null
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "65376a47-f5f2-45ed-955f-507abcf460b7",
+    "events": [
+     {
+      "from": "2026-12-19T18:00:00",
+      "to": "2026-12-19T21:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "19af7ef0-7f16-4fa4-8fe1-6287750d4bdf",
+    "events": [
+     {
+      "from": "2026-12-19T13:30:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T15:30:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T16:30:00",
+      "to": null
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "7febe771-642d-4f13-91ae-ce99670a4d21",
+    "events": [
+     {
+      "from": "2026-12-19T12:00:00",
+      "to": "2026-12-19T21:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "e7b0cbdb-d02d-4845-886a-94ebd81d2064",
+    "events": [
+     {
+      "from": "2026-12-19T18:00:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T18:30:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T19:00:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T19:30:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T20:00:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T20:30:00",
+      "to": null
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "5d055c9a-8512-4b98-a4bd-582a762240b2",
+    "events": [
+     {
+      "from": "2026-12-19T12:00:00",
+      "to": "2026-12-19T21:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "72ffb11e-abdb-4456-8e07-b0f73356847b",
+    "events": [
+     {
+      "from": "2026-12-19T17:00:00",
+      "to": null
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "4c5012b3-00d6-4357-81ef-105d97d73a9c",
+    "events": [
+     {
+      "from": "2026-12-19T14:00:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T16:00:00",
+      "to": null
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "4a177582-569f-48f8-baf2-f961f6066ee0",
+    "events": [
+     {
+      "from": "2026-12-19T17:00:00",
+      "to": "2026-12-19T21:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "9342825c-70d0-4e40-b7d9-9a8aa088465d",
+    "events": [
+     {
+      "from": "2026-12-19T18:00:00",
+      "to": "2026-12-19T21:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "5a67107d-758b-4d32-a431-cb8b2faf902d",
+    "events": [
+     {
+      "from": "2026-12-19T14:00:00",
+      "to": "2026-12-19T17:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "e08ef723-a5ae-4c8c-af71-d192e6f9f43e",
+    "events": [
+     {
+      "from": "2026-12-19T14:00:00",
+      "to": "2026-12-19T16:00:00"
+     },
+     {
+      "from": "2026-12-19T18:00:00",
+      "to": "2026-12-19T21:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "83f97d08-370e-4b28-8d2b-40887f9f6846",
+    "events": [
+     {
+      "from": "2026-12-19T18:00:00",
+      "to": "2026-12-19T21:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "7b3bf381-bf93-4e9b-85c7-42f6dfbd4d34",
+    "events": [
+     {
+      "from": "2026-12-19T16:00:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T18:00:00",
+      "to": null
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "8abb21a5-8614-4b74-9154-1664f1d28bb6",
+    "events": [
+     {
+      "from": "2026-12-19T15:00:00",
+      "to": null
+     },
+     {
+      "from": "2026-12-19T17:00:00",
+      "to": null
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "f535cb45-70a3-4fb9-a6f7-3e4213539fac",
+    "events": [
+     {
+      "from": "2026-12-19T18:00:00",
+      "to": "2026-12-19T21:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "23c73fcf-83d8-4e4d-9a91-b64575b07336",
+    "events": [
+     {
+      "from": "2026-12-19T12:00:00",
+      "to": "2026-12-19T17:00:00"
+     }
+    ],
+    "isAllDayEvent": false
+   },
+   {
+    "cmsKey": "db746ab6-3b04-4f18-8e52-d5b6a9c728b3",
+    "events": [
+     {
+      "from": "2026-12-19T14:30:00",
+      "to": null
+     }
+    ],
+    "isAllDayEvent": false
+   }
+  ]
+ }
+]

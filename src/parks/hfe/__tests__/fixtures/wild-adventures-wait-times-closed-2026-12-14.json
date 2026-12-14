@@ -1,0 +1,308 @@
+[
+ {
+  "rideId": 3005,
+  "rideName": "Critter Crawl",
+  "operationStatus": "",
+  "waitTime": null,
+  "waitTimeDisplay": "",
+  "waitTimeDate": 1797247754645,
+  "error": null
+ },
+ {
+  "rideId": 3015,
+  "rideName": "Safari Train",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3016,
+  "rideName": "Sandstorm Chaser",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3026,
+  "rideName": "Whirling Wildcats",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3001,
+  "rideName": "American Flyers",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3002,
+  "rideName": "Aviator",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3003,
+  "rideName": "Boomerang",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3004,
+  "rideName": "Century Wheel",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3006,
+  "rideName": "Crunch's Caboose",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3007,
+  "rideName": "Flying Gators",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186628440,
+  "error": null
+ },
+ {
+  "rideId": 3010,
+  "rideName": "Marsh Mayhem",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186684456,
+  "error": null
+ },
+ {
+  "rideId": 3008,
+  "rideName": "Hoppin' Gators",
+  "operationStatus": "",
+  "waitTime": null,
+  "waitTimeDisplay": "",
+  "waitTimeDate": 1797247754645,
+  "error": null
+ },
+ {
+  "rideId": 3009,
+  "rideName": "Kite Flyer",
+  "operationStatus": "",
+  "waitTime": null,
+  "waitTimeDisplay": "",
+  "waitTimeDate": 1797247754645,
+  "error": null
+ },
+ {
+  "rideId": 3011,
+  "rideName": "Okefenokee Friends",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3012,
+  "rideName": "Outpost Express",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3017,
+  "rideName": "Swamp Buggy Bumper Battle",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186681719,
+  "error": null
+ },
+ {
+  "rideId": 3018,
+  "rideName": "Swamp Thing",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3019,
+  "rideName": "Swampwater Snake",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186675591,
+  "error": null
+ },
+ {
+  "rideId": 3020,
+  "rideName": "Swingin' Safari",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186601986,
+  "error": null
+ },
+ {
+  "rideId": 3021,
+  "rideName": "TailSpin",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186687805,
+  "error": null
+ },
+ {
+  "rideId": 3022,
+  "rideName": "Tasmanian River Rapids",
+  "operationStatus": "",
+  "waitTime": null,
+  "waitTimeDisplay": "",
+  "waitTimeDate": 1797247754645,
+  "error": null
+ },
+ {
+  "rideId": 3023,
+  "rideName": "Turtle Race",
+  "operationStatus": "",
+  "waitTime": null,
+  "waitTimeDisplay": "",
+  "waitTimeDate": 1797247754645,
+  "error": null
+ },
+ {
+  "rideId": 3024,
+  "rideName": "Turtle Twist",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3025,
+  "rideName": "Wacky Wheels",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3013,
+  "rideName": "Pharoah's Fury",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186649456,
+  "error": null
+ },
+ {
+  "rideId": 3014,
+  "rideName": "Rattler",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186600000,
+  "error": null
+ },
+ {
+  "rideId": 3034,
+  "rideName": "Kalani Blasters (SI)",
+  "operationStatus": "",
+  "waitTime": null,
+  "waitTimeDisplay": "",
+  "waitTimeDate": 1797247754645,
+  "error": null
+ },
+ {
+  "rideId": 3032,
+  "rideName": "Hakini Rapids (SI)",
+  "operationStatus": "",
+  "waitTime": null,
+  "waitTimeDisplay": "",
+  "waitTimeDate": 1797247754645,
+  "error": null
+ },
+ {
+  "rideId": null,
+  "rideName": "Yo-Yo (BY)",
+  "operationStatus": "",
+  "waitTime": null,
+  "waitTimeDisplay": "",
+  "waitTimeDate": 1797247754645,
+  "error": null
+ },
+ {
+  "rideId": null,
+  "rideName": "Jungle Rumble (BY)",
+  "operationStatus": "",
+  "waitTime": null,
+  "waitTimeDisplay": "",
+  "waitTimeDate": 1797247754645,
+  "error": null
+ },
+ {
+  "rideId": null,
+  "rideName": "Wing Swinger",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186604606,
+  "error": null
+ },
+ {
+  "rideId": null,
+  "rideName": "Boat Parade",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186693211,
+  "error": null
+ },
+ {
+  "rideId": null,
+  "rideName": "Frog Hopper(WA)",
+  "operationStatus": "TEMPORARILY CLOSED",
+  "waitTime": null,
+  "waitTimeDisplay": "TEMPORARILY CLOSED",
+  "waitTimeDate": 1797186629846,
+  "error": null
+ },
+ {
+  "rideId": null,
+  "rideName": "Ohana Bay (SI)",
+  "operationStatus": "",
+  "waitTime": null,
+  "waitTimeDisplay": "",
+  "waitTimeDate": 1797247754645,
+  "error": null
+ }
+]
