@@ -258,13 +258,16 @@ describe('reading the pages', () => {
     ]);
   });
 
-  test('the tag is found whatever its case, and with a space before its close', () => {
+  test('the tag is found whatever its case, and however its end tag is written', () => {
     // HTML tag names are case-insensitive, and whitespace may precede ">".
     const ride = {1: {label: 'A Ride', type: 'Attraction'}};
     const upper = page(ride).replaceAll('<script', '<SCRIPT').replaceAll('</script>', '</SCRIPT>');
-    const spaced = page(ride).replace('</script>', '</script >\n<p>after</p>');
     expect(ardennesParkPlan(upper)).toEqual([{id: '1', name: 'A Ride', type: 'Attraction'}]);
-    expect(ardennesParkPlan(spaced)).toEqual([{id: '1', name: 'A Ride', type: 'Attraction'}]);
+    // A browser ends the tag at the first ">", whatever sits before it.
+    for (const end of ['</script >', '</script\t\n bar>', '</SCRIPT foo>']) {
+      const closed = page(ride).replace('</script>', `${end}\n<p>after</p>`);
+      expect(ardennesParkPlan(closed), end).toEqual([{id: '1', name: 'A Ride', type: 'Attraction'}]);
+    }
   });
 
   test('a name the plan stores encoded is decoded', () => {
