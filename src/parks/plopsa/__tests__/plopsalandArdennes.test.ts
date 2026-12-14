@@ -21,6 +21,7 @@ import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
 import type {Entity, EntitySchedule, LiveData} from '@themeparks/typelib';
 import {stopHttpQueue} from '../../../http.js';
+import {CacheLib} from '../../../cache.js';
 import {setHttpTransport, type HttpRequestOptions} from '../../../httpProxy.js';
 import {getDestinationById} from '../../../destinationRegistry.js';
 import {Plopsaland, PlopsalandDeutschland} from '../plopsa.js';
@@ -322,6 +323,59 @@ describe('buildSchedules', () => {
     expect(await new Probe({calendar: new Error('HTTP request not OK: 403 Forbidden')}).schedules()).toEqual([]);
     const entities = await new Probe({calendar: new Error('HTTP request not OK: 403 Forbidden')}).entities();
     expect(entities).toHaveLength(45);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('how long the calendar is held', () => {
+  /** Seconds left on every live cache row whose key mentions `needle`, by key. */
+  const secondsLeft = (needle: string): Array<{key: string; seconds: number}> =>
+    CacheLib.keys()
+      .filter((key) => key.includes(needle))
+      .map((key) => ({key, seconds: (CacheLib.expiresAt(key)! - Date.now()) / 1000}));
+
+  const park = () => {
+    const site = nextSite();
+    class Fresh extends PlopsalandArdennes {
+      override getCacheKeyPrefix(): string {
+        return `plopsa:test:${site}`;
+      }
+    }
+    return {site, park: new Fresh({config: {siteUrl: site}})};
+  };
+
+  test('a body that is not JSON, sent with HTTP 200, is held for minutes and never as the parsed calendar', async () => {
+    const {site, park: ardennes} = park();
+    setHttpTransport(async () => new Response('<html>Access denied</html>', {status: 200}));
+    expect(await ardennes.getSchedules()).toEqual([]);
+
+    const rows = secondsLeft(site);
+    // The block page sits at the HTTP layer for the short window only.
+    expect(rows.length).toBeGreaterThan(0);
+    for (const {key, seconds} of rows) expect(seconds, key).toBeLessThanOrEqual(300);
+    // Nothing is held as a parsed calendar, so the next read asks again.
+    expect(rows.filter(({key}) => key.includes('getCalendar'))).toEqual([]);
+  });
+
+  test('a calendar that is read is held for the long period as the parsed result, the request only briefly', async () => {
+    const {site, park: ardennes} = park();
+    setHttpTransport(async () => new Response(JSON.stringify(CALENDAR), {status: 200}));
+    expect((await ardennes.getSchedules())[0].schedule).toHaveLength(6);
+
+    const rows = secondsLeft(site);
+    const parsed = rows.filter(({key}) => key.includes('getCalendar'));
+    const requests = rows.filter(({key}) => key.includes('/api/opening-hours-calendar') && !key.includes('getCalendar'));
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].seconds).toBeGreaterThan(43000);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].seconds).toBeLessThanOrEqual(300);
+  });
+
+  test('JSON that is not a calendar is not held as one', async () => {
+    const {site, park: ardennes} = park();
+    setHttpTransport(async () => new Response('{"error": "blocked"}', {status: 200}));
+    expect(await ardennes.getSchedules()).toEqual([]);
+    expect(secondsLeft(site).filter(({key}) => key.includes('getCalendar'))).toEqual([]);
   });
 });
 

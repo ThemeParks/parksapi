@@ -193,7 +193,12 @@ export class PlopsalandArdennes extends Destination {
     } as any as HTTPObj;
   }
 
-  @http({cacheSeconds: 43200, retries: 3, healthCheckArgs: ['{today}', '{date+90}']})
+  /**
+   * Held at the HTTP layer for minutes, like the pages: a block page can
+   * arrive with HTTP 200 and would otherwise be kept for the half day the
+   * parsed calendar is. See getCalendar.
+   */
+  @http({cacheSeconds: 300, retries: 3, healthCheckArgs: ['{today}', '{date+90}']})
   async fetchCalendar(startDate: string, endDate: string): Promise<HTTPObj> {
     return {
       method: 'GET',
@@ -221,6 +226,17 @@ export class PlopsalandArdennes extends Destination {
     const shows = ardennesShows(html);
     if (!shows) throw new Error('PlopsalandArdennes: the shows page has no show cards');
     return shows;
+  }
+
+  /** The opening-hours calendar. Only a body that has a calendar is cached. */
+  @cache({ttlSeconds: 43200})
+  async getCalendar(startDate: string, endDate: string): Promise<PlopsaCalendarResponse> {
+    const resp = await this.fetchCalendar(startDate, endDate);
+    const calendar = (await resp.json()) as PlopsaCalendarResponse;
+    if (!calendar || typeof calendar.schedule !== 'object' || calendar.schedule === null) {
+      throw new Error('PlopsalandArdennes: the calendar response has no schedule');
+    }
+    return calendar;
   }
 
   // ── Entity Building ──────────────────────────────────────────
@@ -301,8 +317,7 @@ export class PlopsalandArdennes extends Destination {
 
     let calendarData: PlopsaCalendarResponse;
     try {
-      const resp = await this.fetchCalendar(startDate, endDate);
-      calendarData = (await resp.json()) as PlopsaCalendarResponse;
+      calendarData = await this.getCalendar(startDate, endDate);
     } catch {
       return [];
     }
