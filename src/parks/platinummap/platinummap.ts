@@ -1,7 +1,7 @@
 /**
  * Nagashima Spa Land and Tokyo Joypolis on the Platinum Map feed.
  *
- * Both parks publish their waits on one digital-map platform. Three requests
+ * Both parks publish their waits on one digital-map platform. Four requests
  * serve a park:
  *
  * - a wait feed: one row per spot that reports anything, with a wait number,
@@ -9,7 +9,11 @@
  * - a per-spot request: the spot's name, its place and the map's categories
  *   for it. A spot is a ride when one of those is a category the park files
  *   its rides under;
- * - the park's monthly calendar, where the park has one on the web.
+ * - the park's monthly calendar, where the park has one on the web;
+ * - a crowd-status feed on the platform's file CDN, where the park shows
+ *   labels on its rides instead of waits ("under inspection", "suspended",
+ *   "opens at 11:00", a crowd level). What each label means for the ride is
+ *   the park's own label set, written out per park (NAGASHIMA_CROWD_TABLE).
  *
  * Two things about the feed decide how it is read:
  *
@@ -65,6 +69,30 @@ export type PlatinumSpot = {
   /** The kind of status the spot shows when its row does not say: 1 a crowd level, 2 a waiting time, 0 neither. */
   statusKind?: number | null;
 };
+
+/** One item of a park's crowd-status feed: the label a crowd-status spot shows. */
+export type PlatinumCrowdItem = {
+  id?: number | null;
+  /** The label set the value is read in; 0 is the map's default set. */
+  configId?: number | null;
+  /** The label's value in its set; 0 is no label. */
+  crowdStatus?: number | null;
+  crowdStatusVisible?: boolean | null;
+  /** When the park last set the label, as an ISO string in UTC. */
+  crowdStatusUpdatedAt?: string | null;
+  isTemporallyClosed?: boolean | null;
+  isTemporallyPaused?: boolean | null;
+};
+
+/** What a label means for the ride, per label value. */
+export type PlatinumCrowdSet = {
+  /** How long the map shows a label, in hours; 0 is no limit. */
+  validHours: number;
+  statuses: Record<number, 'OPERATING' | 'DOWN' | 'CLOSED'>;
+};
+
+/** A park's label sets by `configId`. Key 0 is the map's default set. */
+export type PlatinumCrowdTable = Record<number, PlatinumCrowdSet>;
 
 /** Whether the park is inside its published hours right now. `unknown` is no hours for today. */
 export type PlatinumWindow = 'open' | 'closed' | 'unknown';
@@ -166,9 +194,51 @@ function platinumRowIsCurrent(
   return age <= staleMs;
 }
 
+/** The items of a crowd-status feed. Anything without an `items` list is no items. */
+export function platinumCrowdItems(body: unknown): PlatinumCrowdItem[] {
+  const items = isObject(body) ? body.items : undefined;
+  return Array.isArray(items) ? (items.filter(isObject) as PlatinumCrowdItem[]) : [];
+}
+
+/**
+ * What a crowd-status label says about a ride right now, or null when it says
+ * nothing.
+ *
+ * The label counts only while the park is not shut, when it was set on
+ * today's date in the park, and within its set's `validHours` (the map stops
+ * showing it after that). The feed keeps labels for months: "suspended" set
+ * on 23 November was still there on 14 December. A closed or paused flag
+ * wins over the label. A label the table does not know, and value 0 (no
+ * label), say nothing.
+ */
+export function platinumCrowdStatus(
+  item: PlatinumCrowdItem,
+  table: PlatinumCrowdTable,
+  window: PlatinumWindow,
+  now: Date,
+  timezone: string,
+): 'OPERATING' | 'DOWN' | 'CLOSED' | null {
+  if (window === 'closed') return null;
+  const set = table[typeof item.configId === 'number' ? item.configId : 0] ?? table[0];
+  if (!set) return null;
+  const stamp = Date.parse(String(item.crowdStatusUpdatedAt ?? ''));
+  if (!Number.isFinite(stamp)) return null;
+  const age = now.getTime() - stamp;
+  if (age < -CLOCK_SKEW_MS) return null;
+  if (formatDate(new Date(stamp), timezone) !== formatDate(now, timezone)) return null;
+  if (set.validHours > 0 && age > set.validHours * 3_600_000) return null;
+  if (item.isTemporallyClosed) return 'CLOSED';
+  if (item.isTemporallyPaused) return 'DOWN';
+  if (!item.crowdStatusVisible) return null;
+  return set.statuses[Number(item.crowdStatus)] ?? null;
+}
+
 /**
  * Live data for a park's rides.
  *
+ * - outside the park's hours every listed ride is CLOSED;
+ * - a crowd-status ride (any kind but 2) whose label is current takes its
+ *   status from the label (see platinumCrowdStatus);
  * - a ride the feed does not list gets no entry at all;
  * - a ride the park has closed, and a row that is not current (see
  *   platinumRowIsCurrent), are CLOSED, whatever number or flag the row still
@@ -187,10 +257,15 @@ export function platinumLiveData(
   now: Date,
   staleMinutes = 60,
   timezone = 'Asia/Tokyo',
+  crowd: {items: PlatinumCrowdItem[]; table: PlatinumCrowdTable} = {items: [], table: {}},
 ): LiveData[] {
   const byId = new Map<number, PlatinumWaitRow>();
   for (const row of rows) {
     if (typeof row.spotId === 'number' && !byId.has(row.spotId)) byId.set(row.spotId, row);
+  }
+  const crowdById = new Map<number, PlatinumCrowdItem>();
+  for (const item of crowd.items) {
+    if (typeof item.id === 'number' && !crowdById.has(item.id)) crowdById.set(item.id, item);
   }
   const staleMs = Math.max(0, Number(staleMinutes) || 0) * 60_000;
 
@@ -199,6 +274,14 @@ export function platinumLiveData(
     const row = byId.get(ride.id);
     if (!row) continue;
     const id = String(ride.id);
+    if (window !== 'closed' && platinumRowKind(row, ride) !== PLATINUM_KIND_WAIT) {
+      const item = crowdById.get(ride.id);
+      const status = item ? platinumCrowdStatus(item, crowd.table, window, now, timezone) : null;
+      if (status) {
+        out.push({id, status} as LiveData);
+        continue;
+      }
+    }
     if (!platinumRowIsCurrent(row, window, now, staleMs, timezone) || row.isTemporallyClosed) {
       out.push({id, status: 'CLOSED'} as LiveData);
       continue;
@@ -266,6 +349,8 @@ export function platinumTodayWindow(schedule: ScheduleEntry[], now: Date, timezo
 class PlatinumMapBase extends Destination {
   /** Base URL of the digital-map platform, no trailing slash. */
   @config apiBase: string = '';
+  /** Base URL of the platform's file CDN, which serves the crowd-status feed, no trailing slash. Unset: no crowd status. */
+  @config cdnBase: string = '';
   /** Address of the park's monthly calendar page, which takes `ym=YYYYMM`. Unset: no hours. */
   @config scheduleUrl: string = '';
   @config timezone: string = 'Asia/Tokyo';
@@ -281,6 +366,10 @@ class PlatinumMapBase extends Destination {
   protected longitude: number = 0;
   /** The map categories that mark a spot as a ride, as the map spells them. */
   protected rideCategories: string[] = [];
+  /** The map's public page name, sent as the referring page for the crowd-status feed. */
+  protected mapSlug: string = '';
+  /** What the park's crowd-status labels mean. Empty: the park shows none, and the feed is not asked for. */
+  protected crowdTable: PlatinumCrowdTable = {};
 
   constructor(options?: DestinationConstructor) {
     super(options);
@@ -298,6 +387,20 @@ class PlatinumMapBase extends Destination {
     return {
       method: 'GET',
       url: `${this.apiBase}/map/api/maps/${this.mapId}/waitingtime`,
+      options: {json: true},
+    } as any as HTTPObj;
+  }
+
+  /** The labels the map shows on crowd-status spots, asked for as the map's page asks for them. */
+  @http({cacheSeconds: 60, healthCheckArgs: []})
+  async fetchCrowdStatus(): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: `${this.cdnBase}/maps/${this.mapId}/crowdstatus.json.gz`,
+      headers: {
+        'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+        referer: `${this.apiBase}/d/${this.mapSlug}`,
+      },
       options: {json: true},
     } as any as HTTPObj;
   }
@@ -327,6 +430,13 @@ class PlatinumMapBase extends Destination {
   async getWaitRows(): Promise<PlatinumWaitRow[]> {
     const data = await (await this.fetchWaitingTime()).json();
     return platinumWaitRows(data);
+  }
+
+  /** The crowd-status labels, where the park shows any and the CDN is set. */
+  @cache({ttlSeconds: 60})
+  async getCrowdItems(): Promise<PlatinumCrowdItem[]> {
+    if (!this.cdnBase || !Object.keys(this.crowdTable).length) return [];
+    return platinumCrowdItems(await (await this.fetchCrowdStatus()).json());
   }
 
   /**
@@ -432,8 +542,22 @@ class PlatinumMapBase extends Destination {
 
   protected async buildLiveData(): Promise<LiveData[]> {
     const now = new Date();
-    const [rides, rows, window] = await Promise.all([this.getRides(), this.getWaitRows(), this.getParkWindow(now)]);
-    return platinumLiveData(rides, rows, window, now, Number(this.staleMinutes) || 0, this.timezone);
+    const [rides, rows, window, items] = await Promise.all([
+      this.getRides(),
+      this.getWaitRows(),
+      this.getParkWindow(now),
+      this.getCrowdItemsOrNone(),
+    ]);
+    return platinumLiveData(rides, rows, window, now, Number(this.staleMinutes) || 0, this.timezone, {items, table: this.crowdTable});
+  }
+
+  /** A failed crowd-status feed is no labels: the waits and flags still stand. */
+  private async getCrowdItemsOrNone(): Promise<PlatinumCrowdItem[]> {
+    try {
+      return await this.getCrowdItems();
+    } catch {
+      return [];
+    }
   }
 
   /** A failed calendar is "unknown", so it cannot close a park. */
@@ -456,6 +580,71 @@ class PlatinumMapBase extends Destination {
 // ── Parks ──────────────────────────────────────────────────────
 
 /**
+ * Nagashima Spa Land's crowd-status label sets, as its map defined them on
+ * 2026-12-14. 49 of its 57 rides show one of these instead of a wait. The
+ * sets are the park's own and may change; a value missing here says nothing.
+ *
+ * Statuses marked "assumed" were not confirmed by the park's meaning.
+ */
+export const NAGASHIMA_CROWD_TABLE: PlatinumCrowdTable = {
+  // The default set (configId 0, the map's set 159).
+  0: {
+    validHours: 12,
+    statuses: {
+      1: 'DOWN', // 点検中, under inspection
+      2: 'DOWN', // 中間点検中, the daily mid-day inspection of about 30 minutes
+      3: 'CLOSED', // 受付休止中, queue closed to new riders
+      4: 'CLOSED', // 休止中, suspended
+      5: 'CLOSED', // 10時～, opens at 10:00
+      6: 'CLOSED', // 10時30分～, opens at 10:30
+      7: 'CLOSED', // 11時～, opens at 11:00
+      8: 'CLOSED', // 16時～, opens at 16:00
+    },
+  },
+  137: {
+    validHours: 0,
+    statuses: {
+      // 1 to 5 are crowd levels, from 混雑なし (not busy) to 混雑 (busy): the
+      // ride is running. Assumed: the park shows a level only on an open ride.
+      1: 'OPERATING',
+      2: 'OPERATING',
+      3: 'OPERATING',
+      4: 'OPERATING',
+      5: 'OPERATING',
+      6: 'CLOSED', // 10時～, opens at 10:00
+      7: 'CLOSED', // 11時～, opens at 11:00
+      8: 'CLOSED', // CLOSED
+    },
+  },
+  152: {
+    validHours: 0,
+    statuses: {
+      1: 'DOWN', // 点検中, under inspection
+      2: 'CLOSED', // 10時～
+      3: 'CLOSED', // 11時～
+      4: 'CLOSED', // 12時～
+      5: 'CLOSED', // 13時～
+      6: 'CLOSED', // 14時～
+      7: 'CLOSED', // 15時～
+      8: 'CLOSED', // 16時～
+    },
+  },
+  160: {
+    validHours: 12,
+    statuses: {
+      1: 'DOWN', // 点検中, under inspection
+      2: 'CLOSED', // 10時～
+      3: 'CLOSED', // 10時30分～
+      4: 'CLOSED', // 11時～
+      5: 'CLOSED', // 15時～
+      6: 'CLOSED', // 16時～
+      7: 'DOWN', // 調整中, being adjusted. Assumed: a short stop, like an inspection.
+      8: 'CLOSED', // 休止中, suspended
+    },
+  },
+};
+
+/**
  * Nagashima Spa Land, Mie. Its map files rides under thrill, enjoy and kids;
  * restaurants, gates and the rest carry other categories.
  */
@@ -470,6 +659,8 @@ export class NagashimaSpaLand extends PlatinumMapBase {
     this.latitude = 35.029698;
     this.longitude = 136.730014;
     this.rideCategories = ['thrill', 'enjoy', 'kids'];
+    this.mapSlug = 'nagashima-resort';
+    this.crowdTable = NAGASHIMA_CROWD_TABLE;
   }
 }
 
@@ -491,5 +682,6 @@ export class TokyoJoypolis extends PlatinumMapBase {
     this.latitude = 35.628508;
     this.longitude = 139.775161;
     this.rideCategories = ['Attractions'];
+    this.mapSlug = 'joypolis';
   }
 }
