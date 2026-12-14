@@ -42,6 +42,12 @@ import crypto from 'node:crypto';
 // Language priority order for name extraction
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * A desktop browser's User-Agent. Park websites answer only requests that
+ * carry one, so both calendar requests send it.
+ */
+const BROWSER_USER_AGENT = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36';
+
 const LANG_PRIORITY = ['en-GB', 'en-US', 'en-AU', 'en-CA', 'es-419', 'de-DE', 'it'] as const;
 
 /**
@@ -778,6 +784,13 @@ class AttractionsIOV1 extends Destination {
 
   @config
   deviceIdentifier: string = '123';
+
+  /**
+   * The largest wait in seconds that is a reading. A park whose feed has
+   * carried impossible waits sets it (see Fantasilandia). A value above it is
+   * published as a ride with a queue meter but no wait, like a null.
+   */
+  protected maxQueueSeconds: number = Infinity;
 
   // ── Instance properties set by subclass constructors ─────────────────────
 
@@ -1556,7 +1569,7 @@ class AttractionsIOV1 extends Destination {
       method: 'GET',
       url: this.calendarURL,
       headers: {
-        'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36',
+        'user-agent': BROWSER_USER_AGENT,
       },
       options: {json: true},
       tags: ['calendar'],
@@ -1748,13 +1761,12 @@ class AttractionsIOV1 extends Destination {
         };
 
         // Wait time (in seconds from API – convert to minutes)
-        if (record.QueueTime !== undefined && record.QueueTime !== null) {
-          if (typeof record.QueueTime === 'number' && Number.isFinite(record.QueueTime)) {
-            entry.queue = {
-              STANDBY: {waitTime: Math.floor(record.QueueTime / 60)},
-            };
-          }
-        } else if (record.QueueTime === null) {
+        const wait = standbyWaitMinutes(record.QueueTime, this.maxQueueSeconds);
+        if (wait !== null) {
+          entry.queue = {
+            STANDBY: {waitTime: wait},
+          };
+        } else if (record.QueueTime === null || (typeof record.QueueTime === 'number' && record.QueueTime > this.maxQueueSeconds)) {
           entry.queue = {
             STANDBY: {waitTime: undefined},
           };
@@ -2704,6 +2716,126 @@ export class PeppaPigThemeParkFlorida extends AttractionsIOV1 {
         timezone: 'America/New_York',
         appBuild: 63 as any,
         appVersion: '1.0.16',
+        ...options?.config,
+      },
+    });
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Fantasilandia — HTML calendar, a ceiling on waits
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A ride's standby wait in whole minutes from the feed's `QueueTime`, which it
+ * counts in seconds. Null when the value is not a number, or is above
+ * `maxSeconds`: not a reading.
+ */
+export function standbyWaitMinutes(queueTime: unknown, maxSeconds = Infinity): number | null {
+  if (typeof queueTime !== 'number' || !Number.isFinite(queueTime)) return null;
+  return queueTime > maxSeconds ? null : Math.floor(queueTime / 60);
+}
+
+/** The months as the calendar page heads its tables. */
+const FANTASILANDIA_MONTHS = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+
+/**
+ * Opening hours from Fantasilandia's calendar page.
+ *
+ * The page holds a table per month, the month of `today` first, and marks
+ * each day with a class: an open day (`abierto`), an evening-only session
+ * (`after`), a shut day, or a private event. A day's hours are written
+ * "12:00 a 19:00". Only the first two are published: the open day as the
+ * park's hours, the evening session as a ticketed event beside them. A table
+ * headed with a month before `today`'s is taken to be in the next year.
+ */
+export function fantasilandiaCalendar(html: string, today: Date, timezone: string): EntitySchedule['schedule'] {
+  type EntryType = EntitySchedule['schedule'][number]['type'];
+
+  const thisMonth = formatDate(today, timezone);
+  const firstMonth = Number(thisMonth.slice(5, 7));
+  const firstYear = Number(thisMonth.slice(0, 4));
+
+  const out: EntitySchedule['schedule'] = [];
+  const seen = new Set<string>();
+  for (const table of html.matchAll(/<table[^>]*class="calendario-table"[\s\S]*?<\/table>/g)) {
+    const label = /calendario-header[^>]*>\s*<th[^>]*>\s*([^<]+?)\s*<\/th>/.exec(table[0])?.[1]?.trim().toUpperCase();
+    const month = label ? FANTASILANDIA_MONTHS.indexOf(label) + 1 : 0;
+    if (!month) continue;
+    const year = firstYear + (month < firstMonth ? 1 : 0);
+
+    for (const cell of table[0].matchAll(/<td class="(abierto|after)"[^>]*>[\s\S]*?<span class="calendario-dia-numero">\s*(\d{1,2})\s*<\/span>[\s\S]*?<span class="calendario-horario">\s*(\d{1,2}):(\d{2})\s*a\s*(\d{1,2}):(\d{2})/g)) {
+      const date = `${year}-${String(month).padStart(2, '0')}-${cell[2].padStart(2, '0')}`;
+      const type: EntryType = cell[1] === 'abierto' ? 'OPERATING' : 'TICKETED_EVENT';
+      const key = `${date}|${type}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const openingTime = constructDateTime(date, `${cell[3].padStart(2, '0')}:${cell[4]}`, timezone);
+      let closingTime = constructDateTime(date, `${cell[5].padStart(2, '0')}:${cell[6]}`, timezone);
+      // A session that ends after midnight closes on the next day.
+      if (Date.parse(closingTime) <= Date.parse(openingTime)) {
+        closingTime = constructDateTime(shiftDateString(date, 1), `${cell[5].padStart(2, '0')}:${cell[6]}`, timezone);
+      }
+      out.push({date, type, openingTime, closingTime});
+    }
+  }
+
+  return out.sort((a, b) => a.date.localeCompare(b.date) || Number(b.type === 'OPERATING') - Number(a.type === 'OPERATING'));
+}
+
+@config
+class FantasilandiaBase extends AttractionsIOV1 {
+  /** Address of the park's calendar page, which carries this month and the next. */
+  @config calendarPageUrl: string = '';
+
+  /**
+   * No queue at this park outlives its opening day, ten and a half hours at
+   * most. On 2026-12-14 the feed showed three running rides at 30, 48 and 75
+   * hours for at least ten minutes before the park replaced them with waits of
+   * 105, 150 and 165 minutes.
+   */
+  protected maxQueueSeconds = 12 * 60 * 60;
+
+  /** Fetch the calendar page. Cached for 2 hours. */
+  @http({cacheSeconds: 60 * 60 * 2, retries: 1, healthCheckArgs: []})
+  async fetchCalendarPage(): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: this.calendarPageUrl,
+      headers: {'user-agent': BROWSER_USER_AGENT},
+      tags: ['calendar'],
+    } as any as HTTPObj;
+  }
+
+  protected async buildSchedules(): Promise<EntitySchedule[]> {
+    if (!this.calendarPageUrl) return [];
+    let html: string;
+    try {
+      html = await (await this.fetchCalendarPage()).text();
+    } catch {
+      return [];
+    }
+    const schedule = fantasilandiaCalendar(html, new Date(), this.timezone);
+    return schedule.length ? [{id: this.parkId, schedule} as EntitySchedule] : [];
+  }
+}
+
+/**
+ * Fantasilandia, Santiago de Chile. The park's app is versionCode 29,
+ * versionName 1.0.5.
+ */
+@destinationController({category: ['Fantasilandia']})
+export class Fantasilandia extends FantasilandiaBase {
+  constructor(options?: DestinationConstructor) {
+    super({
+      ...options,
+      config: {
+        destinationId: 'fantasilandia',
+        parkId: 'fantasilandiapark',
+        timezone: 'America/Santiago',
+        appBuild: 29 as any,
+        appVersion: '1.0.5',
         ...options?.config,
       },
     });
