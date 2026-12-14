@@ -1,12 +1,16 @@
 /**
- * Unit tests for Lotte World Adventure's schedule build.
+ * Unit tests for Lotte World Adventure, Seoul.
  *
- * The schedule is read one day per request. These tests replace the request
- * with a stub and check how the day loop reacts to each kind of answer,
- * offline.
+ * The schedule is read one day per request. The first group replaces the
+ * request with a stub and checks how the day loop reacts to each kind of
+ * answer, offline.
+ *
+ * The second group pins how Seoul reads its attraction feed. Busan shares the
+ * class's API client (see lotteworldAdventureBusan.test.ts), so these are the
+ * proof that the sharing changed nothing for Seoul.
  */
 import {describe, test, expect, vi, afterEach} from 'vitest';
-import {LotteWorld, SCHEDULE_DAYS, isRefusal} from '../lotteworld.js';
+import {AttractionVo, LotteWorld, SCHEDULE_DAYS, isRefusal} from '../lotteworld.js';
 
 type Answer = {operTime: {bgnTmFmt: string; endTmFmt: string; operYn: string} | null} | Error;
 
@@ -116,5 +120,63 @@ describe('buildSchedules', () => {
     const probe = new Probe(() => open());
     const [park] = await probe.schedules();
     expect(park.id).toBe('lotteworldpark');
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('Seoul on the shared base class', () => {
+  const rows: AttractionVo[] = [
+    {shopSysCd: '6313', atrctNm: 'Stone Express', atrctSttsCd: 'HC02914', atrctSttsNm: 'Waiting list is closed', waitTm: '', useYn: 'Y'},
+    {shopSysCd: '1214', atrctNm: 'Pharaoh&rsquo;s Fury', atrctSttsCd: 'HC02901', atrctSttsNm: 'Normal operation', waitTm: '30', useYn: 'Y'},
+    {shopSysCd: '1193', atrctNm: 'Spinning Basket', atrctSttsCd: 'HC02911', atrctSttsNm: 'End of operation', waitTm: '', useYn: 'Y'},
+    {shopSysCd: '1188', atrctNm: 'The Adventure of Sindbad', atrctSttsCd: 'HC02905', atrctSttsNm: 'Regular Inspection', waitTm: '', useYn: 'Y'},
+    {shopSysCd: '1190', atrctNm: 'The Conquistador', atrctSttsCd: null, atrctSttsNm: null, waitTm: '', useYn: 'Y'},
+    {shopSysCd: '6314', atrctNm: 'Eos Tower', atrctSttsCd: 'HC02920', atrctSttsNm: 'Daily Check', waitTm: '', useYn: 'Y'},
+    {shopSysCd: '9001', atrctNm: 'Retired Ride', atrctSttsCd: 'HC02901', atrctSttsNm: 'Normal operation', waitTm: '5', useYn: 'N'},
+  ];
+
+  class Feed extends LotteWorld {
+    override async fetchAllList(): Promise<any> {
+      return {json: async () => ({atrctVoList: rows})};
+    }
+  }
+
+  test('keeps its ids and its park pin', async () => {
+    const seoul = new LotteWorld();
+    expect((await seoul.getDestinations())[0]).toMatchObject({
+      id: 'lotteworld',
+      name: 'Lotte World Adventure',
+      timezone: 'Asia/Seoul',
+      location: {latitude: 37.51136, longitude: 127.099768},
+    });
+    const entities = await new Feed().getEntities();
+    expect(entities.find((e) => e.entityType === 'PARK')).toMatchObject({id: 'lotteworldpark', parentId: 'lotteworld', destinationId: 'lotteworld'});
+  });
+
+  test('publishes every attraction in use, with the park pin and no other type', async () => {
+    const attractions = (await new Feed().getEntities()).filter((e) => e.entityType === 'ATTRACTION');
+    expect(attractions.map((e) => e.id)).toEqual(['6313', '1214', '1193', '1188', '1190', '6314']);
+    expect(attractions[0]).toMatchObject({
+      name: 'Stone Express',
+      attractionType: 'RIDE',
+      location: {latitude: 37.51136, longitude: 127.099768},
+    });
+  });
+
+  test('decodes the HTML entities the feed leaves in names', async () => {
+    const entities = await new Feed().getEntities();
+    expect(entities.find((e) => e.id === '1214')!.name).toBe('Pharaoh’s Fury');
+  });
+
+  test('reads the status by its name and publishes a wait only while operating', async () => {
+    const live = await new Feed().getLiveData();
+    const byId = Object.fromEntries(live.map((l) => [l.id, l]));
+    expect(byId['6313']).toEqual({id: '6313', status: 'DOWN'});
+    expect(byId['1214']).toEqual({id: '1214', status: 'OPERATING', queue: {STANDBY: {waitTime: 30}}});
+    expect(byId['1193']).toEqual({id: '1193', status: 'CLOSED'});
+    expect(byId['1188']).toEqual({id: '1188', status: 'REFURBISHMENT'});
+    expect(byId['6314']).toEqual({id: '6314', status: 'REFURBISHMENT'});
+    expect(byId['1190']).toEqual({id: '1190', status: 'CLOSED'});
+    expect(byId['9001']).toBeUndefined();
   });
 });
