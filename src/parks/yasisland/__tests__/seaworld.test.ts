@@ -16,12 +16,14 @@
  *
  * Fixtures are trimmed live responses from 2026-12-14.
  */
-import {afterAll, describe, expect, test, vi} from 'vitest';
+import {afterAll, afterEach, describe, expect, test, vi} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
 import type {Entity, EntitySchedule, LiveData} from '@themeparks/typelib';
 import {stopHttpQueue} from '../../../http.js';
+import {CacheLib} from '../../../cache.js';
+import {setHttpTransport} from '../../../httpProxy.js';
 import {
   YAS_PARKS,
   YasIsland,
@@ -55,7 +57,14 @@ const seaworldRides = yasParkRides(CONTENT, SEAWORLD);
 const byTitle = (title: string) => seaworldRides.find((r) => r.appTitle === title)!;
 
 /** `wait` is keyed by tenant: a park left out of it gets no rows. */
-type Feeds = {content?: YasContentRide[]; wait?: Record<string, YasWaitRow[]>; timings?: YasTiming[]};
+type Feeds = {
+  content?: YasContentRide[];
+  wait?: Record<string, YasWaitRow[]>;
+  timings?: YasTiming[];
+  /** Tenants whose timings request fails. */
+  timingsFail?: string[];
+  showsFail?: boolean;
+};
 
 /** The park with its feeds replaced, at the cached getters, so no cache is read or written. */
 class Probe extends YasIsland {
@@ -70,6 +79,7 @@ class Probe extends YasIsland {
   }
 
   override async getShows(): Promise<YasContentRide[]> {
+    if (this.feeds.showsFail) throw new Error('shows feed down');
     return SHOWS;
   }
 
@@ -83,6 +93,7 @@ class Probe extends YasIsland {
   }
 
   override async getSchedule(tenant: string): Promise<EntitySchedule['schedule']> {
+    if (this.feeds.timingsFail?.includes(tenant)) throw new Error('timings feed down');
     return tenant === SEAWORLD ? yasSchedule(this.feeds.timings ?? TIMINGS, TZ) : [];
   }
 
@@ -286,5 +297,63 @@ describe('live data', () => {
     expect(await new Probe({content, wait: {[SEAWORLD]: rows}}).live()).toEqual([
       {id: manta.id, status: 'OPERATING', queue: {STANDBY: {waitTime: 40}, PAID_STANDBY: {waitTime: 10}}},
     ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('a feed that fails', () => {
+  const BASE = 'https://gateway.example';
+
+  /** The park on a stub transport: `shows` and `characters` answer with the given status and body. */
+  function onWire(feeds: {shows?: [number, unknown]; characters?: [number, unknown]}): YasIsland {
+    setHttpTransport(async (request) => {
+      const [status, body] =
+        request.url.endsWith('/shows') ? feeds.shows ?? [200, []]
+        : request.url.endsWith('/characters') ? feeds.characters ?? [200, []]
+        : [404, {}];
+      return new Response(JSON.stringify(body), {status, headers: {'content-type': 'application/json'}});
+    });
+    return new YasIsland({config: {apiBase: BASE, contentKey: 'k', waitKey: 'k'}} as any);
+  }
+
+  afterEach(() => {
+    setHttpTransport(null);
+    CacheLib.clearAll();
+  });
+
+  test.each([
+    ['shows', 'getShows' as const],
+    ['characters', 'getCharacters' as const],
+  ])('a 200 answer that is not a list is an error for %s, not an empty list', async (feed, method) => {
+    const dest = onWire({[feed]: [200, {status: 500, error: 'Something went wrong'}]});
+    await expect(dest[method]()).rejects.toThrow(`${feed} feed did not return a list`);
+    // The failure is not stored: the next call asks again and reads the list.
+    setHttpTransport(async () => new Response(JSON.stringify(SHOWS), {status: 200, headers: {'content-type': 'application/json'}}));
+    CacheLib.clearAll();
+    expect(await dest[method]()).toHaveLength(SHOWS.length);
+  });
+
+  test('an empty list is still a list', async () => {
+    const dest = onWire({shows: [200, []], characters: [200, []]});
+    expect(await dest.getShows()).toEqual([]);
+    expect(await dest.getCharacters()).toEqual([]);
+  });
+
+  test('a failing shows feed fails the entity list: shows are not dropped from a published one', async () => {
+    // A list without the shows would read as every show having been removed.
+    await expect(new Probe({showsFail: true}).entities()).rejects.toThrow('shows feed down');
+  });
+
+  test('one park\'s failing timings do not take the other parks\' hours down', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const schedules = await new Probe({timingsFail: [SEAWORLD]}).schedules();
+    expect(schedules.map((s) => s.id)).toEqual(['ferrariworldabudhabi', 'warnerbrosworldabudhabi']);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain('SeaWorld Abu Dhabi');
+  });
+
+  test('every park\'s timings failing is an error, not an empty list of hours', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await expect(new Probe({timingsFail: YAS_PARKS.map((p) => p.tenant)}).schedules()).rejects.toThrow('timings feed down');
   });
 });

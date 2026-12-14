@@ -485,14 +485,18 @@ export class YasIsland extends Destination {
   async getShows(): Promise<YasContentRide[]> {
     const resp = await this.fetchShows();
     const data = await resp.json();
-    return Array.isArray(data) ? data : [];
+    // An error body served with HTTP 200 must not be stored as an empty list.
+    if (!Array.isArray(data)) throw new Error('YasIsland: shows feed did not return a list');
+    return data;
   }
 
   @cache({ttlSeconds: 43200})
   async getCharacters(): Promise<YasContentRide[]> {
     const resp = await this.fetchCharacters();
     const data = await resp.json();
-    return Array.isArray(data) ? data : [];
+    // An error body served with HTTP 200 must not be stored as an empty list.
+    if (!Array.isArray(data)) throw new Error('YasIsland: characters feed did not return a list');
+    return data;
   }
 
   @cache({ttlSeconds: 60})
@@ -637,10 +641,21 @@ export class YasIsland extends Destination {
 
   protected async buildSchedules(): Promise<EntitySchedule[]> {
     const out: EntitySchedule[] = [];
+    let firstFailure: unknown;
+    let failed = 0;
+    // Each park is read on its own, so one park's timings failing does not
+    // take the other parks' hours down with it. All of them failing is an error.
     for (const park of YAS_PARKS) {
-      const schedule = await this.getParkSchedule(park);
-      out.push({id: park.id, schedule} as EntitySchedule);
+      try {
+        const schedule = await this.getParkSchedule(park);
+        out.push({id: park.id, schedule} as EntitySchedule);
+      } catch (err) {
+        if (failed === 0) firstFailure = err;
+        failed++;
+        console.warn(`[YasIsland] ${park.name}: timings fetch failed, no schedule published for it this run: ${(err as Error).message}`);
+      }
     }
+    if (failed === YAS_PARKS.length) throw firstFailure;
     return out;
   }
 }
