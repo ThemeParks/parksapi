@@ -1,0 +1,934 @@
+{
+ "date": "2026/12/05",
+ "schedule": {
+  "liveshow": {
+   "normal": {
+    "t0900": [
+     {
+      "link_id": 11150003,
+      "post": {
+       "post_id": 17097,
+       "post_type": "parade-show",
+       "title": "ハッピーセレブレーションパーティ ～どきわくきゅん♡でハッピー☆デー～"
+      },
+      "floor": {
+       "title": "知恵の木ステージ"
+      },
+      "time": {
+       "start_end": {
+        "start": "9:15",
+        "end": "9:30"
+       },
+       "show_time": [
+        "9:15"
+       ]
+      }
+     },
+     {
+      "link_id": 11150008,
+      "post": {
+       "post_id": 11749,
+       "post_type": "parade-show",
+       "title": "KAWAII KABUKI ～ハローキティ一座の桃太郎～"
+      },
+      "floor": {
+       "title": "メルヘンシアター"
+      },
+      "time": {
+       "start_end": {
+        "start": "9:45",
+        "end": "10:25"
+       },
+       "show_time": [
+        "9:45",
+        "12:20",
+        "13:45",
+        "16:00",
+        "17:20"
+       ]
+      }
+     }
+    ],
+    "t1000": [
+     {
+      "link_id": 11150094,
+      "post": {
+       "post_id": 53268,
+       "post_type": "parade-show",
+       "title": "びょんわぁ～beyond words～"
+      },
+      "floor": {
+       "title": "フェアリーランドシアター"
+      },
+      "time": {
+       "start_end": {
+        "start": "10:00",
+        "end": "10:25"
+       },
+       "show_time": [
+        "10:00",
+        "12:15",
+        "13:45",
+        "16:10",
+        "17:35"
+       ]
+      }
+     }
+    ],
+    "t1100": [
+     {
+      "link_id": 11150108,
+      "post": {
+       "post_id": 80718,
+       "post_type": "parade-show",
+       "title": "The Quest of Wonders Parade"
+      },
+      "floor": {
+       "title": "1F ピューロビレッジ"
+      },
+      "time": {
+       "start_end": {
+        "start": "11:00",
+        "end": "11:25"
+       },
+       "show_time": [
+        "11:00",
+        "15:00"
+       ]
+      }
+     }
+    ],
+    "t1200": [
+     {
+      "link_id": 11150094,
+      "post": {
+       "post_id": 53268,
+       "post_type": "parade-show",
+       "title": "びょんわぁ～beyond words～"
+      },
+      "floor": {
+       "title": "フェアリーランドシアター"
+      },
+      "time": {
+       "start_end": {
+        "start": "12:15",
+        "end": "12:40"
+       },
+       "show_time": [
+        "10:00",
+        "12:15",
+        "13:45",
+        "16:10",
+        "17:35"
+       ]
+      }
+     },
+     {
+      "link_id": 11150008,
+      "post": {
+       "post_id": 11749,
+       "post_type": "parade-show",
+       "title": "KAWAII KABUKI ～ハローキティ一座の桃太郎～"
+      },
+      "floor": {
+       "title": "メルヘンシアター"
+      },
+      "time": {
+       "start_end": {
+        "start": "12:20",
+        "end": "13:00"
+       },
+       "show_time": [
+        "9:45",
+        "12:20",
+        "13:45",
+        "16:00",
+        "17:20"
+       ]
+      }
+     },
+     {
+      "link_id": 11150079,
+      "post": {
+       "post_id": 37506,
+       "post_type": "parade-show",
+       "title": "ミュークルドリーミーマーチ ～集まれ☆ドリーミーメイト～"
+      },
+      "floor": {
+       "title": "知恵の木ステージ"
+      },
+      "time": {
+       "start_end": {
+        "start": "12:30",
+        "end": "13:00"
+       },
+       "show_time": [
+        "12:30"
+       ]
+      }
+     }
+    ],
+    "t1300": [
+     {
+      "link_id": 11150094,
+      "post": {
+       "post_id": 53268,
+       "post_type": "parade-show",
+       "title": "びょんわぁ～beyond words～"
+      },
+      "floor": {
+       "title": "フェアリーランドシアター"
+      },
+      "time": {
+       "start_end": {
+        "start": "13:45",
+        "end": "14:10"
+       },
+       "show_time": [
+        "10:00",
+        "12:15",
+        "13:45",
+        "16:10",
+        "17:35"
+       ]
+      }
+     },
+     {
+      "link_id": 11150008,
+      "post": {
+       "post_id": 11749,
+       "post_type": "parade-show",
+       "title": "KAWAII KABUKI ～ハローキティ一座の桃太郎～"
+      },
+      "floor": {
+       "title": "メルヘンシアター"
+      },
+      "time": {
+       "start_end": {
+        "start": "13:45",
+        "end": "14:25"
+       },
+       "show_time": [
+        "9:45",
+        "12:20",
+        "13:45",
+        "16:00",
+        "17:20"
+       ]
+      }
+     },
+     {
+      "link_id": 11150117,
+      "post": {
+       "post_id": 108885,
+       "post_type": "parade-show",
+       "title": "スイートスパークルイルミネーション"
+      },
+      "floor": {
+       "title": "1F ピューロビレッジ"
+      },
+      "time": {
+       "start_end": {
+        "start": "13:50",
+        "end": "14:00"
+       },
+       "show_time": [
+        "13:50"
+       ]
+      }
+     }
+    ],
+    "t1500": [
+     {
+      "link_id": 11150108,
+      "post": {
+       "post_id": 80718,
+       "post_type": "parade-show",
+       "title": "The Quest of Wonders Parade"
+      },
+      "floor": {
+       "title": "1F ピューロビレッジ"
+      },
+      "time": {
+       "start_end": {
+        "start": "15:00",
+        "end": "15:25"
+       },
+       "show_time": [
+        "11:00",
+        "15:00"
+       ]
+      }
+     }
+    ],
+    "t1600": [
+     {
+      "link_id": 11150008,
+      "post": {
+       "post_id": 11749,
+       "post_type": "parade-show",
+       "title": "KAWAII KABUKI ～ハローキティ一座の桃太郎～"
+      },
+      "floor": {
+       "title": "メルヘンシアター"
+      },
+      "time": {
+       "start_end": {
+        "start": "16:00",
+        "end": "16:40"
+       },
+       "show_time": [
+        "9:45",
+        "12:20",
+        "13:45",
+        "16:00",
+        "17:20"
+       ]
+      }
+     },
+     {
+      "link_id": 11150094,
+      "post": {
+       "post_id": 53268,
+       "post_type": "parade-show",
+       "title": "びょんわぁ～beyond words～"
+      },
+      "floor": {
+       "title": "フェアリーランドシアター"
+      },
+      "time": {
+       "start_end": {
+        "start": "16:10",
+        "end": "16:35"
+       },
+       "show_time": [
+        "10:00",
+        "12:15",
+        "13:45",
+        "16:10",
+        "17:35"
+       ]
+      }
+     },
+     {
+      "link_id": 11150112,
+      "post": {
+       "post_id": 90161,
+       "post_type": "parade-show",
+       "title": "POMPOMPURIN 30th Anniversary ポムポムすぎるよイルミネーション"
+      },
+      "floor": {
+       "title": "1F ピューロビレッジ"
+      },
+      "time": {
+       "start_end": {
+        "start": "16:45",
+        "end": "16:55"
+       },
+       "show_time": [
+        "16:45"
+       ]
+      }
+     }
+    ],
+    "t1700": [
+     {
+      "link_id": 11150008,
+      "post": {
+       "post_id": 11749,
+       "post_type": "parade-show",
+       "title": "KAWAII KABUKI ～ハローキティ一座の桃太郎～"
+      },
+      "floor": {
+       "title": "メルヘンシアター"
+      },
+      "time": {
+       "start_end": {
+        "start": "17:20",
+        "end": "18:00"
+       },
+       "show_time": [
+        "9:45",
+        "12:20",
+        "13:45",
+        "16:00",
+        "17:20"
+       ]
+      }
+     },
+     {
+      "link_id": 11150094,
+      "post": {
+       "post_id": 53268,
+       "post_type": "parade-show",
+       "title": "びょんわぁ～beyond words～"
+      },
+      "floor": {
+       "title": "フェアリーランドシアター"
+      },
+      "time": {
+       "start_end": {
+        "start": "17:35",
+        "end": "18:00"
+       },
+       "show_time": [
+        "10:00",
+        "12:15",
+        "13:45",
+        "16:10",
+        "17:35"
+       ]
+      }
+     }
+    ]
+   },
+   "presale": []
+  },
+  "attraction": {
+   "normal": [
+    {
+     "link_id": 21150036,
+     "post": {
+      "post_id": 109858,
+      "post_type": "ride-amusement",
+      "title": "『ジャッキーのおたんじょうび』絵本読み聞かせ"
+     },
+     "floor": {
+      "title": "エンターテイメントホール"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "13:15",
+        "end": "13:30"
+       }
+      ],
+      "show_time": [
+       "13:15"
+      ]
+     }
+    },
+    {
+     "link_id": 21150006,
+     "post": {
+      "post_id": 11122,
+      "post_type": "ride-amusement",
+      "title": "サンリオキャラクターボートライド"
+     },
+     "floor": {
+      "title": "2F ピューロビレッジ"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "8:30",
+        "end": "17:20"
+       }
+      ],
+      "show_time": [
+       "8:30"
+      ]
+     }
+    },
+    {
+     "link_id": 21150002,
+     "post": {
+      "post_id": 10887,
+      "post_type": "ride-amusement",
+      "title": "～マイメロディ＆クロミ～マイメロードドライブ"
+     },
+     "floor": {
+      "title": "1F サンリオタウン"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "8:30",
+        "end": "17:30"
+       }
+      ],
+      "show_time": [
+       "8:30"
+      ]
+     }
+    },
+    {
+     "link_id": 21150031,
+     "post": {
+      "post_id": 35267,
+      "post_type": "ride-amusement",
+      "title": "シナモロールの小さな大冒険"
+     },
+     "floor": {
+      "title": "ディスカバリーシアター"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "9:00",
+        "end": "17:30"
+       }
+      ],
+      "show_time": [
+       "9:00"
+      ]
+     }
+    },
+    {
+     "link_id": 21150027,
+     "post": {
+      "post_id": 12552,
+      "post_type": "ride-amusement",
+      "title": "BUDDYEDDY WONDERFUL CLUB"
+     },
+     "floor": {
+      "title": "2F サンリオタウン"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "11:30",
+        "end": "17:30"
+       }
+      ],
+      "show_time": [
+       "11:30"
+      ]
+     }
+    },
+    {
+     "link_id": 21150005,
+     "post": {
+      "post_id": 11874,
+      "post_type": "ride-amusement",
+      "title": "ふわふわキッズランド"
+     },
+     "floor": {
+      "title": "エンターテイメントホール"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "9:30",
+        "end": "10:00"
+       },
+       {
+        "start": "12:00",
+        "end": "13:30"
+       },
+       {
+        "start": "15:45",
+        "end": "17:00"
+       }
+      ],
+      "show_time": [
+       "9:30",
+       "12:00",
+       "15:45"
+      ]
+     }
+    },
+    {
+     "link_id": 21150012,
+     "post": {
+      "post_id": 12282,
+      "post_type": "ride-amusement",
+      "title": "似顔絵コーナー"
+     },
+     "floor": {
+      "title": "4F"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "11:00",
+        "end": "17:30"
+       }
+      ],
+      "show_time": [
+       "11:00"
+      ]
+     }
+    },
+    {
+     "link_id": 21150013,
+     "post": {
+      "post_id": 11926,
+      "post_type": "ride-amusement",
+      "title": "シルエットアート"
+     },
+     "floor": {
+      "title": "1F ピューロビレッジ"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "11:00",
+        "end": "16:45"
+       }
+      ],
+      "show_time": [
+       "11:00"
+      ]
+     }
+    },
+    {
+     "link_id": 21150008,
+     "post": {
+      "post_id": 11919,
+      "post_type": "ride-amusement",
+      "title": "カーニバルゲーム"
+     },
+     "floor": {
+      "title": "1F サンリオタウン"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "11:00",
+        "end": "16:30"
+       }
+      ],
+      "show_time": [
+       "11:00"
+      ]
+     }
+    },
+    {
+     "link_id": "",
+     "post": {
+      "post_id": 12303,
+      "post_type": "ride-amusement",
+      "title": "ゲームコーナー"
+     },
+     "floor": {
+      "title": "2F サンリオタウン"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "8:30",
+        "end": "18:00"
+       }
+      ],
+      "show_time": [
+       "8:30"
+      ]
+     }
+    },
+    {
+     "link_id": "",
+     "post": {
+      "post_id": 32668,
+      "post_type": "ride-amusement",
+      "title": "サンリオピューロランド オリジナルガシャポン"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "8:30",
+        "end": "18:00"
+       }
+      ],
+      "show_time": [
+       "8:30"
+      ]
+     }
+    }
+   ],
+   "presale": []
+  },
+  "greeting": {
+   "charaguri_residence": {
+    "post": {
+     "post_id": 12283,
+     "post_type": "greeting",
+     "title": "キャラグリレジデンス"
+    },
+    "floor": {
+     "title": "ストロベリーホール"
+    },
+    "time": {
+     "start_end": [
+      {
+       "start": "8:30",
+       "end": "17:45"
+      }
+     ],
+     "show_time": [
+      "8:30"
+     ]
+    },
+    "schedule": {
+     "t0930-37150001": {
+      "link_id": 37150001,
+      "room": "101号室",
+      "time": {
+       "start_end": [
+        {
+         "start": "9:30"
+        }
+       ]
+      },
+      "character": [
+       {
+        "post_id": 4169
+       }
+      ]
+     },
+     "t0930-37150002": {
+      "link_id": 37150002,
+      "room": "102号室",
+      "time": {
+       "start_end": [
+        {
+         "start": "9:30"
+        }
+       ]
+      },
+      "character": [
+       {
+        "post_id": 4327
+       }
+      ]
+     }
+    }
+   },
+   "ladykittyhouse": {
+    "post": {
+     "post_id": 12417,
+     "post_type": "greeting",
+     "title": "レディキティハウス"
+    },
+    "floor": {
+     "title": "サンリオタウン"
+    },
+    "time": {
+     "start_end": [
+      {
+       "start": "9:00",
+       "end": "17:00"
+      }
+     ],
+     "show_time": [
+      "9:00"
+     ]
+    },
+    "schedule": {
+     "t0900-35150016": {
+      "link_id": 35150016,
+      "room": "",
+      "time": {
+       "start_end": [
+        {
+         "start": "9:00"
+        }
+       ]
+      },
+      "character": [
+       {
+        "post_id": 4118
+       }
+      ]
+     }
+    }
+   },
+   "normal": [],
+   "presale": []
+  },
+  "photospot": {
+   "normal": [
+    {
+     "link_id": 21150003,
+     "post": {
+      "post_id": 11163,
+      "post_type": "photospot",
+      "title": "Kiki＆Lala トゥインクリングスタジオ"
+     },
+     "floor": {
+      "title": "サンリオタウン"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "9:00",
+        "end": "17:30"
+       }
+      ],
+      "show_time": [
+       "9:00"
+      ]
+     }
+    },
+    {
+     "link_id": "",
+     "post": {
+      "post_id": 14100,
+      "post_type": "photospot",
+      "title": "ウィッシュミーメルフォトスポット"
+     },
+     "floor": {
+      "title": "4F"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "8:30",
+        "end": "18:00"
+       }
+      ],
+      "show_time": [
+       "8:30"
+      ]
+     }
+    }
+   ],
+   "presale": []
+  },
+  "event": {
+   "normal": [],
+   "presale": []
+  },
+  "shop": {
+   "normal": [
+    {
+     "link_id": 34150001,
+     "post": {
+      "post_id": 6714,
+      "post_type": "shop",
+      "title": "エントランスショップ"
+     },
+     "floor": {
+      "title": "3F"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "8:30",
+        "end": "18:00"
+       }
+      ],
+      "show_time": [
+       "8:30"
+      ]
+     }
+    }
+   ]
+  },
+  "restaurant": {
+   "normal": [
+    {
+     "link_id": 33150005,
+     "post": {
+      "post_id": 6691,
+      "post_type": "restaurant",
+      "title": "館のレストラン"
+     },
+     "floor": {
+      "title": "4F"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "10:30",
+        "end": "14:30"
+       }
+      ],
+      "show_time": [
+       "10:30"
+      ]
+     }
+    },
+    {
+     "link_id": 33150002,
+     "post": {
+      "post_id": 6504,
+      "post_type": "restaurant",
+      "title": "キャラクターフードコート"
+     },
+     "floor": {
+      "title": "1F サンリオタウン"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "10:00",
+        "end": "17:00"
+       }
+      ],
+      "show_time": [
+       "10:00"
+      ]
+     }
+    },
+    {
+     "link_id": 33150003,
+     "post": {
+      "post_id": 6677,
+      "post_type": "restaurant",
+      "title": "スウィートパーラー"
+     },
+     "floor": {
+      "title": "1F ピューロビレッジ"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "10:30",
+        "end": "17:00"
+       }
+      ],
+      "show_time": [
+       "10:30"
+      ]
+     }
+    },
+    {
+     "link_id": 33150004,
+     "post": {
+      "post_id": 6683,
+      "post_type": "restaurant",
+      "title": "サンリオレインボーワールドレストラン"
+     },
+     "floor": {
+      "title": "4F"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "10:00",
+        "end": "17:00"
+       }
+      ],
+      "show_time": [
+       "10:00"
+      ]
+     }
+    },
+    {
+     "link_id": 33150001,
+     "post": {
+      "post_id": 6682,
+      "post_type": "restaurant",
+      "title": "シナモロールドリームカフェ"
+     },
+     "floor": {
+      "title": "4F"
+     },
+     "time": {
+      "start_end": [
+       {
+        "start": "10:30",
+        "end": "17:00"
+       }
+      ],
+      "show_time": [
+       "10:30"
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "pause": []
+}

@@ -1,0 +1,248 @@
+{
+ "order": "0",
+ "no": "1",
+ "name_ja": "現在のアトラクション・レストラン情報",
+ "name_en": "Attraction & Restaurant Waiting Time",
+ "updated_at": "20251002153000",
+ "item": [
+  {
+   "info": {
+    "order": "1",
+    "no": "1",
+    "name_ja": "メルヘンシアター [KAWAII KABUKI ]",
+    "name_en": "Marchen Theater",
+    "is_holiday": "0",
+    "is_closed": "1",
+    "is_used": "1",
+    "is_show": "1",
+    "waiting_time": "5",
+    "facility_class": "1",
+    "start_at": "14:50",
+    "show_info": "",
+    "link_id": "11150008"
+   }
+  },
+  {
+   "info": {
+    "order": "2",
+    "no": "2",
+    "name_ja": "エンターテイメントホール ",
+    "name_en": "Entertainment Hall",
+    "is_holiday": "1",
+    "is_closed": "0",
+    "is_used": "0",
+    "is_show": "1",
+    "waiting_time": "5",
+    "facility_class": "1",
+    "start_at": "10:00",
+    "show_info": "",
+    "link_id": "00000000"
+   }
+  },
+  {
+   "info": {
+    "order": "3",
+    "no": "3",
+    "name_ja": "フェアリーランドシアター",
+    "name_en": "Fairy Land Theater ",
+    "is_holiday": "0",
+    "is_closed": "1",
+    "is_used": "1",
+    "is_show": "1",
+    "waiting_time": "5",
+    "facility_class": "1",
+    "start_at": "15:00",
+    "show_info": "",
+    "link_id": "00000000"
+   }
+  },
+  {
+   "info": {
+    "order": "4",
+    "no": "4",
+    "name_ja": "キャラクターボートライド",
+    "name_en": "Sanrio Character Boat Ride",
+    "is_holiday": "0",
+    "is_closed": "0",
+    "is_used": "1",
+    "is_show": "0",
+    "waiting_time": "100",
+    "facility_class": "1",
+    "start_at": "9:30",
+    "show_info": "",
+    "link_id": "21150006"
+   }
+  },
+  {
+   "info": {
+    "order": "5",
+    "no": "5",
+    "name_ja": "ディスカバリーシアター[シナモロールの小さな大冒険]",
+    "name_en": "Discovery Theater",
+    "is_holiday": "0",
+    "is_closed": "0",
+    "is_used": "1",
+    "is_show": "0",
+    "waiting_time": "40",
+    "facility_class": "1",
+    "start_at": "10:00",
+    "show_info": "",
+    "link_id": "11150037"
+   }
+  },
+  {
+   "info": {
+    "order": "6",
+    "no": "6",
+    "name_ja": "マイメロードドライブ",
+    "name_en": "~My Melody & KUROMI~ Mymeroad Drive",
+    "is_holiday": "0",
+    "is_closed": "0",
+    "is_used": "1",
+    "is_show": "0",
+    "waiting_time": "65",
+    "facility_class": "1",
+    "start_at": "9:30",
+    "show_info": "",
+    "link_id": "21150002"
+   }
+  },
+  {
+   "info": {
+    "order": "7",
+    "no": "7",
+    "name_ja": "ストロベリーホール [キャラグリレジデンス]",
+    "name_en": "Strawberry Hall [Character Greeting Residence]",
+    "is_holiday": "0",
+    "is_closed": "1",
+    "is_used": "1",
+    "is_show": "0",
+    "waiting_time": "5",
+    "facility_class": "1",
+    "start_at": "9:30",
+    "show_info": "",
+    "link_id": "21150029"
+   }
+  },
+  {
+   "info": {
+    "order": "8",
+    "no": "8",
+    "name_ja": "~キキ&ララ~トゥインクリングスタジオ",
+    "name_en": "~Kiki & Lala~ Twinklingstudio",
+    "is_holiday": "0",
+    "is_closed": "0",
+    "is_used": "1",
+    "is_show": "0",
+    "waiting_time": "10",
+    "facility_class": "1",
+    "start_at": "10:00",
+    "show_info": "",
+    "link_id": "21150003"
+   }
+  },
+  {
+   "info": {
+    "order": "9",
+    "no": "9",
+    "name_ja": "レディキティハウス",
+    "name_en": "Lady kitty house",
+    "is_holiday": "0",
+    "is_closed": "0",
+    "is_used": "1",
+    "is_show": "0",
+    "waiting_time": "40",
+    "facility_class": "1",
+    "start_at": "10:00",
+    "show_info": "",
+    "link_id": "21150001"
+   }
+  },
+  {
+   "info": {
+    "order": "10",
+    "no": "10",
+    "name_ja": "BUDDYEDDY WONDERFUL CLUB",
+    "name_en": "BUDDYEDDY WONDERFUL CLUB",
+    "is_holiday": "0",
+    "is_closed": "0",
+    "is_used": "1",
+    "is_show": "0",
+    "waiting_time": "5",
+    "facility_class": "1",
+    "start_at": "12:45",
+    "show_info": "",
+    "link_id": "21150010"
+   }
+  },
+  {
+   "info": {
+    "order": "11",
+    "no": "11",
+    "name_ja": "館のレストラン",
+    "name_en": "Restaurant YAKATA",
+    "is_holiday": "0",
+    "is_closed": "1",
+    "is_used": "1",
+    "is_show": "0",
+    "waiting_time": "5",
+    "facility_class": "2",
+    "start_at": "10:30",
+    "show_info": "",
+    "link_id": "33150005"
+   }
+  },
+  {
+   "info": {
+    "order": "12",
+    "no": "12",
+    "name_ja": "レインボーワールドレストラン [フードカウンター]",
+    "name_en": "Rainbow World Restaurant [Foods counter]",
+    "is_holiday": "0",
+    "is_closed": "0",
+    "is_used": "1",
+    "is_show": "0",
+    "waiting_time": "5",
+    "facility_class": "2",
+    "start_at": "10:30",
+    "show_info": "",
+    "link_id": "33150004"
+   }
+  },
+  {
+   "info": {
+    "order": "13",
+    "no": "12",
+    "name_ja": "レインボーワールドレストラン [スイーツカウンター]",
+    "name_en": "Rainbow World Restaurant [Sweets counter]",
+    "is_holiday": "0",
+    "is_closed": "0",
+    "is_used": "1",
+    "is_show": "0",
+    "waiting_time": "40",
+    "facility_class": "2",
+    "start_at": "10:30",
+    "show_info": "",
+    "link_id": "33150004"
+   }
+  },
+  {
+   "info": {
+    "order": "14",
+    "no": "13",
+    "name_ja": "キャラクターフードコート",
+    "name_en": "Charactor Food Court",
+    "is_holiday": "0",
+    "is_closed": "0",
+    "is_used": "1",
+    "is_show": "0",
+    "waiting_time": "5",
+    "facility_class": "2",
+    "start_at": "10:30",
+    "show_info": "",
+    "link_id": "33150002"
+   }
+  }
+ ],
+ "holiday": 0
+}
