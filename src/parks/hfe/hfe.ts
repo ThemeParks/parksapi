@@ -98,6 +98,12 @@ type HFEWaitTime = {
   operationStatus: string;
   waitTime: number | null;
   waitTimeDisplay: string;
+  /**
+   * When the row was last stamped, in epoch milliseconds (UTC). In captures,
+   * rows with a status carry the time it was set and rows with no status carry
+   * the time of the response. Absent on older captures.
+   */
+  waitTimeDate?: number | null;
 };
 
 // ============================================================================
@@ -330,6 +336,17 @@ class HFEBase extends Destination {
   protected showsRequireSchedule: boolean = false;
 
   /**
+   * When true, a wait row is published CLOSED if the schedule says the park is
+   * shut all of today, or if the row was last stamped (`waitTimeDate`) before
+   * the park's current local day. Some feeds are set by hand and keep the last
+   * operating day's statuses while the park is shut, so a row left on OPEN
+   * would otherwise read as OPERATING. Off by default: it is only verified
+   * for parks whose feed is known to behave this way, and the siblings'
+   * output must not move.
+   */
+  protected closedDayOrStaleRowIsClosed: boolean = false;
+
+  /**
    * When true, shows are published one entity per act and stage (see
    * foldShowsByStage). Off by default: the fold renames and removes entities, so
    * a park opts in once that has been decided for it.
@@ -497,11 +514,18 @@ class HFEBase extends Destination {
   /**
    * Get schedule data for ~60 days (cached 12 hours).
    * Batches in 7-day chunks to avoid API timeouts.
-   * Throws if every batch fails so callers can distinguish a total outage
-   * from a genuinely empty schedule.
+   *
+   * Lenient by default: a failed batch is skipped and the days that did come
+   * back are returned, and it throws only if every batch fails, so callers can
+   * tell a total outage from a genuinely empty schedule.
+   *
+   * With `strict` it throws as soon as any batch fails, so a caller that must
+   * not act on a partial window (see buildEntityList) never sees one. Strict
+   * has its own cache entry, so a lenient partial result cached for 12 hours
+   * can never satisfy it, and a failure is never cached.
    */
   @cache({ttlSeconds: 43200})
-  async getSchedule(): Promise<HFEScheduleDay[]> {
+  async getSchedule(strict: boolean = false): Promise<HFEScheduleDay[]> {
     const allDays: HFEScheduleDay[] = [];
     const now = new Date();
     let succeededAny = false;
@@ -518,6 +542,12 @@ class HFEBase extends Destination {
         }
         succeededAny = true;
       } catch (err) {
+        if (strict) {
+          throw new Error(
+            `${this.constructor.name}: schedule window starting ${dateStr} could not be fetched: ` +
+            `${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
         lastError = err;
       }
     }
@@ -643,15 +673,28 @@ class HFEBase extends Destination {
     // indefinitely without setting end dates, so a categorised seasonal show OR a currently
     // scheduled performance is required to keep the entity. This preserves off-season
     // seasonal shows (Christmas, Spring, etc.) while dropping the uncategorised ghosts.
-    // If the schedule API is unreachable, fall back to category-only — we'd rather lose
-    // a few uncategorised real shows for one cache cycle than readmit 100+ ghosts.
+    //
+    // Where showsRequireSchedule is false, a schedule outage falls back to the category-only
+    // filter: we'd rather lose a few uncategorised real shows for one cache cycle than readmit
+    // 100+ ghosts.
+    //
+    // Where showsRequireSchedule is true there is no category fallback: the schedule alone
+    // decides which shows exist. If it could not be read in full, publishing now would drop
+    // every show it failed to list (all of them on a total outage), and a shorter list reads
+    // downstream as a request to remove what is missing. So the fetch is strict and a failure
+    // propagates, which leaves the last good list standing. A schedule that was read in full
+    // and lists nothing is a different case and publishes normally, with no shows.
     const shows: Entity[] = [];
     if (this.showCategoryListId) {
       let scheduledIds = new Set<string>();
-      try {
-        scheduledIds = this.scheduledActivityIds(await this.getSchedule());
-      } catch {
-        // Schedule API totally unavailable — proceed with category-only filter
+      if (this.showsRequireSchedule) {
+        scheduledIds = this.scheduledActivityIds(await this.getSchedule(true));
+      } else {
+        try {
+          scheduledIds = this.scheduledActivityIds(await this.getSchedule());
+        } catch {
+          // Schedule API totally unavailable — proceed with category-only filter
+        }
       }
 
       const groups = this.groupShows(this.selectShows(activities, scheduledIds), activities);
@@ -743,6 +786,11 @@ class HFEBase extends Destination {
     // disambiguates: DOWN only during operating hours, CLOSED otherwise.
     const parkIsOpen = await this.isParkCurrentlyOpen();
 
+    // Feeds that hold the last operating day's statuses while the park is shut:
+    // a row there can say OPEN on a day nothing is running.
+    const closedToday = this.closedDayOrStaleRowIsClosed && await this.isParkClosedToday();
+    const todayStr = formatInTimezone(new Date(), this.timezone, 'iso').split('T')[0];
+
     // Build lookup maps for joining wait times to entities
     // 1. rideWaitTimeRideId -> activity ID (primary, more reliable)
     const rideIdLookup = new Map<number, string>();
@@ -774,6 +822,11 @@ class HFEBase extends Destination {
     for (const wt of waitTimes) {
       const entityId = this.resolveEntityId(wt, rideIdLookup, nameLookup);
       if (!entityId) continue;
+
+      if (this.closedDayOrStaleRowIsClosed && (closedToday || this.waitRowIsFromEarlierDay(wt, todayStr))) {
+        liveData.push({id: entityId, status: 'CLOSED'} as LiveData);
+        continue;
+      }
 
       const verdict = mapHfeRideStatus(
         wt.operationStatus, wt.waitTimeDisplay, wt.waitTime, parkIsOpen,
@@ -822,6 +875,47 @@ class HFEBase extends Destination {
       if (now >= opening && now <= closing) return true;
     }
     return false;
+  }
+
+  /**
+   * Whether the schedule positively says the park is shut for the whole of
+   * today: today's record is present and lists no public hours for this park.
+   * A schedule that could not be fetched, or that has no record for today, says
+   * nothing either way, so both answer false rather than closing a park that may
+   * be open.
+   */
+  private async isParkClosedToday(): Promise<boolean> {
+    let schedule: HFEScheduleDay[];
+    try {
+      schedule = await this.getSchedule();
+    } catch {
+      return false;
+    }
+
+    const todayStr = formatInTimezone(new Date(), this.timezone, 'iso').split('T')[0];
+    const today = schedule.find(d => (d.date || '').startsWith(todayStr));
+    if (!today) return false;
+
+    return !(today.parkHours || []).some(hours =>
+      !hours.closedToPublic &&
+      !hours.isAllDay &&
+      !!hours.from && !!hours.to &&
+      (!hours.cmsKey || hours.cmsKey === this.parkId),
+    );
+  }
+
+  /**
+   * Whether a wait row was last stamped before the park's current local day.
+   * `waitTimeDate` is epoch milliseconds, so the day is taken in the park's own
+   * zone. It only ever proves a row old: a row stamped today proves nothing
+   * (rows with no status are stamped at response time), and a missing or
+   * unusable stamp is never read as old.
+   */
+  private waitRowIsFromEarlierDay(wt: HFEWaitTime, todayStr: string): boolean {
+    const stamp = wt.waitTimeDate;
+    if (typeof stamp !== 'number' || !Number.isFinite(stamp) || stamp <= 0) return false;
+    const rowDay = formatInTimezone(new Date(stamp), this.timezone, 'iso').split('T')[0];
+    return rowDay < todayStr;
   }
 
   /**
@@ -1162,6 +1256,9 @@ export class WildAdventures extends HFEBase {
     // The show list keeps acts whose season ended years ago under real show
     // categories, so a scheduled performance is required of every show.
     this.showsRequireSchedule = true;
+    // The wait feed is set by hand and keeps the last operating day's statuses
+    // while the park is shut (see the wait-times fixture).
+    this.closedDayOrStaleRowIsClosed = true;
     // The Christmas shows are filed under the events, beside light trails and
     // campfires: there a record is a show only when it carries the category.
     this.extraShowLists = {'4d75beb5-05e8-407f-87f8-265bd6c188b5': 'Shows'};
