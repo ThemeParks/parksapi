@@ -6,6 +6,7 @@
  * - Silver Dollar City (Branson, MO)
  * - Kennywood (West Mifflin, PA)
  * - Kentucky Kingdom & Hurricane Bay (Louisville, KY)
+ * - Wild Adventures (Valdosta, GA)
  *
  * Supports entity data (attractions, restaurants), live wait times, and
  * park operating schedules.
@@ -338,6 +339,23 @@ class HFEBase extends Destination {
   /** Show ids that stay the entity id when copies fold (see foldShowsByStage). */
   protected preferredShowIds: ReadonlySet<string> = new Set();
 
+  /**
+   * Other activityListIds that hold show records, each mapped to the category
+   * a record there must carry to count as a show (set by subclass). A park can
+   * file its seasonal shows under its events, beside light trails and
+   * campfires that are not shows at all, so the category is what tells them
+   * apart. Empty by default: only the show list holds shows.
+   */
+  protected extraShowLists: Record<string, string> = {};
+
+  /**
+   * Wait-feed ride names that differ from the activity title, as
+   * `{feedName: activityTitle}` (set by subclass). The feed is joined to the
+   * content by id where it can be and by name otherwise, and a park can spell
+   * a ride two ways. Empty by default.
+   */
+  protected waitTimeNameAliases: Record<string, string> = {};
+
   /** Destination entity ID (set by subclass) */
   protected destinationSlug: string = '';
 
@@ -666,13 +684,21 @@ class HFEBase extends Destination {
     return ids;
   }
 
+  /** Whether an activity record is a show this park publishes. */
+  protected isShowRecord(a: HFEActivity): boolean {
+    if (!this.showCategoryListId) return false;
+    if (a.activityListId === this.showCategoryListId) return true;
+    const category = this.extraShowLists[a.activityListId ?? ''];
+    return category !== undefined && (a.activityCategories ?? []).includes(category);
+  }
+
   /**
    * The show records worth publishing. Shared by buildEntityList and
    * buildSchedules so both agree on the set, and so on which copies fold.
    */
   private selectShows(activities: HFEActivity[], scheduledIds: Set<string>): HFEActivity[] {
     return activities.filter(
-      a => a.activityListId === this.showCategoryListId &&
+      a => this.isShowRecord(a) &&
         (this.showsRequireSchedule
           ? scheduledIds.has(a.id)
           : ((a.activityCategories?.length ?? 0) > 0 || scheduledIds.has(a.id))),
@@ -734,6 +760,13 @@ class HFEBase extends Destination {
           rideIdLookup.set(rideId, activity.id);
         }
       }
+    }
+
+    for (const [feedName, title] of Object.entries(this.waitTimeNameAliases)) {
+      const activity = attractionActivities.find(
+        a => this.normalizeName(a.title) === this.normalizeName(title),
+      );
+      if (activity) nameLookup.set(this.normalizeName(feedName), activity.id);
     }
 
     const liveData: LiveData[] = [];
@@ -893,7 +926,7 @@ class HFEBase extends Destination {
       // Index shows by id for duration lookup (cmsKey in schedule == id in activities)
       const showById = new Map(
         activities
-          .filter(a => a.activityListId === this.showCategoryListId)
+          .filter(a => this.isShowRecord(a))
           .map(a => [a.id, a]),
       );
 
@@ -1102,6 +1135,38 @@ export class SilverDollarCity extends HFEBase {
       'c7095f82-45d6-4174-bfc5-f4c1145ad88e',
       'afa2cd9f-3b39-46c8-ae3e-7a683f8da1eb',
     ]);
+  }
+}
+
+/**
+ * Wild Adventures - Valdosta, Georgia
+ * Wait Time Dest ID: 3
+ */
+@destinationController({category: ['Herschend', 'Wild Adventures']})
+export class WildAdventures extends HFEBase {
+  constructor(options?: DestinationConstructor) {
+    super(options);
+    this.addConfigPrefix('WILDADVENTURES');
+
+    this.destinationSlug = 'wildadventures';
+    this.parkSlug = 'wildadventurespark';
+    this.destinationName = 'Wild Adventures';
+    this.parkName = 'Wild Adventures';
+    this.parkLatitude = 30.72;
+    this.parkLongitude = -83.323333;
+    this.attractionCategory = 'Rides';
+    // The Splash Island water slides are tagged only "Slides" (and the Pre-K
+    // ones "Pre-K Slides" beside it); they are inside the same gate.
+    this.extraAttractionCategories = ['Slides'];
+    this.showCategoryListId = '3216c686-7a0d-467d-8af3-2c1e8aa11b1d';
+    // The show list keeps acts whose season ended years ago under real show
+    // categories, so a scheduled performance is required of every show.
+    this.showsRequireSchedule = true;
+    // The Christmas shows are filed under the events, beside light trails and
+    // campfires: there a record is a show only when it carries the category.
+    this.extraShowLists = {'4d75beb5-05e8-407f-87f8-265bd6c188b5': 'Shows'};
+    // The wait feed spells this one without the second "a".
+    this.waitTimeNameAliases = {"Pharoah's Fury": "Pharaoh's Fury"};
   }
 }
 
