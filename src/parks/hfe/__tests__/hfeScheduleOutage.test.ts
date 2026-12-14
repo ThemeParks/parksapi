@@ -175,12 +175,6 @@ describe('wait rows left over from a shut day', () => {
     expect(statusOf(data)).toEqual({id: boomerang, status: 'CLOSED'});
   });
 
-  test('an OPEN row stamped yesterday is CLOSED even on a day the park is open', async () => {
-    const yesterday = new Date('2026-12-18T14:00:00-05:00').getTime();
-    const data = await live(WildAdventures, OPEN_DAY, [row('Boomerang', {waitTimeDate: yesterday})]);
-    expect(statusOf(data)).toEqual({id: boomerang, status: 'CLOSED'});
-  });
-
   test('an OPEN row stamped yesterday on the closed day is CLOSED, the case the feed produces', async () => {
     const yesterday = new Date('2026-12-13T13:30:00-05:00').getTime();
     const data = await live(WildAdventures, CLOSED_DAY, [row('Boomerang', {waitTimeDate: yesterday})]);
@@ -193,27 +187,23 @@ describe('wait rows left over from a shut day', () => {
     expect(statusOf(data)).toEqual({id: boomerang, status: 'OPERATING', queue: {STANDBY: {waitTime: 20}}});
   });
 
-  test('"yesterday" is the park\'s local day, not the UTC day', async () => {
-    // 03:00 UTC on the 19th is 22:00 on the 18th in New York.
-    const lateEvening = new Date('2026-12-19T03:00:00Z').getTime();
-    const data = await live(WildAdventures, OPEN_DAY, [row('Boomerang', {waitTimeDate: lateEvening})]);
-    expect(statusOf(data)).toEqual({id: boomerang, status: 'CLOSED'});
-  });
-
-  test('a row with no usable stamp is never read as old', async () => {
-    for (const waitTimeDate of [undefined, null, 0, 'yesterday', Number.NaN]) {
+  // How the feed re-stamps an unchanged OPEN row on an open day has not been
+  // observed, so the stamp must not close a row by itself: only the schedule does.
+  test('the row stamp never closes a row on its own: an OPEN row stamped on an earlier day stays OPERATING on an open day', async () => {
+    const yesterday = new Date('2026-12-18T14:00:00-05:00').getTime();
+    for (const waitTimeDate of [yesterday, undefined, null, 0, 'yesterday', Number.NaN]) {
       const data = await live(WildAdventures, OPEN_DAY, [row('Boomerang', {waitTimeDate})]);
       expect(statusOf(data), String(waitTimeDate)).toEqual({id: boomerang, status: 'OPERATING', queue: {STANDBY: {waitTime: 20}}});
     }
   });
 
-  test('with no schedule to read, the park is not assumed shut, but an old stamp still closes the row', async () => {
+  test('with no schedule to read, the park is not assumed shut and the stamp does not close the row', async () => {
     const today = new Date('2026-12-14T10:00:00-05:00').getTime();
     const yesterday = new Date('2026-12-13T13:30:00-05:00').getTime();
-    const fresh = await live(WildAdventures, CLOSED_DAY, [row('Boomerang', {waitTimeDate: today})], {days: 'down'});
-    expect(statusOf(fresh)).toEqual({id: boomerang, status: 'OPERATING', queue: {STANDBY: {waitTime: 20}}});
-    const old = await live(WildAdventures, CLOSED_DAY, [row('Boomerang', {waitTimeDate: yesterday})], {days: 'down'});
-    expect(statusOf(old)).toEqual({id: boomerang, status: 'CLOSED'});
+    for (const waitTimeDate of [today, yesterday]) {
+      const data = await live(WildAdventures, CLOSED_DAY, [row('Boomerang', {waitTimeDate})], {days: 'down'});
+      expect(statusOf(data), String(waitTimeDate)).toEqual({id: boomerang, status: 'OPERATING', queue: {STANDBY: {waitTime: 20}}});
+    }
   });
 
   test('a schedule with no record for today is not read as a shut day', async () => {

@@ -337,14 +337,15 @@ class HFEBase extends Destination {
 
   /**
    * When true, a wait row is published CLOSED if the schedule says the park is
-   * shut all of today, or if the row was last stamped (`waitTimeDate`) before
-   * the park's current local day. Some feeds are set by hand and keep the last
-   * operating day's statuses while the park is shut, so a row left on OPEN
-   * would otherwise read as OPERATING. Off by default: it is only verified
-   * for parks whose feed is known to behave this way, and the siblings'
-   * output must not move.
+   * shut all of today. Some feeds are set by hand and keep the last operating
+   * day's statuses while the park is shut, so a row left on OPEN would
+   * otherwise read as OPERATING. Only the schedule decides: the row's own
+   * `waitTimeDate` is deliberately not read, because how the feed re-stamps an
+   * unchanged OPEN row on an open day has not been observed. Off by default:
+   * it is only verified for parks whose feed is known to behave this way, and
+   * the siblings' output must not move.
    */
-  protected closedDayOrStaleRowIsClosed: boolean = false;
+  protected closedDayRowIsClosed: boolean = false;
 
   /**
    * When true, shows are published one entity per act and stage (see
@@ -788,8 +789,7 @@ class HFEBase extends Destination {
 
     // Feeds that hold the last operating day's statuses while the park is shut:
     // a row there can say OPEN on a day nothing is running.
-    const closedToday = this.closedDayOrStaleRowIsClosed && await this.isParkClosedToday();
-    const todayStr = formatInTimezone(new Date(), this.timezone, 'iso').split('T')[0];
+    const closedToday = this.closedDayRowIsClosed && await this.isParkClosedToday();
 
     // Build lookup maps for joining wait times to entities
     // 1. rideWaitTimeRideId -> activity ID (primary, more reliable)
@@ -823,7 +823,7 @@ class HFEBase extends Destination {
       const entityId = this.resolveEntityId(wt, rideIdLookup, nameLookup);
       if (!entityId) continue;
 
-      if (this.closedDayOrStaleRowIsClosed && (closedToday || this.waitRowIsFromEarlierDay(wt, todayStr))) {
+      if (closedToday) {
         liveData.push({id: entityId, status: 'CLOSED'} as LiveData);
         continue;
       }
@@ -902,20 +902,6 @@ class HFEBase extends Destination {
       !!hours.from && !!hours.to &&
       (!hours.cmsKey || hours.cmsKey === this.parkId),
     );
-  }
-
-  /**
-   * Whether a wait row was last stamped before the park's current local day.
-   * `waitTimeDate` is epoch milliseconds, so the day is taken in the park's own
-   * zone. It only ever proves a row old: a row stamped today proves nothing
-   * (rows with no status are stamped at response time), and a missing or
-   * unusable stamp is never read as old.
-   */
-  private waitRowIsFromEarlierDay(wt: HFEWaitTime, todayStr: string): boolean {
-    const stamp = wt.waitTimeDate;
-    if (typeof stamp !== 'number' || !Number.isFinite(stamp) || stamp <= 0) return false;
-    const rowDay = formatInTimezone(new Date(stamp), this.timezone, 'iso').split('T')[0];
-    return rowDay < todayStr;
   }
 
   /**
@@ -1257,7 +1243,7 @@ export class WildAdventures extends HFEBase {
     this.showsRequireSchedule = true;
     // The wait feed is set by hand and keeps the last operating day's statuses
     // while the park is shut (see the wait-times fixture).
-    this.closedDayOrStaleRowIsClosed = true;
+    this.closedDayRowIsClosed = true;
     // The Christmas shows are filed under the events, beside light trails and
     // campfires: there a record is a show only when it carries the category.
     this.extraShowLists = {'4d75beb5-05e8-407f-87f8-265bd6c188b5': 'Shows'};
