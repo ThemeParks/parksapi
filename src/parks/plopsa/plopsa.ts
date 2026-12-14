@@ -21,6 +21,7 @@ import {CacheLib} from '../../cache.js';
 import {destinationController} from '../../destinationRegistry.js';
 import type {Entity, LiveData, EntitySchedule, LiveTimeSlot} from '@themeparks/typelib';
 import {formatDate, addDays, formatInTimezone, constructDateTime} from '../../datetime.js';
+import {plopsaCalendarSchedule, type PlopsaCalendarResponse} from './calendar.js';
 import dePanneLocations from './locations/plopsaland-de-panne.json' with {type: 'json'};
 
 // ── API response types ──────────────────────────────────────────
@@ -187,25 +188,6 @@ export function plopsaShowStatus(showtimes: LiveTimeSlot[], nowMs: number): 'OPE
     return end != null && Date.parse(end) > nowMs;
   });
   return hasUpcoming ? 'OPERATING' : 'CLOSED';
-}
-
-interface CalendarDaySlot {
-  type: string;
-  /** Full ISO datetime string, e.g. '2026-04-01T10:00:00+02:00' */
-  start_time: string;
-  end_time: string | null;
-}
-
-interface CalendarDay {
-  sold_out?: boolean;
-  slots?: CalendarDaySlot[];
-}
-
-interface PlopsaCalendarResponse {
-  schedule: Record<
-    string,  // month key e.g. "2026-04"
-    Record<string, CalendarDay>  // day key e.g. "2026-04-01" -> day data
-  >;
 }
 
 // ── Base class ─────────────────────────────────────────────────
@@ -698,33 +680,7 @@ class PlopsaBase extends Destination {
       return [];
     }
 
-    if (!calendarData?.schedule) return [];
-
-    const schedule: EntitySchedule['schedule'] = [];
-
-    // Calendar: {schedule: {month: {date: {slots: [{start_time: ISO, end_time: ISO}]}}}}
-    for (const monthData of Object.values(calendarData.schedule)) {
-      if (!monthData || typeof monthData !== 'object') continue;
-      for (const [dateKey, dayData] of Object.entries(monthData)) {
-        if (dayData.sold_out) continue;
-        if (!dayData.slots?.length) continue;
-
-        for (const slot of dayData.slots) {
-          if (slot.type !== 'open') continue;
-          if (!slot.start_time || !slot.end_time) continue;
-
-          schedule.push({
-            date: dateKey,
-            type: 'OPERATING',
-            // Slots already have full ISO timestamps with correct offsets
-            openingTime: slot.start_time,
-            closingTime: slot.end_time,
-          } as any);
-        }
-      }
-    }
-
-    return schedule;
+    return plopsaCalendarSchedule(calendarData);
   }
 
   /**
