@@ -13,10 +13,12 @@
  *
  * Two things about the feed decide how it is read:
  *
- * - a row's `statusType` is the kind of status the spot reports (a wait,
- *   ticket distribution, crowd), not whether it is running. Whether it is
- *   running is read from the flags, the wait and the park's hours, and only
- *   a wait row's number is published as a wait;
+ * - a row's `statusType` is the kind of status the spot shows, not whether
+ *   it is running. The map's own code names the kinds: 1 a crowd level,
+ *   2 a waiting time. A row with 0 takes the kind set on the spot. The map
+ *   draws a wait only for kind 2, so only kind 2 is published as a wait;
+ *   whether a ride is running is read from the flags, the wait and the
+ *   park's hours;
  * - the rows outlive the day. Hours after the park shut, rides still show the
  *   wait they were last stamped with, and "0 minute" rows linger for weeks.
  *   Outside published hours every ride is closed; inside them a row counts
@@ -39,11 +41,11 @@ import {addDays, constructDateTime, formatDate} from '../../datetime.js';
 /** One row of a park's wait feed. */
 export type PlatinumWaitRow = {
   spotId?: number | null;
-  /** The kind of status the spot reports: 1 a wait, 2 ticket distribution, 0 a crowd level. */
+  /** The kind of status the spot shows: 1 a crowd level, 2 a waiting time, 0 the spot's own setting. */
   statusType?: number | null;
   /** The wait in minutes. */
   waitingTime?: number | null;
-  /** 0 is a number of minutes, 1 "under", 2 "at least". */
+  /** 0 is a number of minutes, 1 "at most" (the map writes 以下), 2 "at least" (以上). */
   waitingTimeType?: number | null;
   /** Whether the park is showing the wait. */
   waitingTimeVisible?: boolean | null;
@@ -60,6 +62,8 @@ export type PlatinumSpot = {
   lat?: number | null;
   lng?: number | null;
   categories?: string[] | null;
+  /** The kind of status the spot shows when its row does not say: 1 a crowd level, 2 a waiting time, 0 neither. */
+  statusKind?: number | null;
 };
 
 /** Whether the park is inside its published hours right now. `unknown` is no hours for today. */
@@ -112,8 +116,21 @@ export function platinumMinutes(raw: unknown): number | null {
   return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : null;
 }
 
-/** `statusType` of a row that reports a standby wait. */
-export const PLATINUM_STATUS_WAIT = 1;
+/**
+ * The kinds of status a spot shows, as the map's own code names them
+ * (`{CrowdStatus: 1, WaitingTime: 2}` in its bundle). Only a waiting-time
+ * spot has its number drawn as a wait; a crowd-level spot shows a level from
+ * another feed, and its row's number is not shown at all.
+ */
+export const PLATINUM_KIND_CROWD = 1;
+export const PLATINUM_KIND_WAIT = 2;
+
+/** A row's kind: its own `statusType`, or the spot's setting where the row has 0, as the map reads it. */
+export function platinumRowKind(row: PlatinumWaitRow, spot: PlatinumSpot): number {
+  const own = typeof row.statusType === 'number' ? row.statusType : 0;
+  if (own) return own;
+  return typeof spot.statusKind === 'number' ? spot.statusKind : 0;
+}
 
 /** How far a stamp may run ahead of our clock and still be the park's clock, not a reading from the future. */
 const CLOCK_SKEW_MS = 5 * 60_000;
@@ -157,11 +174,10 @@ function platinumRowIsCurrent(
  *   platinumRowIsCurrent), are CLOSED, whatever number or flag the row still
  *   carries;
  * - a ride the park has paused, on a current row, is DOWN;
- * - a visible wait on a current row that reports a wait (`statusType` 1) is
- *   OPERATING with its number, "under 10" and "10 or more" published as 10;
- * - a current row that reports something other than a wait (ticket
- *   distribution, a crowd level) gets no entry. Its number is not known to
- *   be a standby wait, and the row does not say whether the ride is running;
+ * - a visible wait on a current waiting-time row (kind 2) is OPERATING with
+ *   its number, "at most 15" and "15 or more" published as 15;
+ * - any other current row (a crowd level, or no kind) gets no entry. The map
+ *   shows no wait for it, and the row does not say whether the ride is running;
  * - anything else is CLOSED.
  */
 export function platinumLiveData(
@@ -191,7 +207,7 @@ export function platinumLiveData(
       out.push({id, status: 'DOWN'} as LiveData);
       continue;
     }
-    if (row.statusType !== PLATINUM_STATUS_WAIT) continue;
+    if (platinumRowKind(row, ride) !== PLATINUM_KIND_WAIT) continue;
     const waitTime = platinumMinutes(row.waitingTime);
     if (row.waitingTimeVisible && waitTime !== null) {
       out.push({id, status: 'OPERATING', queue: {STANDBY: {waitTime}}} as LiveData);
@@ -334,6 +350,7 @@ class PlatinumMapBase extends Destination {
           lat,
           lng,
           categories: Array.isArray(spot.categories) ? spot.categories.filter((c: unknown) => typeof c === 'string') : [],
+          statusKind: typeof spot.spotOperationalStatusType === 'number' ? spot.spotOperationalStatusType : null,
         });
       } catch {
         // a spot the map no longer has
@@ -459,7 +476,9 @@ export class NagashimaSpaLand extends PlatinumMapBase {
 /**
  * Tokyo Joypolis, Odaiba. Its map files rides under Attractions. The park
  * publishes no calendar this code can read: its rides are judged by their
- * stamps instead, which after the close all read invisible.
+ * stamps instead, which after the close all read invisible. Read after the
+ * close, its rows and spots carried no kind (0), and for those the map draws
+ * no wait; this publishes a wait only once a row says it is a waiting time.
  */
 @destinationController({category: 'SEGA'})
 export class TokyoJoypolis extends PlatinumMapBase {

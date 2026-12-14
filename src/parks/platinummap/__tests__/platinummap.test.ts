@@ -8,8 +8,9 @@
  *
  *  - the feed keeps its daytime rows after the close. Nagashima still showed
  *    19 rides with a visible wait stamped at 15:59, two hours after closing;
- *  - a spot's `statusType` is the kind of status it reports (a wait, ticket
- *    distribution, crowd), not whether it is running.
+ *  - a spot's `statusType` is the kind of status it shows, not whether it is
+ *    running. The map's own code names the kinds: 1 a crowd level, 2 a
+ *    waiting time, and a row with 0 takes the spot's setting.
  *
  * So a row is read against the park's hours, and where there are no hours
  * against the time it was stamped.
@@ -73,10 +74,10 @@ const at = (date: Date) => {
   vi.setSystemTime(date);
 };
 
-/** A row in the shape the feed sends, with the fields a running ride carries. */
+/** A row in the shape the feed sends, with the fields a running ride that shows a wait carries. */
 const row = (spotId: number, extra: Partial<PlatinumWaitRow> = {}): PlatinumWaitRow => ({
   spotId,
-  statusType: 1,
+  statusType: 2,
   waitingTime: 20,
   waitingTimeType: 0,
   waitingTimeVisible: true,
@@ -220,6 +221,20 @@ describe('the requests it makes', () => {
     await new NagashimaSpaLand({config: {apiBase: API}}).getWaitRows();
     expect(urls).toEqual([`${API}/map/api/maps/767/waitingtime`, `${API}/map/api/maps/827/waitingtime`]);
   });
+
+  test('a spot keeps the kind of status the map sets on it', async () => {
+    const [a, b, c] = NAGASHIMA.spots;
+    // The per-spot answer carries spotOperationalStatusType; a spot without one has no kind.
+    const kinds: Record<number, unknown> = {[a.id]: 2, [b.id]: 1};
+    setHttpTransport(async (request) => {
+      if (request.url.endsWith('/waitingtime')) return new Response(JSON.stringify([a, b, c].map((spot) => ({spotId: spot.id}))));
+      const id = Number(request.url.split('/').pop());
+      const spot = [a, b, c].find((s) => s.id === id)!;
+      return new Response(JSON.stringify({spot: id in kinds ? {...spot, spotOperationalStatusType: kinds[id]} : spot}));
+    });
+    const spots = await new NagashimaSpaLand({config: {apiBase: API}}).getSpots();
+    expect(spots.map((spot) => spot.statusKind)).toEqual([2, 1, null]);
+  }, 30_000);
 
   test('a spot the map answers oddly for is left out, not an error', async () => {
     // 404, a body that is not the spot asked for, and a body that is not JSON.
@@ -413,33 +428,55 @@ describe('platinumLiveData', () => {
     expect(liveOf(live, String(b.id))?.status).toBe('CLOSED');
   });
 
-  test('only a row that reports a wait publishes a wait', () => {
+  test('only a waiting-time row publishes a wait; a crowd-level row gets no entry', () => {
     const [a, b, c, d] = NAGASHIMA_RIDES;
     const live = platinumLiveData([a, b, c, d], [
-      // Ticket distribution and a crowd level: their numbers are not a standby wait.
+      // Kind 2, a waiting time: "at most 15" is published as 15.
       row(a.id, {statusType: 2, waitingTime: 15, waitingTimeType: 1}),
-      row(b.id, {statusType: 0, waitingTime: 0}),
-      // The flags still hold whatever the row reports.
-      row(c.id, {statusType: 2, isTemporallyPaused: true}),
-      row(d.id, {statusType: 0, isTemporallyClosed: true}),
+      // Kind 1, a crowd level: the map does not show this number at all.
+      row(b.id, {statusType: 1, waitingTime: 10, waitingTimeType: 1}),
+      // The flags hold whatever kind the row is.
+      row(c.id, {statusType: 1, isTemporallyPaused: true}),
+      row(d.id, {statusType: 1, isTemporallyClosed: true}),
     ], 'open', OPEN);
-    expect(liveOf(live, String(a.id))).toBeUndefined();
+    expect(liveOf(live, String(a.id))).toEqual({id: String(a.id), status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
     expect(liveOf(live, String(b.id))).toBeUndefined();
     expect(liveOf(live, String(c.id))?.status).toBe('DOWN');
     expect(liveOf(live, String(d.id))?.status).toBe('CLOSED');
   });
 
-  test('the fixture read just before the close: no ticket or crowd row reads as a wait', () => {
+  test('a row with no kind takes the spot\'s, as the map does', () => {
+    const [a, b, c] = NAGASHIMA_RIDES;
+    const live = platinumLiveData([
+      {...a, statusKind: 2},
+      {...b, statusKind: 1},
+      {...c, statusKind: 0},
+    ], [
+      row(a.id, {statusType: 0, waitingTime: 25}),
+      row(b.id, {statusType: 0, waitingTime: 25}),
+      row(c.id, {statusType: 0, waitingTime: 25}),
+    ], 'open', OPEN);
+    expect(liveOf(live, String(a.id))?.queue).toEqual({STANDBY: {waitTime: 25}});
+    expect(liveOf(live, String(b.id))).toBeUndefined();
+    // Tokyo Joypolis's rows and spots both read 0 after the close: no wait from either.
+    expect(liveOf(live, String(c.id))).toBeUndefined();
+    // A row's own kind wins over the spot's.
+    expect(platinumLiveData([{...a, statusKind: 1}], [row(a.id, {statusType: 2})], 'open', OPEN)[0].status).toBe('OPERATING');
+  });
+
+  test('the fixture read just before the close: only waiting-time rides publish waits', () => {
     // 16:20 in Tokyo, inside the hours, after every stamp of the 14th.
     const late = new Date('2026-12-14T16:20:00+09:00');
     const live = platinumLiveData(NAGASHIMA_RIDES, NAGASHIMA.waitingtime, 'open', late);
     const kinds = new Map(NAGASHIMA.waitingtime.map((r) => [String(r.spotId), r.statusType]));
-    for (const entry of live) {
-      if (entry.status === 'OPERATING') expect(kinds.get(entry.id), entry.id).toBe(1);
-    }
-    // Arashi reports ticket distribution ("under 15"): no entry, not a 15 minute wait.
-    expect(liveOf(live, String(ride(NAGASHIMA_RIDES, 'Arashi').id))).toBeUndefined();
-    // The ride announced for summer 2027 reports a crowd level stamped in November.
+    const operating = live.filter((l) => l.status === 'OPERATING');
+    expect(operating.length).toBeGreaterThan(0);
+    for (const entry of operating) expect(kinds.get(entry.id), entry.id).toBe(2);
+    // Arashi shows a waiting time, "at most 15 minutes" (15分以下 on the map).
+    expect(liveOf(live, String(ride(NAGASHIMA_RIDES, 'Arashi').id))).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
+    // Balloon Race shows a crowd level; its row's "0" stamped that morning is not a wait.
+    expect(liveOf(live, String(ride(NAGASHIMA_RIDES, 'Balloon Race').id))).toBeUndefined();
+    // The ride announced for summer 2027 has no kind and a row stamped in November.
     const summer = NAGASHIMA_RIDES.find((r) => r.title.startsWith('Summer 2027'))!;
     expect(liveOf(live, String(summer.id))?.status).toBe('CLOSED');
     for (const title of ['Shuttle Loop', 'Merry-go-round', "Children's car", "Children's Coaster"]) {
