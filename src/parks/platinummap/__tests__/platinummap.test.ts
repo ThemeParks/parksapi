@@ -370,6 +370,83 @@ describe('platinumLiveData', () => {
     expect(platinumLiveData([b], [row(b.id, {waitingTimeUpdatedAt: '2026-12-14T06:09:00Z'})], 'unknown', at, 120)[0].status).toBe('OPERATING');
   });
 
+  test('inside the hours, a row the feed kept from another day is CLOSED', () => {
+    // The fixture's rows read at 10:00 the next morning, inside the hours: every
+    // one was stamped on the 14th or before, so none is today's reading. Without
+    // the stamp check, Shuttle Loop (stamped 12 Dec), Merry-go-round (3 Dec) and
+    // Children's car (17 Nov) published OPERATING with a 0 minute wait.
+    const nextMorning = new Date('2026-12-15T10:00:00+09:00');
+    const live = platinumLiveData(NAGASHIMA_RIDES, NAGASHIMA.waitingtime, 'open', nextMorning);
+    expect(live).toHaveLength(57);
+    for (const entry of live) {
+      expect(entry, entry.id).toEqual({id: entry.id, status: 'CLOSED'});
+    }
+  });
+
+  test('inside the hours, the stamp has to fall on today in the park, not in UTC', () => {
+    const [a, b, c, d] = NAGASHIMA_RIDES;
+    const live = platinumLiveData([a, b, c, d], [
+      // 00:30 on the 14th in Tokyo, still the 13th in UTC: today's.
+      row(a.id, {waitingTimeUpdatedAt: '2026-12-13T15:30:00Z'}),
+      // 23:50 on the 13th in Tokyo: yesterday's.
+      row(b.id, {waitingTimeUpdatedAt: '2026-12-13T14:50:00Z'}),
+      // Stamped at 09:29 and unchanged since: a status that held all morning still counts.
+      row(c.id, {waitingTimeUpdatedAt: '2026-12-14T00:29:05Z'}),
+      // No stamp at all: nothing says it is today's.
+      row(d.id, {waitingTimeUpdatedAt: null}),
+    ], 'open', OPEN);
+    expect(liveOf(live, String(a.id))?.status).toBe('OPERATING');
+    expect(liveOf(live, String(b.id))?.status).toBe('CLOSED');
+    expect(liveOf(live, String(c.id))?.status).toBe('OPERATING');
+    expect(liveOf(live, String(d.id))?.status).toBe('CLOSED');
+    // The park's day is the destination's timezone: read as UTC, row a would be yesterday's.
+    expect(platinumLiveData([a], [row(a.id, {waitingTimeUpdatedAt: '2026-12-13T15:30:00Z'})], 'open', OPEN, 60, 'UTC')[0].status).toBe('CLOSED');
+  });
+
+  test('inside the hours, a stamp from the future is not a reading', () => {
+    const [a, b] = NAGASHIMA_RIDES;
+    const live = platinumLiveData([a, b], [
+      row(a.id, {waitingTimeUpdatedAt: '2026-12-14T04:04:00Z'}), // 4 minutes ahead of 13:00 Tokyo
+      row(b.id, {waitingTimeUpdatedAt: '2026-12-14T04:30:00Z'}), // 30 minutes ahead
+    ], 'open', OPEN);
+    expect(liveOf(live, String(a.id))?.status).toBe('OPERATING');
+    expect(liveOf(live, String(b.id))?.status).toBe('CLOSED');
+  });
+
+  test('only a row that reports a wait publishes a wait', () => {
+    const [a, b, c, d] = NAGASHIMA_RIDES;
+    const live = platinumLiveData([a, b, c, d], [
+      // Ticket distribution and a crowd level: their numbers are not a standby wait.
+      row(a.id, {statusType: 2, waitingTime: 15, waitingTimeType: 1}),
+      row(b.id, {statusType: 0, waitingTime: 0}),
+      // The flags still hold whatever the row reports.
+      row(c.id, {statusType: 2, isTemporallyPaused: true}),
+      row(d.id, {statusType: 0, isTemporallyClosed: true}),
+    ], 'open', OPEN);
+    expect(liveOf(live, String(a.id))).toBeUndefined();
+    expect(liveOf(live, String(b.id))).toBeUndefined();
+    expect(liveOf(live, String(c.id))?.status).toBe('DOWN');
+    expect(liveOf(live, String(d.id))?.status).toBe('CLOSED');
+  });
+
+  test('the fixture read just before the close: no ticket or crowd row reads as a wait', () => {
+    // 16:20 in Tokyo, inside the hours, after every stamp of the 14th.
+    const late = new Date('2026-12-14T16:20:00+09:00');
+    const live = platinumLiveData(NAGASHIMA_RIDES, NAGASHIMA.waitingtime, 'open', late);
+    const kinds = new Map(NAGASHIMA.waitingtime.map((r) => [String(r.spotId), r.statusType]));
+    for (const entry of live) {
+      if (entry.status === 'OPERATING') expect(kinds.get(entry.id), entry.id).toBe(1);
+    }
+    // Arashi reports ticket distribution ("under 15"): no entry, not a 15 minute wait.
+    expect(liveOf(live, String(ride(NAGASHIMA_RIDES, 'Arashi').id))).toBeUndefined();
+    // The ride announced for summer 2027 reports a crowd level stamped in November.
+    const summer = NAGASHIMA_RIDES.find((r) => r.title.startsWith('Summer 2027'))!;
+    expect(liveOf(live, String(summer.id))?.status).toBe('CLOSED');
+    for (const title of ['Shuttle Loop', 'Merry-go-round', "Children's car", "Children's Coaster"]) {
+      expect(liveOf(live, String(ride(NAGASHIMA_RIDES, title).id))?.status, title).toBe('CLOSED');
+    }
+  });
+
   test('a feed that is not a list is no rows', () => {
     expect(platinumWaitRows({error: 'maintenance'})).toEqual([]);
     expect(platinumWaitRows('<html>')).toEqual([]);

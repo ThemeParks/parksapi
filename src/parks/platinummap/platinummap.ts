@@ -15,11 +15,13 @@
  *
  * - a row's `statusType` is the kind of status the spot reports (a wait,
  *   ticket distribution, crowd), not whether it is running. Whether it is
- *   running is read from the flags, the wait and the park's hours;
+ *   running is read from the flags, the wait and the park's hours, and only
+ *   a wait row's number is published as a wait;
  * - the rows outlive the day. Hours after the park shut, rides still show the
- *   wait they were last stamped with, so inside published hours a visible wait
- *   is a reading and outside them every ride is closed. Where no hours are
- *   published, a row counts only while its stamp is recent.
+ *   wait they were last stamped with, and "0 minute" rows linger for weeks.
+ *   Outside published hours every ride is closed; inside them a row counts
+ *   only when it was stamped that day. Where no hours are published, a row
+ *   counts only while its stamp is recent.
  *
  * A spot is known only through the wait feed: a ride the feed never lists has
  * no entity here.
@@ -110,20 +112,56 @@ export function platinumMinutes(raw: unknown): number | null {
   return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : null;
 }
 
+/** `statusType` of a row that reports a standby wait. */
+export const PLATINUM_STATUS_WAIT = 1;
+
+/** How far a stamp may run ahead of our clock and still be the park's clock, not a reading from the future. */
+const CLOCK_SKEW_MS = 5 * 60_000;
+
+/**
+ * Whether a row is a reading for now rather than one the feed kept.
+ *
+ * The feed keeps rows for weeks: after a shut day it still shows paused rides
+ * and "0 minute" waits stamped days or weeks ago, and inside the hours those
+ * look exactly like live ones. So a row always has to carry a stamp:
+ *
+ * - outside the park's hours, no row is current;
+ * - inside them, a row is current when it was stamped on today's date in the
+ *   park. Not within `staleMinutes`: a ride whose status holds all day keeps
+ *   its morning stamp (a priority-ticket row stamped 09:29 was still in the
+ *   feed, unchanged, at the close);
+ * - where the hours are unknown, a row is current only while its stamp is
+ *   within `staleMinutes`.
+ */
+function platinumRowIsCurrent(
+  row: PlatinumWaitRow,
+  window: PlatinumWindow,
+  now: Date,
+  staleMs: number,
+  timezone: string,
+): boolean {
+  if (window === 'closed') return false;
+  const stamp = Date.parse(String(row.waitingTimeUpdatedAt ?? ''));
+  if (!Number.isFinite(stamp)) return false;
+  const age = now.getTime() - stamp;
+  if (age < -CLOCK_SKEW_MS) return false;
+  if (window === 'open') return formatDate(new Date(stamp), timezone) === formatDate(now, timezone);
+  return age <= staleMs;
+}
+
 /**
  * Live data for a park's rides.
  *
  * - a ride the feed does not list gets no entry at all;
- * - outside the park's hours, a ride the park has closed, and a row that is
- *   no longer current, are CLOSED, whatever number or flag the row still
- *   carries. Where the hours are unknown a row is current only while its
- *   stamp is within `staleMinutes` (a stamp a little ahead of the clock is
- *   the park's clock, not a reading from the future). The feed keeps rows
- *   for weeks: after a shut day it still shows paused rides and "0 minute"
- *   waits stamped days or weeks ago;
+ * - a ride the park has closed, and a row that is not current (see
+ *   platinumRowIsCurrent), are CLOSED, whatever number or flag the row still
+ *   carries;
  * - a ride the park has paused, on a current row, is DOWN;
- * - a visible wait on a current row is OPERATING with its number, "under 10"
- *   and "10 or more" published as 10;
+ * - a visible wait on a current row that reports a wait (`statusType` 1) is
+ *   OPERATING with its number, "under 10" and "10 or more" published as 10;
+ * - a current row that reports something other than a wait (ticket
+ *   distribution, a crowd level) gets no entry. Its number is not known to
+ *   be a standby wait, and the row does not say whether the ride is running;
  * - anything else is CLOSED.
  */
 export function platinumLiveData(
@@ -132,12 +170,12 @@ export function platinumLiveData(
   window: PlatinumWindow,
   now: Date,
   staleMinutes = 60,
+  timezone = 'Asia/Tokyo',
 ): LiveData[] {
   const byId = new Map<number, PlatinumWaitRow>();
   for (const row of rows) {
     if (typeof row.spotId === 'number' && !byId.has(row.spotId)) byId.set(row.spotId, row);
   }
-  const nowMs = now.getTime();
   const staleMs = Math.max(0, Number(staleMinutes) || 0) * 60_000;
 
   const out: LiveData[] = [];
@@ -145,11 +183,7 @@ export function platinumLiveData(
     const row = byId.get(ride.id);
     if (!row) continue;
     const id = String(ride.id);
-    const stamp = Date.parse(String(row.waitingTimeUpdatedAt ?? ''));
-    const age = nowMs - stamp;
-    const current = window === 'open'
-      || (window === 'unknown' && Number.isFinite(stamp) && age <= staleMs && age >= -5 * 60_000);
-    if (!current || row.isTemporallyClosed) {
+    if (!platinumRowIsCurrent(row, window, now, staleMs, timezone) || row.isTemporallyClosed) {
       out.push({id, status: 'CLOSED'} as LiveData);
       continue;
     }
@@ -157,6 +191,7 @@ export function platinumLiveData(
       out.push({id, status: 'DOWN'} as LiveData);
       continue;
     }
+    if (row.statusType !== PLATINUM_STATUS_WAIT) continue;
     const waitTime = platinumMinutes(row.waitingTime);
     if (row.waitingTimeVisible && waitTime !== null) {
       out.push({id, status: 'OPERATING', queue: {STANDBY: {waitTime}}} as LiveData);
@@ -381,7 +416,7 @@ class PlatinumMapBase extends Destination {
   protected async buildLiveData(): Promise<LiveData[]> {
     const now = new Date();
     const [rides, rows, window] = await Promise.all([this.getRides(), this.getWaitRows(), this.getParkWindow(now)]);
-    return platinumLiveData(rides, rows, window, now, Number(this.staleMinutes) || 0);
+    return platinumLiveData(rides, rows, window, now, Number(this.staleMinutes) || 0, this.timezone);
   }
 
   /** A failed calendar is "unknown", so it cannot close a park. */
