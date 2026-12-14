@@ -1,0 +1,403 @@
+[
+ {
+  "attractionId": 29,
+  "attractionName": "Kvasten",
+  "today": null,
+  "nextOpeningDay": null,
+  "seasonSchedule": []
+ },
+ {
+  "attractionId": 48,
+  "attractionName": "Nyckelpigan",
+  "today": null,
+  "nextOpeningDay": {
+   "date": "2026-12-05",
+   "operatingTimes": [
+    {
+     "opensOn": "2026-12-05T09:45:00",
+     "closesOn": "2026-12-05T10:00:00",
+     "operatingTimeType": "RelativeTime",
+     "operatingPeriodType": "Ordinary",
+     "isOpenToPublic": false
+    },
+    {
+     "opensOn": "2026-12-05T10:00:00",
+     "closesOn": "2026-12-05T16:00:00",
+     "operatingTimeType": "Ordinary",
+     "operatingPeriodType": "Ordinary",
+     "isOpenToPublic": true
+    },
+    {
+     "opensOn": "2026-12-05T16:00:00",
+     "closesOn": "2026-12-05T16:15:00",
+     "operatingTimeType": "RelativeTime",
+     "operatingPeriodType": "Ordinary",
+     "isOpenToPublic": false
+    }
+   ]
+  },
+  "seasonSchedule": [
+   {
+    "date": "2026-12-05",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-05T09:45:00",
+      "closesOn": "2026-12-05T10:00:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     },
+     {
+      "opensOn": "2026-12-05T10:00:00",
+      "closesOn": "2026-12-05T16:00:00",
+      "operatingTimeType": "Ordinary",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     },
+     {
+      "opensOn": "2026-12-05T16:00:00",
+      "closesOn": "2026-12-05T16:15:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     }
+    ]
+   },
+   {
+    "date": "2026-12-06",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-06T09:45:00",
+      "closesOn": "2026-12-06T10:00:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     },
+     {
+      "opensOn": "2026-12-06T10:00:00",
+      "closesOn": "2026-12-06T16:00:00",
+      "operatingTimeType": "Ordinary",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     },
+     {
+      "opensOn": "2026-12-06T16:00:00",
+      "closesOn": "2026-12-06T16:15:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     }
+    ]
+   },
+   {
+    "date": "2026-12-12",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-12T09:45:00",
+      "closesOn": "2026-12-12T10:00:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     },
+     {
+      "opensOn": "2026-12-12T10:00:00",
+      "closesOn": "2026-12-12T16:00:00",
+      "operatingTimeType": "Ordinary",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     },
+     {
+      "opensOn": "2026-12-12T16:00:00",
+      "closesOn": "2026-12-12T16:15:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "attractionId": 57,
+  "attractionName": "Tuff Tuff Tåget",
+  "today": null,
+  "nextOpeningDay": {
+   "date": "2026-12-05",
+   "operatingTimes": [
+    {
+     "opensOn": "2026-12-05T09:45:00",
+     "closesOn": "2026-12-05T10:00:00",
+     "operatingTimeType": "RelativeTime",
+     "operatingPeriodType": "Ordinary",
+     "isOpenToPublic": false
+    },
+    {
+     "opensOn": "2026-12-05T10:00:00",
+     "closesOn": "2026-12-05T16:00:00",
+     "operatingTimeType": "Custom",
+     "operatingPeriodType": "Ordinary",
+     "isOpenToPublic": true
+    },
+    {
+     "opensOn": "2026-12-05T16:00:00",
+     "closesOn": "2026-12-05T16:15:00",
+     "operatingTimeType": "RelativeTime",
+     "operatingPeriodType": "Ordinary",
+     "isOpenToPublic": false
+    }
+   ]
+  },
+  "seasonSchedule": [
+   {
+    "date": "2026-12-05",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-05T09:45:00",
+      "closesOn": "2026-12-05T10:00:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     },
+     {
+      "opensOn": "2026-12-05T10:00:00",
+      "closesOn": "2026-12-05T16:00:00",
+      "operatingTimeType": "Custom",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     },
+     {
+      "opensOn": "2026-12-05T16:00:00",
+      "closesOn": "2026-12-05T16:15:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     }
+    ]
+   },
+   {
+    "date": "2026-12-06",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-06T09:45:00",
+      "closesOn": "2026-12-06T10:00:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     },
+     {
+      "opensOn": "2026-12-06T10:00:00",
+      "closesOn": "2026-12-06T16:00:00",
+      "operatingTimeType": "Ordinary",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     },
+     {
+      "opensOn": "2026-12-06T16:00:00",
+      "closesOn": "2026-12-06T16:15:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     }
+    ]
+   },
+   {
+    "date": "2026-12-12",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-12T09:45:00",
+      "closesOn": "2026-12-12T10:00:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     },
+     {
+      "opensOn": "2026-12-12T10:00:00",
+      "closesOn": "2026-12-12T16:00:00",
+      "operatingTimeType": "Ordinary",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     },
+     {
+      "opensOn": "2026-12-12T16:00:00",
+      "closesOn": "2026-12-12T16:15:00",
+      "operatingTimeType": "RelativeTime",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "attractionId": 308,
+  "attractionName": "Entré Tyrol",
+  "today": null,
+  "nextOpeningDay": {
+   "date": "2026-12-05",
+   "operatingTimes": [
+    {
+     "opensOn": "2026-12-05T10:00:00",
+     "closesOn": "2026-12-05T16:00:00",
+     "operatingTimeType": "None",
+     "operatingPeriodType": "Ordinary",
+     "isOpenToPublic": true
+    }
+   ]
+  },
+  "seasonSchedule": [
+   {
+    "date": "2026-12-05",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-05T10:00:00",
+      "closesOn": "2026-12-05T16:00:00",
+      "operatingTimeType": "None",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     }
+    ]
+   },
+   {
+    "date": "2026-12-06",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-06T10:00:00",
+      "closesOn": "2026-12-06T16:00:00",
+      "operatingTimeType": "None",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     }
+    ]
+   },
+   {
+    "date": "2026-12-12",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-12T10:00:00",
+      "closesOn": "2026-12-12T16:00:00",
+      "operatingTimeType": "None",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "attractionId": 323,
+  "attractionName": "Grönan Live Confirmed",
+  "today": null,
+  "nextOpeningDay": {
+   "date": "2026-12-05",
+   "operatingTimes": [
+    {
+     "opensOn": "2026-12-05T10:00:00",
+     "closesOn": "2026-12-05T16:00:00",
+     "operatingTimeType": "None",
+     "operatingPeriodType": "Ordinary",
+     "isOpenToPublic": true
+    }
+   ]
+  },
+  "seasonSchedule": [
+   {
+    "date": "2026-12-05",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-05T10:00:00",
+      "closesOn": "2026-12-05T16:00:00",
+      "operatingTimeType": "None",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     }
+    ]
+   },
+   {
+    "date": "2026-12-06",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-06T10:00:00",
+      "closesOn": "2026-12-06T16:00:00",
+      "operatingTimeType": "None",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     }
+    ]
+   },
+   {
+    "date": "2026-12-12",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-12T10:00:00",
+      "closesOn": "2026-12-12T16:00:00",
+      "operatingTimeType": "None",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "attractionId": 324,
+  "attractionName": "Spindeln",
+  "today": null,
+  "nextOpeningDay": null,
+  "seasonSchedule": []
+ },
+ {
+  "attractionId": 325,
+  "attractionName": "Jultomten",
+  "today": null,
+  "nextOpeningDay": {
+   "date": "2026-12-05",
+   "operatingTimes": [
+    {
+     "opensOn": "2026-12-05T10:00:00",
+     "closesOn": "2026-12-05T16:00:00",
+     "operatingTimeType": "None",
+     "operatingPeriodType": "Ordinary",
+     "isOpenToPublic": true
+    }
+   ]
+  },
+  "seasonSchedule": [
+   {
+    "date": "2026-12-05",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-05T10:00:00",
+      "closesOn": "2026-12-05T16:00:00",
+      "operatingTimeType": "None",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     }
+    ]
+   },
+   {
+    "date": "2026-12-06",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-06T10:00:00",
+      "closesOn": "2026-12-06T16:00:00",
+      "operatingTimeType": "None",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     }
+    ]
+   },
+   {
+    "date": "2026-12-12",
+    "operatingTimes": [
+     {
+      "opensOn": "2026-12-12T10:00:00",
+      "closesOn": "2026-12-12T16:00:00",
+      "operatingTimeType": "None",
+      "operatingPeriodType": "Ordinary",
+      "isOpenToPublic": true
+     }
+    ]
+   }
+  ]
+ }
+]
