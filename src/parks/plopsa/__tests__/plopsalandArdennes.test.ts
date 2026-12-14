@@ -258,10 +258,13 @@ describe('reading the pages', () => {
     ]);
   });
 
-  test('the tag is found whatever its case', () => {
-    // HTML tag names are case-insensitive.
-    const upper = page({1: {label: 'A Ride', type: 'Attraction'}}).replaceAll('<script', '<SCRIPT').replaceAll('</script>', '</SCRIPT>');
+  test('the tag is found whatever its case, and with a space before its close', () => {
+    // HTML tag names are case-insensitive, and whitespace may precede ">".
+    const ride = {1: {label: 'A Ride', type: 'Attraction'}};
+    const upper = page(ride).replaceAll('<script', '<SCRIPT').replaceAll('</script>', '</SCRIPT>');
+    const spaced = page(ride).replace('</script>', '</script >\n<p>after</p>');
     expect(ardennesParkPlan(upper)).toEqual([{id: '1', name: 'A Ride', type: 'Attraction'}]);
+    expect(ardennesParkPlan(spaced)).toEqual([{id: '1', name: 'A Ride', type: 'Attraction'}]);
   });
 
   test('a name the plan stores encoded is decoded', () => {

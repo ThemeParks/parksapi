@@ -83,7 +83,7 @@ function isObject(x: unknown): x is Record<string, any> {
 
 /** The settings a park page embeds for its scripts, or null when it has none. */
 function drupalSettings(html: string): Record<string, any> | null {
-  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     if (!/\btype="application\/json"/.test(match[1])) continue;
     if (!/\bdata-drupal-selector="drupal-settings-json"/.test(match[1])) continue;
     try {
