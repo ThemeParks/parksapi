@@ -69,6 +69,15 @@ const JOYPOLIS_DAY: PlatinumWaitRow[] = fixture('joypolis-inside-hours-2026-12-1
 const JOYPOLIS_EARLY: PlatinumWaitRow[] = fixture('joypolis-before-open-2026-12-15.json').waitingtime;
 /** Nagashima Spa Land's wait feed at 16:22 on 2026-12-15, and each ride's record, which holds the label it shows. */
 const NAGASHIMA_DAY: {readAt: string; waitingtime: PlatinumWaitRow[]; records: Records} = fixture('nagashima-inside-hours-2026-12-15.json');
+// The spot list was captured without each spot's operational status type. Each
+// ride's own record, read the next day, carries it: give the rides theirs, as
+// getSpots does, so the list is the one the park builds.
+for (const spot of NAGASHIMA.spots) {
+  const kind = NAGASHIMA_DAY.records[String(spot.id)]?.spotOperationalStatusType;
+  if (typeof kind === 'number') spot.statusKind = kind;
+}
+/** Nagashima Spa Land's announcement of a ride opening in summer 2027: a ride category, no status of any kind. */
+const STAR_SHAPE = 'Summer 2027 - Launching Star Shape';
 /** Tokyo Joypolis's hours page, which states today's hours in a short script. */
 const JOYPOLIS_OPENTIME = readFileSync(resolve(here, 'fixtures', 'joypolis-opentime-2026-12-15.html'), 'utf8');
 const CALENDAR_JANUARY = readFileSync(resolve(here, 'fixtures', 'nagashima-calendar-2027-01.html'), 'utf8');
@@ -432,6 +441,30 @@ describe('which spots are rides', () => {
     expect(platinumRides(spots, ['attractions']).map((r) => r.id)).toEqual([2]);
   });
 
+  test('a park whose rides all carry a status can ask for that: a spot with none is not a ride yet', () => {
+    const spots: PlatinumSpot[] = [
+      {id: 1, title: 'Wait', categories: ['thrill'], statusKind: 2},
+      {id: 2, title: 'Label', categories: ['thrill'], statusKind: 1},
+      {id: 3, title: 'Announcement', categories: ['thrill'], statusKind: 0},
+      {id: 4, title: 'Unread', categories: ['thrill']},
+      {id: 5, title: 'Other kind', categories: ['thrill'], statusKind: 7},
+    ];
+    expect(platinumRides(spots, ['thrill'], {needStatus: true}).map((r) => r.id)).toEqual([2, 1]);
+    expect(platinumRides(spots, ['thrill']).map((r) => r.id)).toHaveLength(5);
+  });
+
+  test('Nagashima Spa Land leaves out its summer 2027 announcement, and only that', async () => {
+    const rides = await new Probe().getRides();
+    expect(rides).toHaveLength(56);
+    expect(rides.some((r) => r.title === STAR_SHAPE)).toBe(false);
+    expect(NAGASHIMA_RIDES.filter((r) => !rides.some((x) => x.id === r.id)).map((r) => r.title)).toEqual([STAR_SHAPE]);
+  });
+
+  test('Tokyo Joypolis keeps every ride: its spots carry no status type at all', () => {
+    expect(JOYPOLIS_RIDES.every((r) => !r.statusKind)).toBe(true);
+    expect(new TokyoJoypolis({config: {apiBase: API}})['ridesNeedStatus']).toBe(false);
+  });
+
   test('a leading star is the park marking a ride that sells priority tickets', () => {
     expect(platinumRideTitle('★ Steel Dragon 2000')).toBe('Steel Dragon 2000');
     expect(platinumRideTitle('  Star Flyer ')).toBe('Star Flyer');
@@ -450,19 +483,19 @@ describe('buildEntityList', () => {
       destinationId: 'nagashimaspaland',
     });
     const attractions = entities.filter((e) => e.entityType === 'ATTRACTION');
-    expect(attractions).toHaveLength(57);
+    expect(attractions).toHaveLength(56);
     const steelDragon = attractions.find((e) => e.name === 'Steel Dragon 2000')!;
     expect(steelDragon.id).toBe(String(ride(NAGASHIMA_RIDES, 'Steel Dragon 2000').id));
     expect(steelDragon.attractionType).toBe('RIDE');
     expect(steelDragon.location).toEqual({latitude: 35.0322695040645, longitude: 136.733519004645});
-    expect(new Set(attractions.map((a) => a.id)).size).toBe(57);
+    expect(new Set(attractions.map((a) => a.id)).size).toBe(56);
   });
 
   test('a ride the map no longer has is not published', async () => {
     // The wait feed lists three spots the map answers 404 for across the two parks.
     expect(NAGASHIMA.waitingtime.length - NAGASHIMA.spots.length).toBe(2);
     const entities = await new Probe().entities();
-    expect(entities.filter((e) => e.entityType === 'ATTRACTION')).toHaveLength(57);
+    expect(entities.filter((e) => e.entityType === 'ATTRACTION')).toHaveLength(56);
   });
 });
 
@@ -922,7 +955,7 @@ describe('the park buildLiveData', () => {
   test('uses the calendar to shut the rides after the close', async () => {
     at(SHUT);
     const live = await new Probe().live();
-    expect(live).toHaveLength(57);
+    expect(live).toHaveLength(56);
     expect(live.every((l) => l.status === 'CLOSED')).toBe(true);
   });
 
@@ -940,7 +973,7 @@ describe('the park buildLiveData', () => {
       throw new Error('upstream down');
     };
     const live = await probe.live();
-    expect(live).toHaveLength(57);
+    expect(live).toHaveLength(56);
     expect(live.every((l) => l.status === 'CLOSED')).toBe(true);
   });
 
