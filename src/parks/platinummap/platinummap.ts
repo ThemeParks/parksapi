@@ -555,6 +555,11 @@ class PlatinumMapBase extends Destination {
   protected waitDisplay: PlatinumWaitDisplay = 'kind';
   /** What the park's crowd-status labels mean. Empty: the park shows none, and none are read. */
   protected crowdTable: PlatinumCrowdTable = {};
+  /**
+   * Whether every ride takes the park's pin. For a park whose map is a drawing,
+   * not a map: its spots' coordinates are points on the drawing, not places.
+   */
+  protected ridesAtParkPin: boolean = false;
   /** Whether a ride must say how its status is shown: see platinumRides. */
   protected ridesNeedStatus: boolean = false;
 
@@ -729,7 +734,8 @@ class PlatinumMapBase extends Destination {
         destinationId: this.destinationId,
         timezone: this.timezone,
       } as Entity;
-      if (ride.lat !== null && ride.lng !== null) entity.location = {latitude: ride.lat, longitude: ride.lng};
+      if (this.ridesAtParkPin) entity.location = {latitude: this.latitude, longitude: this.longitude};
+      else if (ride.lat !== null && ride.lng !== null) entity.location = {latitude: ride.lat, longitude: ride.lng};
       return entity;
     });
 
@@ -902,6 +908,10 @@ export class TokyoJoypolis extends PlatinumMapBase {
     this.rideCategories = ['Attractions'];
     this.waitDisplay = 'stamp';
     this.staleMinutes = 15;
+    // Its map is an isometric drawing of three indoor floors. The platform plots
+    // each ride's place on that drawing as coordinates, which spill outside the
+    // building (13 of 21, read on 2026-12-15; Halfpipe Tokyo 130 m east of it).
+    this.ridesAtParkPin = true;
   }
 
   /** Today's hours, as the park's page states them. */
