@@ -240,6 +240,10 @@ class JoyProbe extends TokyoJoypolis {
   schedules(): Promise<EntitySchedule[]> {
     return this.getSchedules();
   }
+
+  entities(): Promise<Entity[]> {
+    return this.getEntities();
+  }
 }
 
 afterEach(() => {
@@ -489,6 +493,25 @@ describe('buildEntityList', () => {
     expect(steelDragon.attractionType).toBe('RIDE');
     expect(steelDragon.location).toEqual({latitude: 35.0322695040645, longitude: 136.733519004645});
     expect(new Set(attractions.map((a) => a.id)).size).toBe(56);
+  });
+
+  test('Tokyo Joypolis: every ride takes the park\'s pin, not its place on the floor drawing', async () => {
+    const entities = await new JoyProbe().entities();
+    const park = entities.find((e) => e.entityType === 'PARK')!;
+    expect(park.location).toEqual({latitude: 35.628508, longitude: 139.775161});
+    const attractions = entities.filter((e) => e.entityType === 'ATTRACTION');
+    expect(attractions).toHaveLength(21);
+    // The map's spots are points on a three-floor isometric drawing: Halfpipe
+    // Tokyo sits 130 m east of the park's pin, outside the building.
+    expect(ride(JOYPOLIS_RIDES, 'Halfpipe Tokyo').lng).toBeGreaterThan(139.7765);
+    for (const a of attractions) expect(a.location, String(a.name)).toEqual(park.location);
+  });
+
+  test('Nagashima Spa Land keeps each ride\'s own pin', async () => {
+    const entities = await new Probe().entities();
+    const park = entities.find((e) => e.entityType === 'PARK')!;
+    const attractions = entities.filter((e) => e.entityType === 'ATTRACTION');
+    expect(attractions.filter((a) => a.location?.latitude === park.location?.latitude)).toHaveLength(0);
   });
 
   test('a ride the map no longer has is not published', async () => {
