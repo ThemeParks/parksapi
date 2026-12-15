@@ -1,0 +1,2843 @@
+{
+ "readAt": "2026-12-15T07:22:33Z",
+ "recordsReadAt": "2026-12-15T08:12:05Z",
+ "waitingtime": [
+  {
+   "spotId": 312158,
+   "statusType": 1,
+   "waitingTime": 20,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T04:29:04.2648266Z"
+  },
+  {
+   "spotId": 490115,
+   "statusType": 2,
+   "waitingTime": 60,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": true,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-10-05T02:02:44.3464242Z"
+  },
+  {
+   "spotId": 490116,
+   "statusType": 2,
+   "waitingTime": 10,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T01:00:59.2529118Z"
+  },
+  {
+   "spotId": 490117,
+   "statusType": 1,
+   "waitingTime": 10,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": true,
+   "waitingTimeUpdatedAt": "2026-12-15T07:17:43.009256Z"
+  },
+  {
+   "spotId": 490118,
+   "statusType": 1,
+   "waitingTime": 20,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": true,
+   "waitingTimeUpdatedAt": "2026-12-15T07:10:12.2842185Z"
+  },
+  {
+   "spotId": 491474,
+   "statusType": 1,
+   "waitingTime": 20,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:57:31.8208852Z"
+  },
+  {
+   "spotId": 491530,
+   "statusType": 1,
+   "waitingTime": 30,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:22:29.1074252Z"
+  },
+  {
+   "spotId": 491531,
+   "statusType": 1,
+   "waitingTime": 45,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": true,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-24T00:29:52.8315376Z"
+  },
+  {
+   "spotId": 491532,
+   "statusType": 1,
+   "waitingTime": 15,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": true,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-23T01:05:09.0121378Z"
+  },
+  {
+   "spotId": 494706,
+   "statusType": 2,
+   "waitingTime": 5,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-14T00:29:11.2038108Z"
+  },
+  {
+   "spotId": 494709,
+   "statusType": 1,
+   "waitingTime": 30,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:53:50.6691035Z"
+  },
+  {
+   "spotId": 494710,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-12T00:29:54.6194992Z"
+  },
+  {
+   "spotId": 494711,
+   "statusType": 1,
+   "waitingTime": 20,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:57:35.8401184Z"
+  },
+  {
+   "spotId": 494713,
+   "statusType": 1,
+   "waitingTime": 30,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-13T22:32:23.9270902Z"
+  },
+  {
+   "spotId": 494714,
+   "statusType": 1,
+   "waitingTime": 20,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:57:41.3764323Z"
+  },
+  {
+   "spotId": 494716,
+   "statusType": 2,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-14T03:36:49.7525001Z"
+  },
+  {
+   "spotId": 494720,
+   "statusType": 1,
+   "waitingTime": 30,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T01:00:28.2609489Z"
+  },
+  {
+   "spotId": 494721,
+   "statusType": 2,
+   "waitingTime": 5,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": true,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-23T01:02:06.1107286Z"
+  },
+  {
+   "spotId": 494962,
+   "statusType": 1,
+   "waitingTime": 5,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-14T10:01:11.7129973Z"
+  },
+  {
+   "spotId": 494963,
+   "statusType": 1,
+   "waitingTime": 30,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:22:58.4606621Z"
+  },
+  {
+   "spotId": 494964,
+   "statusType": 1,
+   "waitingTime": 5,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T01:01:05.9824285Z"
+  },
+  {
+   "spotId": 494965,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-12T22:50:25.4891146Z"
+  },
+  {
+   "spotId": 494968,
+   "statusType": 1,
+   "waitingTime": 15,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T01:00:35.606377Z"
+  },
+  {
+   "spotId": 494971,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-07-14T06:52:25.0142509Z"
+  },
+  {
+   "spotId": 494973,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-06T03:41:33.9405033Z"
+  },
+  {
+   "spotId": 494974,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-07T01:10:01.3761915Z"
+  },
+  {
+   "spotId": 494975,
+   "statusType": 1,
+   "waitingTime": 10,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:56:33.0473248Z"
+  },
+  {
+   "spotId": 494994,
+   "statusType": 1,
+   "waitingTime": 10,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": true,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-23T01:04:16.5125323Z"
+  },
+  {
+   "spotId": 494997,
+   "statusType": 1,
+   "waitingTime": 10,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-12T01:54:31.0400832Z"
+  },
+  {
+   "spotId": 495613,
+   "statusType": 1,
+   "waitingTime": 10,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-11T01:24:08.7720988Z"
+  },
+  {
+   "spotId": 495730,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T02:04:34.2635785Z"
+  },
+  {
+   "spotId": 495733,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-11T02:01:09.3676755Z"
+  },
+  {
+   "spotId": 495734,
+   "statusType": 1,
+   "waitingTime": 20,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-14T01:45:20.4563726Z"
+  },
+  {
+   "spotId": 495736,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T01:00:20.756977Z"
+  },
+  {
+   "spotId": 495739,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:56:39.6507382Z"
+  },
+  {
+   "spotId": 495740,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-03T00:21:14.5816193Z"
+  },
+  {
+   "spotId": 495741,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:56:45.5762876Z"
+  },
+  {
+   "spotId": 530927,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 2,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-01T04:30:11.5341184Z"
+  },
+  {
+   "spotId": 530928,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T01:57:02.6443557Z"
+  },
+  {
+   "spotId": 530929,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T01:00:24.6573809Z"
+  },
+  {
+   "spotId": 530930,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T01:00:28.2611603Z"
+  },
+  {
+   "spotId": 530932,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-14T02:02:48.9223093Z"
+  },
+  {
+   "spotId": 530933,
+   "statusType": 1,
+   "waitingTime": 10,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T01:00:32.2808513Z"
+  },
+  {
+   "spotId": 530934,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-07T06:48:33.4627338Z"
+  },
+  {
+   "spotId": 530936,
+   "statusType": 1,
+   "waitingTime": 30,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:53:55.18489Z"
+  },
+  {
+   "spotId": 530938,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:23:06.6460749Z"
+  },
+  {
+   "spotId": 530939,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-14T00:48:54.3101655Z"
+  },
+  {
+   "spotId": 530940,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:23:15.0623788Z"
+  },
+  {
+   "spotId": 530942,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-15T00:53:59.8182573Z"
+  },
+  {
+   "spotId": 530943,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-06T03:25:24.2403376Z"
+  },
+  {
+   "spotId": 530944,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-03T01:59:28.6784594Z"
+  },
+  {
+   "spotId": 530945,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-17T05:15:13.5465081Z"
+  },
+  {
+   "spotId": 530948,
+   "statusType": 1,
+   "waitingTime": 10,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-26T03:56:03.5766359Z"
+  },
+  {
+   "spotId": 530949,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-10-12T02:09:32.4358175Z"
+  },
+  {
+   "spotId": 530951,
+   "statusType": 1,
+   "waitingTime": 30,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-30T01:24:03.2637462Z"
+  },
+  {
+   "spotId": 533890,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-10-12T02:09:37.6402865Z"
+  },
+  {
+   "spotId": 533955,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-09-23T22:37:32.7974649Z"
+  },
+  {
+   "spotId": 533964,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-07-10T02:04:24.1791295Z"
+  },
+  {
+   "spotId": 533965,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-10-12T02:09:43.099365Z"
+  },
+  {
+   "spotId": 533966,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-09-28T03:12:42.6853297Z"
+  },
+  {
+   "spotId": 533970,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-09-28T23:58:26.5901933Z"
+  },
+  {
+   "spotId": 533972,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-07-31T05:45:07.4360117Z"
+  },
+  {
+   "spotId": 533975,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-10-17T04:24:12.6101233Z"
+  },
+  {
+   "spotId": 533978,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-07-31T05:45:17.7113097Z"
+  },
+  {
+   "spotId": 549900,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-10-18T08:29:18.1292448Z"
+  },
+  {
+   "spotId": 549901,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-10-18T08:28:36.7969298Z"
+  },
+  {
+   "spotId": 549903,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-05T00:20:22.36478Z"
+  },
+  {
+   "spotId": 549905,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-25T06:17:19.8478355Z"
+  },
+  {
+   "spotId": 549906,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-14T06:03:41.8983081Z"
+  },
+  {
+   "spotId": 549907,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-12T08:13:19.1500407Z"
+  },
+  {
+   "spotId": 549908,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-12T05:34:40.5597001Z"
+  },
+  {
+   "spotId": 549910,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-12T08:43:02.1136316Z"
+  },
+  {
+   "spotId": 549912,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-21T00:42:41.1438701Z"
+  },
+  {
+   "spotId": 549914,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2025-12-24T09:20:27.7818732Z"
+  },
+  {
+   "spotId": 549918,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2025-12-24T09:24:11.2022998Z"
+  },
+  {
+   "spotId": 549919,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-05T07:02:07.7964498Z"
+  },
+  {
+   "spotId": 549920,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-20T03:15:43.1259212Z"
+  },
+  {
+   "spotId": 551897,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-12T05:56:47.183178Z"
+  },
+  {
+   "spotId": 580062,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-25T03:20:42.9794077Z"
+  },
+  {
+   "spotId": 582414,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-20T04:58:24.133221Z"
+  },
+  {
+   "spotId": 582415,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-20T04:58:42.1739472Z"
+  },
+  {
+   "spotId": 582441,
+   "statusType": 2,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-25T07:10:50.8517518Z"
+  },
+  {
+   "spotId": 582442,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-12T07:59:42.0547442Z"
+  },
+  {
+   "spotId": 582443,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-12T08:01:48.8871853Z"
+  },
+  {
+   "spotId": 582444,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T07:04:21.7085666Z"
+  },
+  {
+   "spotId": 582445,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T07:00:41.4585148Z"
+  },
+  {
+   "spotId": 582466,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-06-10T07:41:07.6410186Z"
+  },
+  {
+   "spotId": 582468,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-04T05:41:52.5522879Z"
+  },
+  {
+   "spotId": 582469,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-18T07:37:46.398793Z"
+  },
+  {
+   "spotId": 582470,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-12T05:55:39.3026911Z"
+  },
+  {
+   "spotId": 582471,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-12T08:29:26.549316Z"
+  },
+  {
+   "spotId": 582472,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-12T08:28:42.9665027Z"
+  },
+  {
+   "spotId": 582473,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-19T00:46:38.8745019Z"
+  },
+  {
+   "spotId": 582474,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-21T06:20:33.0619487Z"
+  },
+  {
+   "spotId": 582475,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-22T00:29:17.5857613Z"
+  },
+  {
+   "spotId": 582476,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-22T00:28:52.5756862Z"
+  },
+  {
+   "spotId": 582477,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T07:59:04.6355811Z"
+  },
+  {
+   "spotId": 582478,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-22T00:30:36.8665846Z"
+  },
+  {
+   "spotId": 582479,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-22T00:25:39.1600218Z"
+  },
+  {
+   "spotId": 582480,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T06:51:55.800692Z"
+  },
+  {
+   "spotId": 582481,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-19T00:08:15.4133745Z"
+  },
+  {
+   "spotId": 582482,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-15T06:07:04.9501469Z"
+  },
+  {
+   "spotId": 582483,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T08:46:30.6433464Z"
+  },
+  {
+   "spotId": 582484,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-15T07:44:50.3455084Z"
+  },
+  {
+   "spotId": 582485,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-04T04:24:54.0530828Z"
+  },
+  {
+   "spotId": 582486,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-04T04:24:48.3978285Z"
+  },
+  {
+   "spotId": 582487,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-04T04:24:43.3313196Z"
+  },
+  {
+   "spotId": 582488,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-04T04:24:38.4150525Z"
+  },
+  {
+   "spotId": 582489,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-04T04:24:32.3408484Z"
+  },
+  {
+   "spotId": 582490,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-04T07:35:38.0983447Z"
+  },
+  {
+   "spotId": 582499,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-12T08:33:33.3583523Z"
+  },
+  {
+   "spotId": 582500,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T05:51:42.6623902Z"
+  },
+  {
+   "spotId": 582501,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-21T02:03:06.2759381Z"
+  },
+  {
+   "spotId": 582502,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-21T02:02:37.5354033Z"
+  },
+  {
+   "spotId": 582503,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-12T06:42:53.8510502Z"
+  },
+  {
+   "spotId": 582510,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-10-18T08:25:38.9128892Z"
+  },
+  {
+   "spotId": 582511,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-21T02:02:01.6634287Z"
+  },
+  {
+   "spotId": 582525,
+   "statusType": 1,
+   "waitingTime": 30,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-30T00:23:22.0495242Z"
+  },
+  {
+   "spotId": 582526,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": true,
+   "waitingTimeUpdatedAt": "2026-12-15T07:10:16.5624165Z"
+  },
+  {
+   "spotId": 582527,
+   "statusType": 1,
+   "waitingTime": 20,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-14T23:58:10.6804904Z"
+  },
+  {
+   "spotId": 582528,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-14T00:28:44.6383196Z"
+  },
+  {
+   "spotId": 582529,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": true,
+   "waitingTimeUpdatedAt": "2026-12-15T07:15:28.3246382Z"
+  },
+  {
+   "spotId": 582530,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T01:39:00.9643685Z"
+  },
+  {
+   "spotId": 582531,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T01:38:52.6892347Z"
+  },
+  {
+   "spotId": 582532,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T01:38:43.9633867Z"
+  },
+  {
+   "spotId": 582533,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T01:38:34.407936Z"
+  },
+  {
+   "spotId": 582534,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-17T07:40:03.1513864Z"
+  },
+  {
+   "spotId": 582536,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T01:38:20.9405678Z"
+  },
+  {
+   "spotId": 582537,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T01:38:11.2532633Z"
+  },
+  {
+   "spotId": 582538,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-21T23:50:42.7840181Z"
+  },
+  {
+   "spotId": 582539,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-21T23:48:51.2103761Z"
+  },
+  {
+   "spotId": 582540,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T01:37:46.970177Z"
+  },
+  {
+   "spotId": 582541,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T01:37:33.1478791Z"
+  },
+  {
+   "spotId": 582542,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-17T07:39:18.9174432Z"
+  },
+  {
+   "spotId": 582543,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-21T23:51:41.0063777Z"
+  },
+  {
+   "spotId": 582544,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-15T06:49:03.4654537Z"
+  },
+  {
+   "spotId": 582545,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-15T06:48:18.7805147Z"
+  },
+  {
+   "spotId": 582630,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-04T00:55:57.2302053Z"
+  },
+  {
+   "spotId": 582632,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-12T08:48:55.5819906Z"
+  },
+  {
+   "spotId": 582635,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T06:23:41.2011767Z"
+  },
+  {
+   "spotId": 582636,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-07-10T01:56:02.6499594Z"
+  },
+  {
+   "spotId": 582659,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-21T00:42:23.40884Z"
+  },
+  {
+   "spotId": 582661,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-04T07:37:48.5133646Z"
+  },
+  {
+   "spotId": 589630,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T01:59:12.3640528Z"
+  },
+  {
+   "spotId": 589631,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T01:59:44.0563344Z"
+  },
+  {
+   "spotId": 589655,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T02:00:46.9793215Z"
+  },
+  {
+   "spotId": 589698,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T02:00:31.1878649Z"
+  },
+  {
+   "spotId": 589700,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T02:00:16.1628734Z"
+  },
+  {
+   "spotId": 589701,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-12T05:55:17.038512Z"
+  },
+  {
+   "spotId": 589702,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T02:01:40.2804938Z"
+  },
+  {
+   "spotId": 589703,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T02:02:55.0654423Z"
+  },
+  {
+   "spotId": 589704,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-09-05T06:58:29.8847768Z"
+  },
+  {
+   "spotId": 589705,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T02:03:25.8117037Z"
+  },
+  {
+   "spotId": 589706,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T02:03:39.7904722Z"
+  },
+  {
+   "spotId": 589707,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T01:58:51.4733661Z"
+  },
+  {
+   "spotId": 589710,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T07:38:41.9531187Z"
+  },
+  {
+   "spotId": 590214,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-20T04:59:00.9773145Z"
+  },
+  {
+   "spotId": 590217,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-14T03:04:05.814723Z"
+  },
+  {
+   "spotId": 590219,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-15T02:23:07.5616051Z"
+  },
+  {
+   "spotId": 590221,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-03-25T05:16:41.7802313Z"
+  },
+  {
+   "spotId": 594716,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-16T03:42:32.2186521Z"
+  },
+  {
+   "spotId": 594718,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-03-15T01:53:15.1819Z"
+  },
+  {
+   "spotId": 594732,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-20T02:04:05.8057003Z"
+  },
+  {
+   "spotId": 594735,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-18T05:54:38.8492326Z"
+  },
+  {
+   "spotId": 594736,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-18T05:54:07.0654137Z"
+  },
+  {
+   "spotId": 594737,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-18T05:53:25.0233089Z"
+  },
+  {
+   "spotId": 595346,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-12T05:52:03.4933795Z"
+  },
+  {
+   "spotId": 595348,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-12T05:50:55.8923867Z"
+  },
+  {
+   "spotId": 595349,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-12T05:49:36.9992301Z"
+  },
+  {
+   "spotId": 595350,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-01-22T02:19:01.539308Z"
+  },
+  {
+   "spotId": 595351,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-12T05:50:14.829529Z"
+  },
+  {
+   "spotId": 595352,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-12T05:47:02.0054997Z"
+  },
+  {
+   "spotId": 595353,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-12T05:46:11.6708033Z"
+  },
+  {
+   "spotId": 595354,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-12T05:45:24.9559236Z"
+  },
+  {
+   "spotId": 610938,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T05:57:27.9881799Z"
+  },
+  {
+   "spotId": 610939,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T07:33:40.7672095Z"
+  },
+  {
+   "spotId": 610940,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-02-22T07:32:19.6178395Z"
+  },
+  {
+   "spotId": 619180,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-04T04:23:57.317475Z"
+  },
+  {
+   "spotId": 621451,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-04-04T04:23:51.9678683Z"
+  },
+  {
+   "spotId": 621452,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-12-03T05:46:28.6853824Z"
+  },
+  {
+   "spotId": 622026,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-27T05:43:27.3477246Z"
+  },
+  {
+   "spotId": 622027,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-27T05:43:13.0593255Z"
+  },
+  {
+   "spotId": 622421,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-03-22T02:57:29.331291Z"
+  },
+  {
+   "spotId": 622422,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-03-22T03:03:57.8290326Z"
+  },
+  {
+   "spotId": 647809,
+   "statusType": 1,
+   "waitingTime": 0,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-27T07:14:26.4350107Z"
+  },
+  {
+   "spotId": 664130,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-07-21T05:12:57.9184519Z"
+  },
+  {
+   "spotId": 664131,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-07-21T05:19:52.3007381Z"
+  },
+  {
+   "spotId": 664133,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-07-21T05:11:32.2422268Z"
+  },
+  {
+   "spotId": 664134,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-08-22T22:46:13.988346Z"
+  },
+  {
+   "spotId": 664135,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-08-17T04:12:40.9997753Z"
+  },
+  {
+   "spotId": 664136,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-07-21T05:43:07.2336837Z"
+  },
+  {
+   "spotId": 664137,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-07-21T05:16:26.9664376Z"
+  },
+  {
+   "spotId": 689888,
+   "statusType": 2,
+   "waitingTime": 5,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-09-23T07:04:32.1982743Z"
+  },
+  {
+   "spotId": 725673,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 0,
+   "waitingTimeVisible": false,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-23T01:33:37.9671654Z"
+  },
+  {
+   "spotId": 725674,
+   "statusType": 0,
+   "waitingTime": 0,
+   "waitingTimeType": 1,
+   "waitingTimeVisible": true,
+   "isTemporallyClosed": false,
+   "isTemporallyPaused": false,
+   "waitingTimeUpdatedAt": "2026-11-23T04:17:10.2372656Z"
+  }
+ ],
+ "records": {
+  "312158": {
+   "id": 312158,
+   "title": "★ Steel Dragon 2000",
+   "lat": 35.0322695040645,
+   "lng": 136.733519004645,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 4,
+   "crowdStatusUpdatedAt": "2026-12-15T05:32:42.005912Z",
+   "updatedAt": "2026-12-15T05:32:42.0060306Z"
+  },
+  "490115": {
+   "id": 490115,
+   "title": "Star Flyer",
+   "lat": 35.0311405,
+   "lng": 136.7323509,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 2,
+   "useCrowdStatus": false,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-10-05T02:02:44.3464242Z",
+   "updatedAt": "2026-10-05T02:02:44.3464388Z"
+  },
+  "490116": {
+   "id": 490116,
+   "title": "★ Arashi",
+   "lat": 35.03160027,
+   "lng": 136.7324462,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 2,
+   "useCrowdStatus": false,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T01:00:59.2529118Z",
+   "updatedAt": "2026-12-15T01:00:59.2529189Z"
+  },
+  "490117": {
+   "id": 490117,
+   "title": "★ Acrobatics",
+   "lat": 35.031904171399034,
+   "lng": 136.7301384869756,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 1,
+   "crowdStatusUpdatedAt": "2026-12-15T07:17:43.009256Z",
+   "updatedAt": "2026-12-15T07:17:43.0093789Z"
+  },
+  "490118": {
+   "id": 490118,
+   "title": "★ Moby Dick (HAKUGEI)",
+   "lat": 35.0293004664845,
+   "lng": 136.73415882101,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 1,
+   "crowdStatusUpdatedAt": "2026-12-15T07:10:37.8058978Z",
+   "updatedAt": "2026-12-15T07:10:37.8060135Z"
+  },
+  "491474": {
+   "id": 491474,
+   "title": "Giant Frisbee",
+   "lat": 35.02971684,
+   "lng": 136.73278444,
+   "categories": [
+    "thrill",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T00:57:31.8208852Z",
+   "updatedAt": "2026-12-15T00:57:31.8209879Z"
+  },
+  "491530": {
+   "id": 491530,
+   "title": "Space Shot",
+   "lat": 35.02995756,
+   "lng": 136.73146834,
+   "categories": [
+    "thrill",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 1,
+   "crowdStatusUpdatedAt": "2026-12-15T07:25:34.4256226Z",
+   "updatedAt": "2026-12-15T07:25:34.4257351Z"
+  },
+  "491531": {
+   "id": 491531,
+   "title": "Looping Star",
+   "lat": 35.030777490531,
+   "lng": 136.732255067426,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 4,
+   "crowdStatusUpdatedAt": "2026-11-24T00:29:52.8315376Z",
+   "updatedAt": "2026-11-24T00:29:52.831677Z"
+  },
+  "491532": {
+   "id": 491532,
+   "title": "Flying Carpet",
+   "lat": 35.02995618,
+   "lng": 136.73179423,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 4,
+   "crowdStatusUpdatedAt": "2026-11-23T01:05:09.0121378Z",
+   "updatedAt": "2026-11-23T01:05:09.1678548Z"
+  },
+  "494706": {
+   "id": 494706,
+   "title": "Paratroopers",
+   "lat": 35.03183574,
+   "lng": 136.73307586,
+   "categories": [
+    "thrill",
+    "rain"
+   ],
+   "spotOperationalStatusType": 2,
+   "useCrowdStatus": false,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 4,
+   "crowdStatusUpdatedAt": "2026-12-07T06:54:45.8268982Z",
+   "updatedAt": "2026-12-14T00:29:11.2038266Z"
+  },
+  "494709": {
+   "id": 494709,
+   "title": "Jumbo Viking",
+   "lat": 35.0290926948731,
+   "lng": 136.731804748578,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 1,
+   "crowdStatusUpdatedAt": "2026-12-15T07:25:38.1038267Z",
+   "updatedAt": "2026-12-15T07:25:38.1039615Z"
+  },
+  "494710": {
+   "id": 494710,
+   "title": "Shuttle Loop",
+   "lat": 35.03042061,
+   "lng": 136.73115777,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 4,
+   "crowdStatusUpdatedAt": "2026-12-15T00:22:53.4280651Z",
+   "updatedAt": "2026-12-15T00:22:53.4281764Z"
+  },
+  "494711": {
+   "id": 494711,
+   "title": "Double Wild Mouse",
+   "lat": 35.03120709,
+   "lng": 136.73336743,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T00:57:35.8401184Z",
+   "updatedAt": "2026-12-15T00:57:35.8402206Z"
+  },
+  "494713": {
+   "id": 494713,
+   "title": "Corkscrew",
+   "lat": 35.0312630650371,
+   "lng": 136.732176545587,
+   "categories": [
+    "thrill",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-13T22:32:23.9270902Z",
+   "updatedAt": "2026-12-13T22:32:23.92721Z"
+  },
+  "494714": {
+   "id": 494714,
+   "title": "Shoot the Shoot",
+   "lat": 35.0309465865697,
+   "lng": 136.734191384148,
+   "categories": [
+    "thrill",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T00:57:41.3764323Z",
+   "updatedAt": "2026-12-15T00:57:41.3765483Z"
+  },
+  "494716": {
+   "id": 494716,
+   "title": "Free Fall",
+   "lat": 35.03093583,
+   "lng": 136.73299621,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 2,
+   "useCrowdStatus": false,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-14T03:36:49.7525001Z",
+   "updatedAt": "2026-12-14T03:36:49.7525228Z"
+  },
+  "494720": {
+   "id": 494720,
+   "title": "Jet Ski",
+   "lat": 35.0312753,
+   "lng": 136.73264855,
+   "categories": [
+    "enjoy",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T01:00:28.2609489Z",
+   "updatedAt": "2026-12-15T01:00:28.2610642Z"
+  },
+  "494721": {
+   "id": 494721,
+   "title": "Rock and roll",
+   "lat": 35.03163733,
+   "lng": 136.73308948,
+   "categories": [
+    "enjoy"
+   ],
+   "spotOperationalStatusType": 2,
+   "useCrowdStatus": false,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 4,
+   "crowdStatusUpdatedAt": "2026-11-23T01:02:06.1107285Z",
+   "updatedAt": "2026-11-23T01:02:06.2200751Z"
+  },
+  "494962": {
+   "id": 494962,
+   "title": "Wave Swinger",
+   "lat": 35.0308438404513,
+   "lng": 136.7333075778,
+   "categories": [
+    "enjoy",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-11-14T10:01:11.7129973Z",
+   "updatedAt": "2026-11-14T10:01:11.7131336Z"
+  },
+  "494963": {
+   "id": 494963,
+   "title": "Roller coaster",
+   "lat": 35.02954983,
+   "lng": 136.73160986,
+   "categories": [
+    "enjoy",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 4,
+   "crowdStatusUpdatedAt": "2026-12-15T00:22:58.4606621Z",
+   "updatedAt": "2026-12-15T00:22:58.4607405Z"
+  },
+  "494964": {
+   "id": 494964,
+   "title": "Telecombat",
+   "lat": 35.03150536,
+   "lng": 136.73283368,
+   "categories": [
+    "enjoy"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T01:01:05.9824285Z",
+   "updatedAt": "2026-12-15T01:01:05.9825611Z"
+  },
+  "494965": {
+   "id": 494965,
+   "title": "Ferris wheel aurora",
+   "lat": 35.02984447,
+   "lng": 136.73386542,
+   "categories": [
+    "enjoy",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 1,
+   "crowdStatusUpdatedAt": "2026-12-15T07:28:38.968793Z",
+   "updatedAt": "2026-12-15T07:28:38.9689109Z"
+  },
+  "494968": {
+   "id": 494968,
+   "title": "Haunted house",
+   "lat": 35.0310800075658,
+   "lng": 136.731908320765,
+   "categories": [
+    "enjoy",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T01:00:35.606377Z",
+   "updatedAt": "2026-12-15T01:00:35.6065065Z"
+  },
+  "494971": {
+   "id": 494971,
+   "title": "Chibikko Hiroba",
+   "lat": 35.0288442690857,
+   "lng": 136.732959617363,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 137,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-07-14T06:52:25.0142509Z",
+   "updatedAt": "2026-07-14T06:52:25.1986164Z"
+  },
+  "494973": {
+   "id": 494973,
+   "title": "Peter Rabbit Coaster",
+   "lat": 35.0287146773708,
+   "lng": 136.73283129112,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-06T03:41:33.9405033Z",
+   "updatedAt": "2026-12-06T03:41:33.9406109Z"
+  },
+  "494974": {
+   "id": 494974,
+   "title": "Children's rapids slide",
+   "lat": 35.02844149,
+   "lng": 136.73242244,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-07T01:10:01.3761915Z",
+   "updatedAt": "2026-12-07T01:10:01.3763712Z"
+  },
+  "494975": {
+   "id": 494975,
+   "title": "Kite Flyer",
+   "lat": 35.02895504,
+   "lng": 136.73231922,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T00:56:33.0473248Z",
+   "updatedAt": "2026-12-15T00:56:33.0474465Z"
+  },
+  "494994": {
+   "id": 494994,
+   "title": "Magic Bike",
+   "lat": 35.02866448,
+   "lng": 136.73226745,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 8,
+   "crowdStatusUpdatedAt": "2026-11-23T01:04:16.5125317Z",
+   "updatedAt": "2026-11-23T01:04:16.6498241Z"
+  },
+  "494997": {
+   "id": 494997,
+   "title": "Spin boat",
+   "lat": 35.02863066,
+   "lng": 136.73211674,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-12T01:54:31.0400832Z",
+   "updatedAt": "2026-12-12T01:54:31.0401771Z"
+  },
+  "495613": {
+   "id": 495613,
+   "title": "Spinning helicopter",
+   "lat": 35.0286963,
+   "lng": 136.73194264,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-11T01:24:08.7720988Z",
+   "updatedAt": "2026-12-11T01:24:08.7722241Z"
+  },
+  "495730": {
+   "id": 495730,
+   "title": "Outing shamans",
+   "lat": 35.02900622,
+   "lng": 136.73255962,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T02:04:34.2635785Z",
+   "updatedAt": "2026-12-15T02:04:34.2636912Z"
+  },
+  "495733": {
+   "id": 495733,
+   "title": "Dax",
+   "lat": 35.02884415,
+   "lng": 136.73215253,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-11T02:01:09.3676755Z",
+   "updatedAt": "2026-12-11T02:01:09.3678409Z"
+  },
+  "495734": {
+   "id": 495734,
+   "title": "Water Shot",
+   "lat": 35.02858129,
+   "lng": 136.73163398,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-14T01:45:20.4563726Z",
+   "updatedAt": "2026-12-14T01:45:20.4565014Z"
+  },
+  "495736": {
+   "id": 495736,
+   "title": "Ashika's circus",
+   "lat": 35.0285151,
+   "lng": 136.73143473,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T01:00:20.756977Z",
+   "updatedAt": "2026-12-15T01:00:20.7570784Z"
+  },
+  "495739": {
+   "id": 495739,
+   "title": "Children's Coaster",
+   "lat": 35.02837708,
+   "lng": 136.73197374,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T00:56:39.6507382Z",
+   "updatedAt": "2026-12-15T00:56:39.6508498Z"
+  },
+  "495740": {
+   "id": 495740,
+   "title": "Merry-go-round",
+   "lat": 35.02846488,
+   "lng": 136.73113568,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 8,
+   "crowdStatusUpdatedAt": "2026-12-03T00:21:14.5816193Z",
+   "updatedAt": "2026-12-03T00:21:14.5817178Z"
+  },
+  "495741": {
+   "id": 495741,
+   "title": "Viking",
+   "lat": 35.02892202,
+   "lng": 136.73128707,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T00:56:45.5762876Z",
+   "updatedAt": "2026-12-15T00:56:45.5764113Z"
+  },
+  "530927": {
+   "id": 530927,
+   "title": "Keloyon Jump",
+   "lat": 35.02812519,
+   "lng": 136.73132042,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-01T04:30:11.5341184Z",
+   "updatedAt": "2026-12-01T04:30:11.534216Z"
+  },
+  "530928": {
+   "id": 530928,
+   "title": "Balloon Race",
+   "lat": 35.02809734,
+   "lng": 136.73111465,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T01:57:02.6443557Z",
+   "updatedAt": "2026-12-15T01:57:02.6444802Z"
+  },
+  "530929": {
+   "id": 530929,
+   "title": "Fluffy dome",
+   "lat": 35.02875206,
+   "lng": 136.73157954,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T01:00:49.3927724Z",
+   "updatedAt": "2026-12-15T01:00:49.3928889Z"
+  },
+  "530930": {
+   "id": 530930,
+   "title": "Soratobu Zou",
+   "lat": 35.02827233,
+   "lng": 136.73099846,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T01:00:28.2611603Z",
+   "updatedAt": "2026-12-15T01:00:28.2611987Z"
+  },
+  "530932": {
+   "id": 530932,
+   "title": "Red Baron",
+   "lat": 35.02809235,
+   "lng": 136.73093505,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-14T02:02:48.9223093Z",
+   "updatedAt": "2026-12-14T02:02:48.9224187Z"
+  },
+  "530933": {
+   "id": 530933,
+   "title": "Motocross",
+   "lat": 35.02807484,
+   "lng": 136.73079495,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-15T01:00:32.2808513Z",
+   "updatedAt": "2026-12-15T01:00:32.2809728Z"
+  },
+  "530934": {
+   "id": 530934,
+   "title": "Let's Go Thomas",
+   "lat": 35.02824293,
+   "lng": 136.73078937,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 8,
+   "crowdStatusUpdatedAt": "2026-12-07T06:48:33.4627338Z",
+   "updatedAt": "2026-12-07T06:48:33.4628437Z"
+  },
+  "530936": {
+   "id": 530936,
+   "title": "Water Ace",
+   "lat": 35.0288049005495,
+   "lng": 136.730872522366,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 1,
+   "crowdStatusUpdatedAt": "2026-12-15T07:25:49.0739187Z",
+   "updatedAt": "2026-12-15T07:25:49.0740529Z"
+  },
+  "530938": {
+   "id": 530938,
+   "title": "Go-kart",
+   "lat": 35.02960224,
+   "lng": 136.73056888,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 1,
+   "crowdStatusUpdatedAt": "2026-12-15T07:25:54.2347654Z",
+   "updatedAt": "2026-12-15T07:25:54.2348947Z"
+  },
+  "530939": {
+   "id": 530939,
+   "title": "Tea cup",
+   "lat": 35.028771719804,
+   "lng": 136.730668611203,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-14T00:48:54.3101655Z",
+   "updatedAt": "2026-12-14T00:48:54.310302Z"
+  },
+  "530940": {
+   "id": 530940,
+   "title": "Peter Rabbit Skyliner",
+   "lat": 35.0293066,
+   "lng": 136.73065868,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 1,
+   "crowdStatusUpdatedAt": "2026-12-15T07:25:43.8289769Z",
+   "updatedAt": "2026-12-15T07:25:43.8291119Z"
+  },
+  "530942": {
+   "id": 530942,
+   "title": "Automotive",
+   "lat": 35.02947929,
+   "lng": 136.73111087,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 1,
+   "crowdStatusUpdatedAt": "2026-12-15T07:25:58.4112709Z",
+   "updatedAt": "2026-12-15T07:25:58.4114087Z"
+  },
+  "530943": {
+   "id": 530943,
+   "title": "Circuit 2000",
+   "lat": 35.028221,
+   "lng": 136.73150501,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-06T03:25:24.2403376Z",
+   "updatedAt": "2026-12-06T03:25:24.2404624Z"
+  },
+  "530944": {
+   "id": 530944,
+   "title": "Blanc Blanc",
+   "lat": 35.02833877,
+   "lng": 136.73150912,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-12-03T01:59:28.6784594Z",
+   "updatedAt": "2026-12-03T01:59:28.6785789Z"
+  },
+  "530945": {
+   "id": 530945,
+   "title": "Children's car",
+   "lat": 35.0284829069237,
+   "lng": 136.730796258029,
+   "categories": [
+    "kids"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 160,
+   "crowdStatus": 8,
+   "crowdStatusUpdatedAt": "2026-12-06T03:30:19.0105196Z",
+   "updatedAt": "2026-12-06T03:30:19.0106595Z"
+  },
+  "530948": {
+   "id": 530948,
+   "title": "Shooting Gallery",
+   "lat": 35.0292848181145,
+   "lng": 136.731945981754,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 137,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-11-26T03:56:03.5766359Z",
+   "updatedAt": "2026-11-26T03:56:03.5767702Z"
+  },
+  "530949": {
+   "id": 530949,
+   "title": "Nagashima \"Fishing Spirits\"",
+   "lat": 35.02939295,
+   "lng": 136.73297013,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 137,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-10-12T02:09:32.4358175Z",
+   "updatedAt": "2026-10-12T02:09:32.4361695Z"
+  },
+  "530951": {
+   "id": 530951,
+   "title": "Ranch de Bang Bang!",
+   "lat": 35.0295308655678,
+   "lng": 136.73354225055,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 152,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-11-30T01:24:03.2637462Z",
+   "updatedAt": "2026-11-30T01:24:03.2638508Z"
+  },
+  "580062": {
+   "id": 580062,
+   "title": "Arcade Games",
+   "lat": 35.0295272295509,
+   "lng": 136.733219588485,
+   "categories": [
+    "kids",
+    "rain"
+   ],
+   "spotOperationalStatusType": 1,
+   "useCrowdStatus": true,
+   "crowdStatusConfigId": 137,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-04-25T03:20:42.9794077Z",
+   "updatedAt": "2026-04-25T03:20:43.0922306Z"
+  },
+  "725674": {
+   "id": 725674,
+   "title": "Summer 2027 - Launching Star Shape",
+   "lat": 35.0305239260756,
+   "lng": 136.73348176963225,
+   "categories": [
+    "thrill"
+   ],
+   "spotOperationalStatusType": 0,
+   "useCrowdStatus": false,
+   "crowdStatusConfigId": 0,
+   "crowdStatus": 0,
+   "crowdStatusUpdatedAt": "2026-11-23T04:17:10.2372656Z",
+   "updatedAt": "2026-11-23T04:17:10.3492252Z"
+  }
+ }
+}
