@@ -185,14 +185,25 @@ export function platinumRideTitle(title: unknown): string {
  * The spots that are rides: those carrying one of the park's ride categories,
  * matched as the map spells them. In title order, so the list does not move
  * with the feed.
+ *
+ * With `needStatus`, a spot must also say how its status is shown, as a wait
+ * or as a label. That is for a park whose every running ride says one or the
+ * other: there, a ride-category spot that says neither is not a ride yet, but
+ * the announcement of one, and it becomes a ride when the park gives it a
+ * status.
  */
-export function platinumRides(spots: PlatinumSpot[], rideCategories: string[]): PlatinumSpot[] {
+export function platinumRides(
+  spots: PlatinumSpot[],
+  rideCategories: string[],
+  options: {needStatus?: boolean} = {},
+): PlatinumSpot[] {
   const seen = new Set<number>();
   return spots
     .filter((spot) => {
       if (!isObject(spot) || typeof spot.id !== 'number' || !Number.isFinite(spot.id)) return false;
       if (typeof spot.title !== 'string' || !spot.title.trim()) return false;
       if (!(spot.categories ?? []).some((category) => rideCategories.includes(category))) return false;
+      if (options.needStatus && spot.statusKind !== PLATINUM_KIND_CROWD && spot.statusKind !== PLATINUM_KIND_WAIT) return false;
       if (seen.has(spot.id)) return false;
       seen.add(spot.id);
       return true;
@@ -544,6 +555,8 @@ class PlatinumMapBase extends Destination {
   protected waitDisplay: PlatinumWaitDisplay = 'kind';
   /** What the park's crowd-status labels mean. Empty: the park shows none, and none are read. */
   protected crowdTable: PlatinumCrowdTable = {};
+  /** Whether a ride must say how its status is shown: see platinumRides. */
+  protected ridesNeedStatus: boolean = false;
 
   constructor(options?: DestinationConstructor) {
     super(options);
@@ -642,7 +655,7 @@ class PlatinumMapBase extends Destination {
   /** This park's rides, from the map's categories. */
   @cache({ttlSeconds: 43200})
   async getRides(): Promise<PlatinumSpot[]> {
-    return platinumRides(await this.getSpots(), this.rideCategories);
+    return platinumRides(await this.getSpots(), this.rideCategories, {needStatus: this.ridesNeedStatus});
   }
 
   /**
@@ -851,6 +864,10 @@ export class NagashimaSpaLand extends PlatinumMapBase {
     this.longitude = 136.730014;
     this.rideCategories = ['thrill', 'enjoy', 'kids'];
     this.crowdTable = NAGASHIMA_CROWD_TABLE;
+    // Every running ride shows a wait or a label. Read on 2026-12-15, the one
+    // ride-category spot that showed neither announced Star Shape, a ride due in
+    // summer 2027.
+    this.ridesNeedStatus = true;
   }
 }
 
