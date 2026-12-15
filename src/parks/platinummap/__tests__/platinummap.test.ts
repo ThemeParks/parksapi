@@ -2,15 +2,25 @@
  * Nagashima Spa Land and Tokyo Joypolis on the Platinum Map feed.
  *
  * Both parks publish their waits on one digital-map platform. A wait feed
- * lists each spot's status, and a per-spot request gives its name, its place
- * and its categories. The feeds here were read on 2026-12-14 after both parks
- * had shut, which is what shows the two things the code has to handle:
+ * lists each spot's status, and a per-spot request gives its name, its place,
+ * its categories and the label it shows. The feeds were read twice:
  *
- *  - the feed keeps its daytime rows after the close. Nagashima still showed
- *    19 rides with a visible wait stamped at 15:59, two hours after closing;
- *  - a spot's `statusType` is the kind of status it shows, not whether it is
- *    running. The map's own code names the kinds: 1 a crowd level, 2 a
- *    waiting time, and a row with 0 takes the spot's setting.
+ *  - after both parks had shut on 2026-12-14, which shows that the feed keeps
+ *    its daytime rows. Nagashima still showed 19 rides with a visible wait
+ *    stamped at 15:59, two hours after closing;
+ *  - on 2026-12-15 while both were open, every ten minutes, which shows how
+ *    each park's map turns a row into a wait. They differ:
+ *
+ *    Nagashima Spa Land draws a wait only on a row of the waiting-time kind
+ *    (statusType 2) that the park is showing. Its other rides show a label
+ *    instead (under inspection, suspended, opens at 11:00), read from the
+ *    ride's own record. A ride with neither a flag nor a label of the day is
+ *    running as usual: that afternoon the eight rides read as closed were the
+ *    five on the long-term closure list of the park's own site and the three
+ *    labelled suspended that day;
+ *    Tokyo Joypolis prints the number of every row the park is still stamping
+ *    as "N分待ち", whatever kind the row says, and prints a row it has stopped
+ *    stamping in words instead.
  *
  * So a row is read against the park's hours, and where there are no hours
  * against the time it was stamped.
@@ -20,20 +30,23 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
 import type {Entity, EntitySchedule, LiveData} from '@themeparks/typelib';
-import {stopHttpQueue} from '../../../http.js';
+import {stopHttpQueue, type HTTPObj} from '../../../http.js';
 import {CacheLib} from '../../../cache.js';
 import {setHttpTransport, type HttpRequestOptions} from '../../../httpProxy.js';
 import {getDestinationById} from '../../../destinationRegistry.js';
+import {formatDate} from '../../../datetime.js';
 import {
   NAGASHIMA_CROWD_TABLE,
   NagashimaSpaLand,
   TokyoJoypolis,
+  joypolisHours,
   platinumCalendar,
-  platinumCrowdItems,
   platinumCrowdStatus,
+  platinumLabels,
   platinumLiveData,
   platinumRideTitle,
   platinumRides,
+  platinumSpot,
   platinumTodayWindow,
   platinumWaitRows,
   type PlatinumCrowdItem,
@@ -45,17 +58,25 @@ const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name: string) => JSON.parse(readFileSync(resolve(here, 'fixtures', name), 'utf8'));
 
 type Feed = {waitingtime: PlatinumWaitRow[]; spots: PlatinumSpot[]};
+/** A park's ride records as the per-spot request states them, by spot id. */
+type Records = Record<string, {id: number; title: string; [key: string]: unknown}>;
 
 const JOYPOLIS: Feed = fixture('joypolis-after-close-2026-12-14.json');
 const NAGASHIMA: Feed = fixture('nagashima-after-close-2026-12-14.json');
-/** Nagashima Spa Land's crowd-status labels, read the same evening (stamps cut to the second). */
-const CROWD: {items: PlatinumCrowdItem[]; fileUpdatedAt: string} = fixture('nagashima-crowdstatus-2026-12-14.json');
+/** Tokyo Joypolis's wait feed at 13:01 on 2026-12-15, an hour after the park filled up. */
+const JOYPOLIS_DAY: PlatinumWaitRow[] = fixture('joypolis-inside-hours-2026-12-15.json').waitingtime;
+/** The same feed at 08:59 that day: every row was reset to 0 and is being stamped, 61 minutes before the park opens. */
+const JOYPOLIS_EARLY: PlatinumWaitRow[] = fixture('joypolis-before-open-2026-12-15.json').waitingtime;
+/** Nagashima Spa Land's wait feed at 16:22 on 2026-12-15, and each ride's record, which holds the label it shows. */
+const NAGASHIMA_DAY: {readAt: string; waitingtime: PlatinumWaitRow[]; records: Records} = fixture('nagashima-inside-hours-2026-12-15.json');
+/** Tokyo Joypolis's hours page, which states today's hours in a short script. */
+const JOYPOLIS_OPENTIME = readFileSync(resolve(here, 'fixtures', 'joypolis-opentime-2026-12-15.html'), 'utf8');
 const CALENDAR_JANUARY = readFileSync(resolve(here, 'fixtures', 'nagashima-calendar-2027-01.html'), 'utf8');
 
 const TZ = 'Asia/Tokyo';
 const API = 'https://map.example.invalid';
-const CDN = 'https://files.example.invalid';
 const CALENDAR = 'https://park.example.invalid/calendar';
+const HOURS_PAGE = 'https://park.example.invalid/opentime/index.html';
 
 /** 2026-12-14, 18:00 in Tokyo: Nagashima Spa Land shut at 16:30. */
 const SHUT = new Date('2026-12-14T18:00:00+09:00');
@@ -63,18 +84,33 @@ const SHUT = new Date('2026-12-14T18:00:00+09:00');
 const OPEN = new Date('2026-12-14T13:00:00+09:00');
 /** 02:30 the next morning in Tokyo: more than an hour after the feed's last stamp. */
 const NIGHT = new Date('2026-12-15T02:30:00+09:00');
+/** 2026-12-15, 13:01 in Tokyo: the minute Tokyo Joypolis's daytime feed was read. */
+const JOYPOLIS_DAY_AT = new Date('2026-12-15T13:01:00+09:00');
+/** The same morning at 08:59: Tokyo Joypolis's early feed was read then. It opens at 10:00. */
+const JOYPOLIS_EARLY_AT = new Date('2026-12-15T08:59:00+09:00');
+/** 2026-12-15, 16:29 in Tokyo: a minute before Nagashima Spa Land shut, with every label of the day set. */
+const NAGASHIMA_LATE = new Date('2026-12-15T16:29:00+09:00');
 
-/** Nagashima Spa Land's hours that day, as the calendar states them. */
+/** Nagashima Spa Land's hours on the 14th, as the calendar states them. */
 const HOURS: EntitySchedule['schedule'] = [{
   date: '2026-12-14',
   type: 'OPERATING',
   openingTime: '2026-12-14T09:30:00+09:00',
   closingTime: '2026-12-14T16:30:00+09:00',
 }];
+/** The same hours on the 15th, the day the daytime feeds were read. */
+const DAY_HOURS: EntitySchedule['schedule'] = [{
+  date: '2026-12-15',
+  type: 'OPERATING',
+  openingTime: '2026-12-15T09:30:00+09:00',
+  closingTime: '2026-12-15T16:30:00+09:00',
+}];
 
 const NAGASHIMA_RIDES = platinumRides(NAGASHIMA.spots, ['thrill', 'enjoy', 'kids']);
 const JOYPOLIS_RIDES = platinumRides(JOYPOLIS.spots, ['Attractions']);
 const ride = (rides: PlatinumSpot[], title: string) => rides.find((r) => platinumRideTitle(r.title) === title)!;
+/** The ride's record as the map states it, in the answer the per-spot request gives. */
+const recordOf = (title: string) => ({spot: NAGASHIMA_DAY.records[String(ride(NAGASHIMA_RIDES, title).id)]});
 
 const at = (date: Date) => {
   vi.useFakeTimers({toFake: ['Date']});
@@ -96,9 +132,16 @@ const row = (spotId: number, extra: Partial<PlatinumWaitRow> = {}): PlatinumWait
 
 const liveOf = (live: LiveData[], id: string) => live.find((l) => l.id === id);
 
+/** Nagashima Spa Land with its requests answered from fixtures, so the clock can be set freely. */
 class Probe extends NagashimaSpaLand {
   constructor(
-    private feeds: {rows?: PlatinumWaitRow[]; spots?: PlatinumSpot[]; schedule?: EntitySchedule['schedule']} = {},
+    private feeds: {
+      rows?: PlatinumWaitRow[];
+      spots?: PlatinumSpot[];
+      schedule?: EntitySchedule['schedule'];
+      /** Each ride's record by spot id. A ride without one is a record the map cannot give. */
+      records?: Records;
+    } = {},
     site = API,
   ) {
     super({config: {apiBase: site, scheduleUrl: CALENDAR}});
@@ -106,6 +149,9 @@ class Probe extends NagashimaSpaLand {
   }
 
   private site: string;
+
+  /** How many ride records were asked for. */
+  recordReads = 0;
 
   override getCacheKeyPrefix(): string {
     return `platinummap:test:${this.site}`;
@@ -123,8 +169,59 @@ class Probe extends NagashimaSpaLand {
     return this.feeds.schedule ?? HOURS;
   }
 
+  override async fetchSpot(spotId: number): Promise<HTTPObj> {
+    this.recordReads++;
+    const record = this.feeds.records?.[String(spotId)];
+    if (!record) throw new Error(`GET /spot/${spotId}: 404`);
+    return {json: async () => ({spot: record})} as unknown as HTTPObj;
+  }
+
   entities(): Promise<Entity[]> {
     return this.getEntities();
+  }
+
+  live(): Promise<LiveData[]> {
+    return this.getLiveData();
+  }
+
+  schedules(): Promise<EntitySchedule[]> {
+    return this.getSchedules();
+  }
+}
+
+/** Tokyo Joypolis with its requests answered from fixtures. */
+class JoyProbe extends TokyoJoypolis {
+  /** How many times the hours page was asked for. */
+  pageReads = 0;
+
+  constructor(
+    private feeds: {rows?: PlatinumWaitRow[]; page?: string | null} = {},
+  ) {
+    super({config: {apiBase: API, scheduleUrl: HOURS_PAGE}});
+  }
+
+  override getCacheKeyPrefix(): string {
+    return 'platinummap:test:joypolis';
+  }
+
+  override async getWaitRows(): Promise<PlatinumWaitRow[]> {
+    return this.feeds.rows ?? JOYPOLIS.waitingtime;
+  }
+
+  override async getSpots(): Promise<PlatinumSpot[]> {
+    return JOYPOLIS.spots;
+  }
+
+  /** The park states today's hours on one page: it has no monthly calendar to ask for. */
+  override async fetchCalendar(): Promise<HTTPObj> {
+    throw new Error('Tokyo Joypolis must not ask for a monthly calendar');
+  }
+
+  /** The hours page as the park's site states it. `null` is a page that cannot be read. */
+  override async fetchHoursPage(): Promise<HTTPObj> {
+    this.pageReads++;
+    if (this.feeds.page === null) throw new Error('GET /opentime/: 503');
+    return {text: async () => this.feeds.page ?? JOYPOLIS_OPENTIME} as unknown as HTTPObj;
   }
 
   live(): Promise<LiveData[]> {
@@ -243,31 +340,53 @@ describe('the requests it makes', () => {
     expect(spots.map((spot) => spot.statusKind)).toEqual([2, 1, null]);
   }, 30_000);
 
-  test('asks the CDN for the crowd-status labels, from the map\'s page, only where the park has them', async () => {
-    const asked: Array<{url: string; referer?: string}> = [];
+  test('reads each label from the ride\'s own record, for the rides that show labels and no others', async () => {
+    const asked: string[] = [];
+    const stamp = '2026-12-15T00:22:58.4606621Z';
     setHttpTransport(async (request) => {
-      asked.push({url: request.url, referer: request.headers?.referer});
-      return new Response(JSON.stringify(CROWD));
+      asked.push(request.url);
+      if (request.url.endsWith('/waitingtime')) {
+        return new Response(JSON.stringify([
+          {spotId: 312158, statusType: 2},
+          {spotId: 494963, statusType: 1},
+          {spotId: 494964, statusType: 1, isTemporallyPaused: true},
+        ]));
+      }
+      // Each record as it stood at the close on 2026-12-15, with the label stamps moved to the morning.
+      const id = request.url.split('/').pop()!;
+      return new Response(JSON.stringify({spot: {...NAGASHIMA_DAY.records[id], crowdStatusUpdatedAt: stamp}}));
     });
-    // A park with no CDN set, and Tokyo Joypolis, which shows no labels, ask for nothing.
-    expect(await new NagashimaSpaLand({config: {apiBase: API}}).getCrowdItems()).toEqual([]);
-    expect(await new TokyoJoypolis({config: {apiBase: API, cdnBase: CDN}}).getCrowdItems()).toEqual([]);
+    const items = await new NagashimaSpaLand({config: {apiBase: API}}).getLabels();
+    // Steel Dragon 2000 shows a waiting time, so it is not read for a label.
+    expect(asked.filter((url) => url.includes('/spot/')).map((url) => Number(url.split('/').pop())).sort()).toEqual([312158, 494963, 494964]);
+    expect(items).toEqual([
+      // Roller coaster: 休止中, suspended.
+      {id: 494963, configId: 0, crowdStatus: 4, crowdStatusVisible: true, crowdStatusUpdatedAt: stamp, isTemporallyClosed: false, isTemporallyPaused: false},
+      // Telecombat shows no label; the flags of its row travel with it.
+      {id: 494964, configId: 0, crowdStatus: 0, crowdStatusVisible: false, crowdStatusUpdatedAt: stamp, isTemporallyClosed: false, isTemporallyPaused: true},
+    ]);
+    // Tokyo Joypolis shows no labels and asks for nothing.
+    asked.length = 0;
+    expect(await new TokyoJoypolis({config: {apiBase: API}}).getLabels()).toEqual([]);
     expect(asked).toEqual([]);
-    // The cached answer is per map, so the empty one above must not stand for the next park.
-    CacheLib.clear();
-    const items = await new NagashimaSpaLand({config: {apiBase: API, cdnBase: CDN}}).getCrowdItems();
-    expect(items).toHaveLength(74);
-    expect(asked).toEqual([{url: `${CDN}/maps/827/crowdstatus.json.gz`, referer: `${API}/d/nagashima-resort`}]);
-  });
+  }, 30_000);
 
-  test('a failed crowd-status feed leaves the waits standing', async () => {
+  test('a ride whose record cannot be read gets no label, and the others keep theirs', async () => {
     at(OPEN);
     const steelDragon = ride(NAGASHIMA_RIDES, 'Steel Dragon 2000');
-    const probe = new Probe({rows: [row(steelDragon.id, {waitingTime: 45})]});
-    probe.getCrowdItems = async () => {
-      throw new Error('403');
-    };
-    expect(await probe.live()).toEqual([{id: String(steelDragon.id), status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}}]);
+    const rollerCoaster = ride(NAGASHIMA_RIDES, 'Roller coaster');
+    const shuttleLoop = ride(NAGASHIMA_RIDES, 'Shuttle Loop');
+    const suspended = {...NAGASHIMA_DAY.records[String(shuttleLoop.id)], crowdStatusUpdatedAt: OPEN.toISOString()};
+    const probe = new Probe({
+      rows: [row(steelDragon.id, {waitingTime: 45}), row(rollerCoaster.id, {statusType: 1}), row(shuttleLoop.id, {statusType: 1})],
+      records: {[String(shuttleLoop.id)]: suspended},
+    });
+    // In title order, as the rides are.
+    expect(await probe.live()).toEqual([
+      {id: String(rollerCoaster.id), status: 'OPERATING'},
+      {id: String(shuttleLoop.id), status: 'CLOSED'},
+      {id: String(steelDragon.id), status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}},
+    ]);
   });
 
   test('a spot the map answers oddly for is left out, not an error', async () => {
@@ -389,8 +508,7 @@ describe('platinumLiveData', () => {
   });
 
   test('with no hours to judge by, a row counts only while its stamp is recent', () => {
-    // Tokyo Joypolis after its close: every row is invisible, so none is running.
-    expect(platinumLiveData(JOYPOLIS_RIDES, JOYPOLIS.waitingtime, 'unknown', SHUT).every((l) => l.status === 'CLOSED')).toBe(true);
+    // Nagashima's leftover rows, read two hours after they were stamped: not running either.
     // Nagashima's leftover rows, read two hours after they were stamped: not running either.
     const stale = platinumLiveData(NAGASHIMA_RIDES, NAGASHIMA.waitingtime, 'unknown', NIGHT);
     expect(stale.some((l) => l.status === 'OPERATING')).toBe(false);
@@ -419,17 +537,21 @@ describe('platinumLiveData', () => {
     expect(platinumLiveData([b], [row(b.id, {waitingTimeUpdatedAt: '2026-12-14T06:09:00Z'})], 'unknown', at, 120)[0].status).toBe('OPERATING');
   });
 
-  test('inside the hours, a row the feed kept from another day is CLOSED', () => {
-    // The fixture's rows read at 10:00 the next morning, inside the hours: every
-    // one was stamped on the 14th or before, so none is today's reading. Without
-    // the stamp check, Shuttle Loop (stamped 12 Dec), Merry-go-round (3 Dec) and
-    // Children's car (17 Nov) published OPERATING with a 0 minute wait.
+  test('inside the hours, a row the feed kept from another day publishes no wait', () => {
+    // The fixture's rows read at 10:00 the next morning, inside the hours:
+    // every one was stamped on the 14th or before, so none is today's
+    // reading. Without the stamp check, Shuttle Loop (stamped 12 Dec),
+    // Merry-go-round (3 Dec) and Children's car (17 Nov) published OPERATING
+    // with a 0 minute wait.
     const nextMorning = new Date('2026-12-15T10:00:00+09:00');
     const live = platinumLiveData(NAGASHIMA_RIDES, NAGASHIMA.waitingtime, 'open', nextMorning);
-    expect(live).toHaveLength(57);
-    for (const entry of live) {
-      expect(entry, entry.id).toEqual({id: entry.id, status: 'CLOSED'});
-    }
+    expect(live.some((l) => l.queue)).toBe(false);
+    // The flags still stand: five rides closed for the long term, and nine the park paused at the close the evening before.
+    expect(live.filter((l) => l.status === 'CLOSED')).toHaveLength(5);
+    expect(live.filter((l) => l.status === 'DOWN')).toHaveLength(9);
+    // The other 42 are running with no wait to give. The ride announced for 2027 is left out.
+    expect(live.filter((l) => l.status === 'OPERATING')).toHaveLength(42);
+    expect(live).toHaveLength(56);
   });
 
   test('inside the hours, the stamp has to fall on today in the park, not in UTC', () => {
@@ -437,19 +559,20 @@ describe('platinumLiveData', () => {
     const live = platinumLiveData([a, b, c, d], [
       // 00:30 on the 14th in Tokyo, still the 13th in UTC: today's.
       row(a.id, {waitingTimeUpdatedAt: '2026-12-13T15:30:00Z'}),
-      // 23:50 on the 13th in Tokyo: yesterday's.
+      // 23:50 on the 13th in Tokyo: yesterday's, so not a wait. The ride is still running.
       row(b.id, {waitingTimeUpdatedAt: '2026-12-13T14:50:00Z'}),
       // Stamped at 09:29 and unchanged since: a status that held all morning still counts.
       row(c.id, {waitingTimeUpdatedAt: '2026-12-14T00:29:05Z'}),
       // No stamp at all: nothing says it is today's.
       row(d.id, {waitingTimeUpdatedAt: null}),
     ], 'open', OPEN);
-    expect(liveOf(live, String(a.id))?.status).toBe('OPERATING');
-    expect(liveOf(live, String(b.id))?.status).toBe('CLOSED');
-    expect(liveOf(live, String(c.id))?.status).toBe('OPERATING');
-    expect(liveOf(live, String(d.id))?.status).toBe('CLOSED');
+    expect(liveOf(live, String(a.id))?.queue).toEqual({STANDBY: {waitTime: 20}});
+    // A row that is not today's reading is no wait, and the ride is running as usual.
+    expect(liveOf(live, String(b.id))).toEqual({id: String(b.id), status: 'OPERATING'});
+    expect(liveOf(live, String(c.id))?.queue).toEqual({STANDBY: {waitTime: 20}});
+    expect(liveOf(live, String(d.id))).toEqual({id: String(d.id), status: 'OPERATING'});
     // The park's day is the destination's timezone: read as UTC, row a would be yesterday's.
-    expect(platinumLiveData([a], [row(a.id, {waitingTimeUpdatedAt: '2026-12-13T15:30:00Z'})], 'open', OPEN, 60, 'UTC')[0].status).toBe('CLOSED');
+    expect(platinumLiveData([a], [row(a.id, {waitingTimeUpdatedAt: '2026-12-13T15:30:00Z'})], 'open', OPEN, 60, 'UTC')[0]).toEqual({id: String(a.id), status: 'OPERATING'});
   });
 
   test('inside the hours, a stamp from the future is not a reading', () => {
@@ -458,23 +581,27 @@ describe('platinumLiveData', () => {
       row(a.id, {waitingTimeUpdatedAt: '2026-12-14T04:04:00Z'}), // 4 minutes ahead of 13:00 Tokyo
       row(b.id, {waitingTimeUpdatedAt: '2026-12-14T04:30:00Z'}), // 30 minutes ahead
     ], 'open', OPEN);
-    expect(liveOf(live, String(a.id))?.status).toBe('OPERATING');
-    expect(liveOf(live, String(b.id))?.status).toBe('CLOSED');
+    expect(liveOf(live, String(a.id))?.queue).toEqual({STANDBY: {waitTime: 20}});
+    expect(liveOf(live, String(b.id))).toEqual({id: String(b.id), status: 'OPERATING'});
   });
 
-  test('only a waiting-time row publishes a wait; a crowd-level row gets no entry', () => {
+  test('only a waiting-time row publishes a wait; a crowd-level row with no label is OPERATING with none', () => {
     const [a, b, c, d] = NAGASHIMA_RIDES;
     const live = platinumLiveData([a, b, c, d], [
       // Kind 2, a waiting time: "at most 15" is published as 15.
       row(a.id, {statusType: 2, waitingTime: 15, waitingTimeType: 1}),
-      // Kind 1, a crowd level: the map does not show this number at all.
+      // Kind 1, a crowd status: the map does not show this number at all.
       row(b.id, {statusType: 1, waitingTime: 10, waitingTimeType: 1}),
       // The flags hold whatever kind the row is.
       row(c.id, {statusType: 1, isTemporallyPaused: true}),
       row(d.id, {statusType: 1, isTemporallyClosed: true}),
     ], 'open', OPEN);
     expect(liveOf(live, String(a.id))).toEqual({id: String(a.id), status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
-    expect(liveOf(live, String(b.id))).toBeUndefined();
+    // Every label of the park's sets names a state out of the ordinary, so a
+    // crowd-status ride carrying none is running as usual. It is published,
+    // not left out: a store only upserts, so a ride left out keeps its last
+    // status, which after the nightly close is CLOSED, for the whole day.
+    expect(liveOf(live, String(b.id))).toEqual({id: String(b.id), status: 'OPERATING'});
     expect(liveOf(live, String(c.id))?.status).toBe('DOWN');
     expect(liveOf(live, String(d.id))?.status).toBe('CLOSED');
   });
@@ -491,8 +618,8 @@ describe('platinumLiveData', () => {
       row(c.id, {statusType: 0, waitingTime: 25}),
     ], 'open', OPEN);
     expect(liveOf(live, String(a.id))?.queue).toEqual({STANDBY: {waitTime: 25}});
-    expect(liveOf(live, String(b.id))).toBeUndefined();
-    // Tokyo Joypolis's rows and spots both read 0 after the close: no wait from either.
+    expect(liveOf(live, String(b.id))).toEqual({id: String(b.id), status: 'OPERATING'});
+    // A row and a spot that both read 0 say nothing: it is how this park lists the ride announced for 2027.
     expect(liveOf(live, String(c.id))).toBeUndefined();
     // A row's own kind wins over the spot's.
     expect(platinumLiveData([{...a, statusKind: 1}], [row(a.id, {statusType: 2})], 'open', OPEN)[0].status).toBe('OPERATING');
@@ -503,25 +630,124 @@ describe('platinumLiveData', () => {
     const late = new Date('2026-12-14T16:20:00+09:00');
     const live = platinumLiveData(NAGASHIMA_RIDES, NAGASHIMA.waitingtime, 'open', late);
     const kinds = new Map(NAGASHIMA.waitingtime.map((r) => [String(r.spotId), r.statusType]));
-    const operating = live.filter((l) => l.status === 'OPERATING');
-    expect(operating.length).toBeGreaterThan(0);
-    for (const entry of operating) expect(kinds.get(entry.id), entry.id).toBe(2);
+    const withWait = live.filter((l) => l.queue);
+    expect(withWait.length).toBeGreaterThan(0);
+    for (const entry of withWait) expect(kinds.get(entry.id), entry.id).toBe(2);
     // Arashi shows a waiting time, "at most 15 minutes" (15分以下 on the map).
     expect(liveOf(live, String(ride(NAGASHIMA_RIDES, 'Arashi').id))).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
-    // Balloon Race shows a crowd level; its row's "0" stamped that morning is not a wait.
-    expect(liveOf(live, String(ride(NAGASHIMA_RIDES, 'Balloon Race').id))).toBeUndefined();
-    // The ride announced for summer 2027 has no kind and a row stamped in November.
+    // Balloon Race is a crowd-status ride with no label given here: running, with no wait to give. Its row's "0" is not one.
+    const balloonRace = ride(NAGASHIMA_RIDES, 'Balloon Race');
+    expect(liveOf(live, String(balloonRace.id))).toEqual({id: String(balloonRace.id), status: 'OPERATING'});
+    // The ride announced for summer 2027 has no kind and a row stamped in November: no entry.
     const summer = NAGASHIMA_RIDES.find((r) => r.title.startsWith('Summer 2027'))!;
-    expect(liveOf(live, String(summer.id))?.status).toBe('CLOSED');
+    expect(liveOf(live, String(summer.id))).toBeUndefined();
+    // Rides whose rows are days old are running with no wait to give. What the
+    // park said about Shuttle Loop and Balloon Race that day was on their labels.
     for (const title of ['Shuttle Loop', 'Merry-go-round', "Children's car", "Children's Coaster"]) {
-      expect(liveOf(live, String(ride(NAGASHIMA_RIDES, title).id))?.status, title).toBe('CLOSED');
+      expect(liveOf(live, String(ride(NAGASHIMA_RIDES, title).id)), title).toEqual({id: String(ride(NAGASHIMA_RIDES, title).id), status: 'OPERATING'});
     }
+    expect(live).toHaveLength(56);
   });
 
   test('a feed that is not a list is no rows', () => {
     expect(platinumWaitRows({error: 'maintenance'})).toEqual([]);
     expect(platinumWaitRows('<html>')).toEqual([]);
     expect(platinumWaitRows([null, 'x', row(5)])).toEqual([row(5)]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('Tokyo Joypolis: every row the park is still stamping is a wait', () => {
+  const NO_LABELS = {items: [] as PlatinumCrowdItem[], table: {}};
+  const liveAt = (
+    rows: PlatinumWaitRow[],
+    window: 'open' | 'closed' | 'unknown' = 'open',
+    now = JOYPOLIS_DAY_AT,
+    staleMinutes = 15,
+  ) => platinumLiveData(JOYPOLIS_RIDES, rows, window, now, staleMinutes, TZ, NO_LABELS, 'stamp');
+  const idOf = (title: string) => String(ride(JOYPOLIS_RIDES, title).id);
+
+  test('inside the hours, a row the park is stamping publishes its number, whatever kind it says', () => {
+    // Read at 13:01 on 2026-12-15. Every row says statusType 0 and is not
+    // marked visible, and the park's map prints each of them as "N分待ち".
+    const live = liveAt(JOYPOLIS_DAY);
+    expect(live).toHaveLength(21);
+    const withWait = live.filter((l) => l.queue);
+    expect(withWait).toHaveLength(18);
+    for (const entry of withWait) expect(entry.status).toBe('OPERATING');
+    expect(liveOf(live, idOf('Halfpipe Tokyo'))).toEqual({id: idOf('Halfpipe Tokyo'), status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
+    expect(liveOf(live, idOf('Storm Zee'))).toEqual({id: idOf('Storm Zee'), status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
+    // "0分待ち" is a ride running with no queue behind it.
+    expect(liveOf(live, idOf('Fortune Forest'))).toEqual({id: idOf('Fortune Forest'), status: 'OPERATING', queue: {STANDBY: {waitTime: 0}}});
+  });
+
+  test('a row the park has stopped stamping is CLOSED: its map prints that one in words', () => {
+    // A next start time, out of operation and the like. The feed does not
+    // carry the words, only that the row has no stamp.
+    for (const title of ["Laura and Carla's beautiful girl interview", 'Murder Lodge', 'Yoyashiki: Oedo Hundred Demons Night Journey Tale']) {
+      const id = idOf(title);
+      expect(JOYPOLIS_DAY.find((r) => r.spotId === Number(id))!.waitingTimeUpdatedAt, title).toBeNull();
+      expect(liveOf(liveAt(JOYPOLIS_DAY), id), title).toEqual({id, status: 'CLOSED'});
+    }
+  });
+
+  test('the same rows read the way Nagashima Spa Land is read publish no wait', () => {
+    // Kind 0 and not visible: no wait under the other reading. Which way a
+    // park's rows are read is the park's own setting.
+    // Every row is kind 0, which says nothing under that reading.
+    expect(platinumLiveData(JOYPOLIS_RIDES, JOYPOLIS_DAY, 'open', JOYPOLIS_DAY_AT)).toEqual([]);
+  });
+
+  test('before the park opens the rows read 0 and are being stamped: with hours they are CLOSED', () => {
+    // Read at 08:59, 61 minutes before the park opens at 10:00.
+    const shut = liveAt(JOYPOLIS_EARLY, 'closed', JOYPOLIS_EARLY_AT);
+    expect(shut).toHaveLength(21);
+    expect(shut.every((l) => l.status === 'CLOSED')).toBe(true);
+    // With no hours to judge by, the same rows are running with no wait: what the park's own map shows then.
+    expect(liveAt(JOYPOLIS_EARLY, 'unknown', JOYPOLIS_EARLY_AT).filter((l) => l.status === 'OPERATING')).toHaveLength(21);
+  });
+
+  test('where there are no hours, a row counts only while its stamp is recent', () => {
+    // The park stamps a row every five minutes while the attraction shows a
+    // wait, and stops at the close. The feed read after the close on the 14th
+    // holds the last waits of that day, stamped between 17:14 and 18:55.
+    const evening = new Date('2026-12-14T19:40:00+09:00');
+    const shut = liveAt(JOYPOLIS.waitingtime, 'unknown', evening);
+    expect(shut).toHaveLength(21);
+    expect(shut.every((l) => l.status === 'CLOSED')).toBe(true);
+    // A row keeps its last wait and its last stamp when the attraction's
+    // reception closes, so ten minutes after its stamp a row is still a
+    // reading; sixteen, it is not.
+    // Read on 2026-12-15 at 17:45: Ace Attorney had shown 10 minutes, stamped
+    // 17:20, while the park's map already printed it as reception closed.
+    const [a, b] = JOYPOLIS_RIDES;
+    const stamped = (spotId: number, iso: string): PlatinumWaitRow => ({
+      spotId, statusType: 0, waitingTime: 15, waitingTimeType: 0, waitingTimeVisible: false,
+      isTemporallyClosed: false, isTemporallyPaused: false, waitingTimeUpdatedAt: iso,
+    });
+    const minutesAgo = (minutes: number) => new Date(JOYPOLIS_DAY_AT.getTime() - minutes * 60_000).toISOString();
+    const live = platinumLiveData([a, b], [stamped(a.id, minutesAgo(10)), stamped(b.id, minutesAgo(16))], 'unknown', JOYPOLIS_DAY_AT, 15, TZ, NO_LABELS, 'stamp');
+    expect(liveOf(live, String(a.id))?.queue).toEqual({STANDBY: {waitTime: 15}});
+    expect(liveOf(live, String(b.id))?.status).toBe('CLOSED');
+    // A stamp from before the park reset its rows that morning is not a reading inside the hours either.
+    const lastNight = platinumLiveData([a], [stamped(a.id, '2026-12-14T09:25:00Z')], 'open', JOYPOLIS_DAY_AT, 15, TZ, NO_LABELS, 'stamp');
+    expect(liveOf(lastNight, String(a.id))?.status).toBe('CLOSED');
+  });
+
+  test('the flags hold, and a row with no number is no wait', () => {
+    const [a, b, c] = JOYPOLIS_RIDES;
+    const stamped = (spotId: number, extra: Partial<PlatinumWaitRow>): PlatinumWaitRow => ({
+      spotId, statusType: 0, waitingTime: 15, waitingTimeType: 0, waitingTimeVisible: false,
+      isTemporallyClosed: false, isTemporallyPaused: false, waitingTimeUpdatedAt: JOYPOLIS_DAY_AT.toISOString(), ...extra,
+    });
+    const live = platinumLiveData(
+      [a, b, c],
+      [stamped(a.id, {isTemporallyPaused: true}), stamped(b.id, {isTemporallyClosed: true}), stamped(c.id, {waitingTime: null})],
+      'open', JOYPOLIS_DAY_AT, 15, TZ, NO_LABELS, 'stamp',
+    );
+    expect(liveOf(live, String(a.id))?.status).toBe('DOWN');
+    expect(liveOf(live, String(b.id))?.status).toBe('CLOSED');
+    expect(liveOf(live, String(c.id))?.status).toBe('CLOSED');
   });
 });
 
@@ -590,10 +816,51 @@ describe('crowd-status labels', () => {
     expect(status(label(1), OPEN, 'closed')).toBeNull();
   });
 
-  test('a feed without an items list is no labels', () => {
-    expect(platinumCrowdItems(CROWD)).toHaveLength(74);
-    expect(platinumCrowdItems([label(1)])).toEqual([]);
-    expect(platinumCrowdItems({items: [null, 'x', label(1)]})).toEqual([label(1)]);
+  test('a record carries the label the ride shows, where the map lets it show one', () => {
+    const rollerCoaster = ride(NAGASHIMA_RIDES, 'Roller coaster');
+    const starFlyer = ride(NAGASHIMA_RIDES, 'Star Flyer');
+    const telecombat = ride(NAGASHIMA_RIDES, 'Telecombat');
+    const record = NAGASHIMA_DAY.records[String(rollerCoaster.id)];
+    // Roller coaster: 休止中, set at 09:22 that morning.
+    expect(platinumSpot({spot: record}, rollerCoaster.id)).toEqual({
+      id: rollerCoaster.id,
+      title: record.title,
+      lat: record.lat,
+      lng: record.lng,
+      categories: record.categories,
+      statusKind: 1,
+      label: {id: rollerCoaster.id, configId: 0, crowdStatus: 4, crowdStatusVisible: true, crowdStatusUpdatedAt: '2026-12-15T00:22:58.4606621Z'},
+    });
+    // Star Flyer's record holds a 4 as well, set when the park closed it. The map shows no label on a waiting-time ride, so it is not one.
+    expect(platinumSpot(recordOf('Star Flyer'), starFlyer.id)?.label).toBeUndefined();
+    // No label is 0, and it is not visible.
+    expect(platinumSpot(recordOf('Telecombat'), telecombat.id)?.label).toMatchObject({configId: 0, crowdStatus: 0, crowdStatusVisible: false});
+    // Another spot's record, an error body, a record with no title: nothing.
+    expect(platinumSpot(recordOf('Roller coaster'), starFlyer.id)).toBeNull();
+    expect(platinumSpot({error: {type: 'NoSpot'}}, rollerCoaster.id)).toBeNull();
+    expect(platinumSpot({spot: {id: rollerCoaster.id}}, rollerCoaster.id)).toBeNull();
+  });
+
+  test('a label is read for the rides that show labels, and for no others', async () => {
+    const steelDragon = ride(NAGASHIMA_RIDES, 'Steel Dragon 2000');
+    const arashi = ride(NAGASHIMA_RIDES, 'Arashi');
+    const summer = NAGASHIMA_RIDES.find((r) => r.title.startsWith('Summer 2027'))!;
+    const asked: number[] = [];
+    const items = await platinumLabels(NAGASHIMA_RIDES, NAGASHIMA_DAY.waitingtime, async (id) => {
+      asked.push(id);
+      return platinumSpot({spot: NAGASHIMA_DAY.records[String(id)]}, id);
+    });
+    // 5 rides show a waiting time at 16:22, so 52 are asked: the 51 with a status label and the one with no kind.
+    expect(asked).toHaveLength(52);
+    // Arashi shows a waiting time, so it is not read for a label. Steel Dragon
+    // 2000 showed one until 13:21 and is asked like the rest.
+    expect(asked).not.toContain(arashi.id);
+    expect(asked).toContain(steelDragon.id);
+    expect(asked).toContain(summer.id);
+    // The ride announced for 2027 has no label to give, so it yields none: 51 labels.
+    expect(items).toHaveLength(51);
+    // A record that cannot be read is no label, not an error.
+    expect(await platinumLabels([steelDragon], [row(steelDragon.id, {statusType: 1})], async () => null)).toEqual([]);
   });
 
   test('live data: a crowd-status ride takes its label; a waiting-time ride ignores labels', () => {
@@ -609,20 +876,44 @@ describe('crowd-status labels', () => {
     expect(platinumLiveData([a], [row(a.id, {statusType: 1})], 'closed', SHUT, 60, TZ, crowd)).toEqual([{id: String(a.id), status: 'CLOSED'}]);
   });
 
-  test('the evening\'s two feeds together, read at 16:20 inside the hours', () => {
-    const late = new Date('2026-12-14T16:20:00+09:00');
-    const live = platinumLiveData(NAGASHIMA_RIDES, NAGASHIMA.waitingtime, 'open', late, 60, TZ, {items: CROWD.items, table: NAGASHIMA_CROWD_TABLE});
+  test('the daytime feed with each ride\'s record, read at 16:29 inside the hours', async () => {
+    // The wait feed was read at 16:22 on 2026-12-15 and each ride's record
+    // after the close, when every label of the day had been set. The last
+    // nine of them were set between 16:10 and 16:28, as the park wound down.
+    const items = await platinumLabels(NAGASHIMA_RIDES, NAGASHIMA_DAY.waitingtime, async (id) => platinumSpot({spot: NAGASHIMA_DAY.records[String(id)]}, id));
+    const live = platinumLiveData(NAGASHIMA_RIDES, NAGASHIMA_DAY.waitingtime, 'open', NAGASHIMA_LATE, 60, TZ, {items, table: NAGASHIMA_CROWD_TABLE});
     const of = (title: string) => liveOf(live, String(ride(NAGASHIMA_RIDES, title).id));
-    // Shuttle Loop: 休止中 set that afternoon. Its row alone gave no entry.
-    expect(of('Shuttle Loop')).toEqual({id: String(ride(NAGASHIMA_RIDES, 'Shuttle Loop').id), status: 'CLOSED'});
-    // Balloon Race: 休止中 in set 160, set at 07:40 that morning.
-    expect(of('Balloon Race')?.status).toBe('CLOSED');
-    // Acrobatics: 点検中 with the paused flag.
-    expect(of('Acrobatics')?.status).toBe('DOWN');
-    // Merry-go-round: 休止中 set on 3 December is too old to read; its row is too.
-    expect(of('Merry-go-round')?.status).toBe('CLOSED');
-    // The waiting-time rides are untouched by the labels.
-    expect(of('Arashi')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
+    // The one ride still showing a waiting time: "at most 10" (10分以下), set at 10:00.
+    expect(of('Arashi')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 10}}});
+    // 点検中, in the default set and in set 160.
+    for (const title of ['Acrobatics', 'Moby Dick (HAKUGEI)', 'Space Shot', 'Jumbo Viking', 'Ferris wheel aurora', 'Water Ace', 'Go-kart', 'Peter Rabbit Skyliner', 'Automotive']) {
+      expect(of(title)?.status, title).toBe('DOWN');
+    }
+    // 休止中, each labelled that day: Steel Dragon 2000 showed "at most 20"
+    // until 13:21 and was suspended at 14:32. The jet coaster is the park's
+    // regular closure of the day on its own site.
+    for (const title of ['Steel Dragon 2000', 'Shuttle Loop', 'Roller coaster']) {
+      expect(of(title)?.status, title).toBe('CLOSED');
+    }
+    // Closed by the flag on the row: the five rides on the long-term closure list of the park's site.
+    for (const title of ['Star Flyer', 'Looping Star', 'Flying Carpet', 'Rock and roll', 'Magic Bike']) {
+      expect(of(title)?.status, title).toBe('CLOSED');
+    }
+    // A suspension from an earlier day is off the map after its twelve hours,
+    // and the ride is running again: Merry-go-round was the regular closure of
+    // 3 December. So is a row the park has not stamped since the day before.
+    for (const title of ['Merry-go-round', "Let's Go Thomas", 'Wave Swinger', 'Paratroopers', 'Free Fall']) {
+      expect(of(title), title).toEqual({id: String(ride(NAGASHIMA_RIDES, title).id), status: 'OPERATING'});
+    }
+    // Running with nothing shown on them.
+    for (const title of ['Giant Frisbee', 'Telecombat', 'Haunted house', 'Kite Flyer', 'Corkscrew', 'Tea cup', 'Arcade Games']) {
+      expect(of(title), title).toEqual({id: String(ride(NAGASHIMA_RIDES, title).id), status: 'OPERATING'});
+    }
+    // The day in counts: one with a wait, 9 down, 8 closed, 39 operating and
+    // the ride announced for 2027 left out.
+    const count = (status: string) => live.filter((l) => l.status === status).length;
+    expect([count('OPERATING'), count('DOWN'), count('CLOSED'), live.length]).toEqual([39, 9, 8, 56]);
+    expect(live.filter((l) => l.queue)).toHaveLength(1);
   });
 });
 
@@ -651,6 +942,87 @@ describe('the park buildLiveData', () => {
     const live = await probe.live();
     expect(live).toHaveLength(57);
     expect(live.every((l) => l.status === 'CLOSED')).toBe(true);
+  });
+
+  test('reads each ride\'s record for its label: the 15th read at 16:29, a minute before the close', async () => {
+    at(NAGASHIMA_LATE);
+    const live = await new Probe({rows: NAGASHIMA_DAY.waitingtime, schedule: DAY_HOURS, records: NAGASHIMA_DAY.records}).live();
+    const of = (title: string) => liveOf(live, String(ride(NAGASHIMA_RIDES, title).id));
+    // Suspended that afternoon by its label alone, with no flag on its row.
+    expect(of('Steel Dragon 2000')?.status).toBe('CLOSED');
+    // A wait the park stamped the day before is not today's: the ride is running with none.
+    expect(of('Paratroopers')).toEqual({id: String(ride(NAGASHIMA_RIDES, 'Paratroopers').id), status: 'OPERATING'});
+    expect(of('Space Shot')?.status).toBe('DOWN');
+    // Running with nothing shown on it.
+    expect(of('Telecombat')).toEqual({id: String(ride(NAGASHIMA_RIDES, 'Telecombat').id), status: 'OPERATING'});
+    expect(of('Arashi')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 10}}});
+    const count = (status: string) => live.filter((l) => l.status === status).length;
+    expect([count('OPERATING'), count('DOWN'), count('CLOSED'), live.length]).toEqual([39, 9, 8, 56]);
+    expect(live.filter((l) => l.queue)).toHaveLength(1);
+  });
+
+  test('after the close it does not ask for a label: every ride is CLOSED whatever they say', async () => {
+    // Fifty records take twelve seconds of the request queue, and the park is shut for fourteen hours.
+    at(NAGASHIMA_LATE);
+    const open = new Probe({rows: NAGASHIMA_DAY.waitingtime, schedule: DAY_HOURS, records: NAGASHIMA_DAY.records});
+    await open.live();
+    expect(open.recordReads).toBeGreaterThan(40);
+    CacheLib.clear();
+    const shut = new Probe({rows: NAGASHIMA_DAY.waitingtime, schedule: DAY_HOURS, records: NAGASHIMA_DAY.records});
+    vi.setSystemTime(new Date('2026-12-15T16:31:00+09:00'));
+    expect((await shut.live()).every((l) => l.status === 'CLOSED')).toBe(true);
+    expect(shut.recordReads).toBe(0);
+  });
+
+  test('with no records to read, the label rides are running with no wait and the flags still hold', async () => {
+    // A label that cannot be read must not leave a ride on yesterday's status.
+    at(NAGASHIMA_LATE);
+    const live = await new Probe({rows: NAGASHIMA_DAY.waitingtime, schedule: DAY_HOURS}).live();
+    const of = (title: string) => liveOf(live, String(ride(NAGASHIMA_RIDES, title).id));
+    expect(of('Steel Dragon 2000')).toEqual({id: String(ride(NAGASHIMA_RIDES, 'Steel Dragon 2000').id), status: 'OPERATING'});
+    expect(of('Acrobatics')?.status).toBe('DOWN');
+    expect(of('Star Flyer')?.status).toBe('CLOSED');
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('Tokyo Joypolis inside its hours', () => {
+  test('its rows are published as waits, and the ones with no stamp as CLOSED', async () => {
+    at(JOYPOLIS_DAY_AT);
+    const live = await new JoyProbe({rows: JOYPOLIS_DAY}).live();
+    expect(live).toHaveLength(21);
+    expect(live.filter((l) => l.queue)).toHaveLength(18);
+    expect(liveOf(live, String(ride(JOYPOLIS_RIDES, 'Storm Zee').id))).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
+    expect(liveOf(live, String(ride(JOYPOLIS_RIDES, 'Murder Lodge').id))).toMatchObject({status: 'CLOSED'});
+  });
+
+  test('before the park opens the rides read CLOSED although their rows are stamped', async () => {
+    at(JOYPOLIS_EARLY_AT);
+    const live = await new JoyProbe({rows: JOYPOLIS_EARLY}).live();
+    expect(live).toHaveLength(21);
+    expect(live.every((l) => l.status === 'CLOSED')).toBe(true);
+  });
+
+  test('a row the park stopped stamping sixteen minutes ago is CLOSED: the park allows a quarter of an hour', async () => {
+    at(JOYPOLIS_DAY_AT);
+    const [a, b] = JOYPOLIS_RIDES;
+    const stamped = (spotId: number, minutes: number): PlatinumWaitRow => ({
+      spotId, statusType: 0, waitingTime: 15, waitingTimeType: 0, waitingTimeVisible: false,
+      isTemporallyClosed: false, isTemporallyPaused: false,
+      waitingTimeUpdatedAt: new Date(JOYPOLIS_DAY_AT.getTime() - minutes * 60_000).toISOString(),
+    });
+    const live = await new JoyProbe({rows: [stamped(a.id, 10), stamped(b.id, 16)]}).live();
+    expect(liveOf(live, String(a.id))?.queue).toEqual({STANDBY: {waitTime: 15}});
+    expect(liveOf(live, String(b.id))?.status).toBe('CLOSED');
+  });
+
+  test('a failed hours page leaves the rides to their stamps', async () => {
+    // Before the open with no hours to judge by, the stamped rows read as
+    // running with no wait. That is what the park's own map shows then.
+    at(JOYPOLIS_EARLY_AT);
+    const live = await new JoyProbe({rows: JOYPOLIS_EARLY, page: null}).live();
+    expect(live).toHaveLength(21);
+    expect(live.every((l) => l.status === 'OPERATING' && l.queue?.STANDBY?.waitTime === 0)).toBe(true);
   });
 });
 
@@ -690,7 +1062,66 @@ describe('opening hours', () => {
     expect(park.schedule).toHaveLength(23);
   });
 
-  test('Tokyo Joypolis has no calendar and publishes none', async () => {
+  test('Tokyo Joypolis publishes no hours with no page set', async () => {
     expect(await new TokyoJoypolis({config: {apiBase: API}}).getSchedules()).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('Tokyo Joypolis hours', () => {
+  const hoursOf = (date: string) => joypolisHours(JOYPOLIS_OPENTIME, date, TZ);
+
+  test('the hours page states today\'s hours: a dated day its own, any other day the usual ones', () => {
+    expect(hoursOf('2026-12-15')).toEqual([{
+      date: '2026-12-15',
+      type: 'OPERATING',
+      openingTime: '2026-12-15T10:00:00+09:00',
+      closingTime: '2026-12-15T20:00:00+09:00',
+    }]);
+    // 11 August opens earlier and shuts later. The page names a day without a year, so it holds for that day in any year.
+    expect(hoursOf('2026-08-11')[0]).toMatchObject({date: '2026-08-11', openingTime: '2026-08-11T09:00:00+09:00', closingTime: '2026-08-11T21:00:00+09:00'});
+    expect(hoursOf('2027-07-18')[0]).toMatchObject({date: '2027-07-18', openingTime: '2027-07-18T10:00:00+09:00', closingTime: '2027-07-18T19:00:00+09:00'});
+    expect(hoursOf('2027-07-22')).toHaveLength(1);
+  });
+
+  test('a page that does not state the hours yields none', () => {
+    expect(joypolisHours('<html>maintenance</html>', '2026-12-15', TZ)).toEqual([]);
+    // Hours that cross midnight cannot be written as one calendar day.
+    const overnight = `if ((month + '月' + day + '日') == '12月31日') {$('.opentime .time').html('10:00～05:00');} else {$('.opentime .time').html('8:30～20:00');}`;
+    expect(joypolisHours(overnight, '2026-12-31', TZ)).toEqual([]);
+    expect(joypolisHours(overnight, '2026-12-30', TZ)[0]).toMatchObject({openingTime: '2026-12-30T08:30:00+09:00', closingTime: '2026-12-30T20:00:00+09:00'});
+  });
+
+  test('the window follows the page: shut before the park opens, open inside its hours', () => {
+    expect(platinumTodayWindow(hoursOf('2026-12-15'), JOYPOLIS_EARLY_AT, TZ)).toBe('closed');
+    expect(platinumTodayWindow(hoursOf('2026-12-15'), JOYPOLIS_DAY_AT, TZ)).toBe('open');
+    expect(platinumTodayWindow(hoursOf('2026-12-15'), new Date('2026-12-15T20:01:00+09:00'), TZ)).toBe('closed');
+  });
+
+  test('the park asks for the page as it stands, with no month, and publishes today\'s hours', async () => {
+    // The clock stays real here: the HTTP queue paces its requests by it.
+    const urls: string[] = [];
+    setHttpTransport(async (request) => {
+      urls.push(request.url);
+      return new Response(JOYPOLIS_OPENTIME);
+    });
+    const [park, ...others] = await new TokyoJoypolis({config: {apiBase: API, scheduleUrl: HOURS_PAGE}}).getSchedules();
+    expect(others).toEqual([]);
+    expect(urls).toEqual([HOURS_PAGE]);
+    const today = formatDate(new Date(), TZ);
+    expect(park.id).toBe('tokyojoypolispark');
+    expect(park.schedule).toEqual(joypolisHours(JOYPOLIS_OPENTIME, today, TZ));
+    expect(park.schedule[0].date).toBe(today);
+  });
+
+  test('the hours are read again when the park\'s day changes', async () => {
+    const probe = new JoyProbe();
+    at(new Date('2026-12-15T23:50:00+09:00'));
+    expect((await probe.schedules())[0].schedule[0].date).toBe('2026-12-15');
+    expect((await probe.schedules())[0].schedule[0].date).toBe('2026-12-15');
+    expect(probe.pageReads).toBe(1);
+    at(new Date('2026-12-16T00:10:00+09:00'));
+    expect((await probe.schedules())[0].schedule[0].date).toBe('2026-12-16');
+    expect(probe.pageReads).toBe(2);
   });
 });

@@ -1,33 +1,40 @@
 /**
  * Nagashima Spa Land and Tokyo Joypolis on the Platinum Map feed.
  *
- * Both parks publish their waits on one digital-map platform. Four requests
+ * Both parks publish their waits on one digital-map platform. Three requests
  * serve a park:
  *
  * - a wait feed: one row per spot that reports anything, with a wait number,
- *   the time it was stamped, and flags for a ride the park has paused or closed;
- * - a per-spot request: the spot's name, its place and the map's categories
- *   for it. A spot is a ride when one of those is a category the park files
- *   its rides under;
- * - the park's monthly calendar, where the park has one on the web;
- * - a crowd-status feed on the platform's file CDN, where the park shows
- *   labels on its rides instead of waits ("under inspection", "suspended",
- *   "opens at 11:00", a crowd level). What each label means for the ride is
- *   the park's own label set, written out per park (NAGASHIMA_CROWD_TABLE).
+ *   the time it was stamped, and flags for a ride the park has paused or
+ *   closed. The flags are the park's own closure list: on 2026-12-15 the five
+ *   rides flagged closed were the five on the long-term closure list of its
+ *   site;
+ * - a per-spot request: the spot's name, its place, the map's categories for
+ *   it, and the label it shows. A spot is a ride when one of those is a
+ *   category the park files its rides under;
+ * - the park's hours: a monthly calendar, or a page that states today's.
  *
- * Two things about the feed decide how it is read:
+ * What each park's map makes of a row differs, so the feed is read each way:
  *
- * - a row's `statusType` is the kind of status the spot shows, not whether
- *   it is running. The map's own code names the kinds: 1 a crowd level,
- *   2 a waiting time. A row with 0 takes the kind set on the spot. The map
- *   draws a wait only for kind 2, so only kind 2 is published as a wait;
- *   whether a ride is running is read from the flags, the wait and the
- *   park's hours;
- * - the rows outlive the day. Hours after the park shut, rides still show the
- *   wait they were last stamped with, and "0 minute" rows linger for weeks.
- *   Outside published hours every ride is closed; inside them a row counts
- *   only when it was stamped that day. Where no hours are published, a row
- *   counts only while its stamp is recent.
+ * - Nagashima Spa Land (`kind`) draws a wait only on a row of the
+ *   waiting-time kind (`statusType` 2) that the park is showing. The map's own
+ *   code names the kinds: 1 a crowd label, 2 a waiting time. A row with 0
+ *   takes the kind set on the spot. Its other rides show a label instead
+ *   ("under inspection", "suspended", "opens at 11:00", a crowd level), read
+ *   from the ride's own record in the park's own label sets
+ *   (NAGASHIMA_CROWD_TABLE). A ride with neither a flag nor a current label
+ *   is running as usual, whatever the age of its row;
+ * - Tokyo Joypolis (`stamp`) prints the number of every row the park is still
+ *   stamping as the attraction's wait, whatever kind the row says, and prints
+ *   a row it has stopped stamping in words instead (a next start time, out of
+ *   operation). The feed does not carry the words.
+ *
+ * The rows outlive the day. Hours after the park shut, rides still show the
+ * wait they were last stamped with, and "0 minute" rows linger for weeks.
+ * Outside published hours every ride is closed. Under the `kind` reading a
+ * wait counts inside the hours only when it was stamped that day. Where no
+ * hours are published, and always under the `stamp` reading, a row counts
+ * only while its stamp is recent.
  *
  * A spot is known only through the wait feed: a ride the feed never lists has
  * no entity here.
@@ -45,7 +52,7 @@ import {addDays, constructDateTime, formatDate} from '../../datetime.js';
 /** One row of a park's wait feed. */
 export type PlatinumWaitRow = {
   spotId?: number | null;
-  /** The kind of status the spot shows: 1 a crowd level, 2 a waiting time, 0 the spot's own setting. */
+  /** The kind of status the spot shows: 1 a crowd label, 2 a waiting time, 0 the spot's own setting. */
   statusType?: number | null;
   /** The wait in minutes. */
   waitingTime?: number | null;
@@ -55,22 +62,15 @@ export type PlatinumWaitRow = {
   waitingTimeVisible?: boolean | null;
   isTemporallyClosed?: boolean | null;
   isTemporallyPaused?: boolean | null;
-  /** When the park last stamped the row, as an ISO string in UTC. */
+  /**
+   * When the park last stamped the row, as an ISO string in UTC. Null for a
+   * row that has shown no wait since the park reset the feed. A row the park
+   * has stopped stamping keeps its last one.
+   */
   waitingTimeUpdatedAt?: string | null;
 };
 
-/** One spot of the map, as the per-spot request states it (the fields read here). */
-export type PlatinumSpot = {
-  id: number;
-  title: string;
-  lat?: number | null;
-  lng?: number | null;
-  categories?: string[] | null;
-  /** The kind of status the spot shows when its row does not say: 1 a crowd level, 2 a waiting time, 0 neither. */
-  statusKind?: number | null;
-};
-
-/** One item of a park's crowd-status feed: the label a crowd-status spot shows. */
+/** What a park shows on a ride in place of a wait. */
 export type PlatinumCrowdItem = {
   id?: number | null;
   /** The label set the value is read in; 0 is the map's default set. */
@@ -84,6 +84,19 @@ export type PlatinumCrowdItem = {
   isTemporallyPaused?: boolean | null;
 };
 
+/** One spot of the map, as the per-spot request states it (the fields read here). */
+export type PlatinumSpot = {
+  id: number;
+  title: string;
+  lat?: number | null;
+  lng?: number | null;
+  categories?: string[] | null;
+  /** The kind of status the spot shows when its row does not say: 1 a crowd label, 2 a waiting time, 0 neither. */
+  statusKind?: number | null;
+  /** The label the ride can show, where the map lets it show one. */
+  label?: PlatinumCrowdItem;
+};
+
 /** What a label means for the ride, per label value. */
 export type PlatinumCrowdSet = {
   /** How long the map shows a label, in hours; 0 is no limit. */
@@ -93,6 +106,9 @@ export type PlatinumCrowdSet = {
 
 /** A park's label sets by `configId`. Key 0 is the map's default set. */
 export type PlatinumCrowdTable = Record<number, PlatinumCrowdSet>;
+
+/** How a park's map turns a row of the wait feed into a wait. */
+export type PlatinumWaitDisplay = 'kind' | 'stamp';
 
 /** Whether the park is inside its published hours right now. `unknown` is no hours for today. */
 export type PlatinumWindow = 'open' | 'closed' | 'unknown';
@@ -108,6 +124,51 @@ function isObject(x: unknown): x is Record<string, any> {
 /** The rows of a wait feed. Anything that is not a list is no rows. */
 export function platinumWaitRows(body: unknown): PlatinumWaitRow[] {
   return Array.isArray(body) ? (body.filter(isObject) as PlatinumWaitRow[]) : [];
+}
+
+/** The rows by spot, the first of a spot standing where the feed repeats one. */
+function rowsById(rows: PlatinumWaitRow[]): Map<number, PlatinumWaitRow> {
+  const byId = new Map<number, PlatinumWaitRow>();
+  for (const row of rows) {
+    if (typeof row.spotId === 'number' && !byId.has(row.spotId)) byId.set(row.spotId, row);
+  }
+  return byId;
+}
+
+/**
+ * A spot as the per-spot request states it, or null when the answer is not
+ * that spot.
+ *
+ * A record holds a label only where the map lets the spot show one
+ * (`useCrowdStatus`). The other records carry a `crowdStatus` as well, set
+ * with the ride's wait (0 while it runs, 4 when the park closes it), and the
+ * map shows nothing of it. A label of 0 is no label.
+ */
+export function platinumSpot(body: unknown, id: number): PlatinumSpot | null {
+  const spot = isObject(body) ? body.spot : undefined;
+  if (!isObject(spot) || spot.id !== id || typeof spot.title !== 'string') return null;
+  const lat = typeof spot.lat === 'number' && Number.isFinite(spot.lat) ? spot.lat : null;
+  const lng = typeof spot.lng === 'number' && Number.isFinite(spot.lng) ? spot.lng : null;
+  const number = (value: unknown) => (typeof value === 'number' ? value : null);
+  const out: PlatinumSpot = {
+    id,
+    title: spot.title,
+    lat,
+    lng,
+    categories: Array.isArray(spot.categories) ? spot.categories.filter((c: unknown) => typeof c === 'string') : [],
+    statusKind: number(spot.spotOperationalStatusType),
+  };
+  if (spot.useCrowdStatus) {
+    const value = number(spot.crowdStatus);
+    out.label = {
+      id,
+      configId: number(spot.crowdStatusConfigId),
+      crowdStatus: value,
+      crowdStatusVisible: value !== null && value !== 0,
+      crowdStatusUpdatedAt: typeof spot.crowdStatusUpdatedAt === 'string' ? spot.crowdStatusUpdatedAt : null,
+    };
+  }
+  return out;
 }
 
 /**
@@ -147,8 +208,8 @@ export function platinumMinutes(raw: unknown): number | null {
 /**
  * The kinds of status a spot shows, as the map's own code names them
  * (`{CrowdStatus: 1, WaitingTime: 2}` in its bundle). Only a waiting-time
- * spot has its number drawn as a wait; a crowd-level spot shows a level from
- * another feed, and its row's number is not shown at all.
+ * spot has its number drawn as a wait; a crowd-status spot shows a label from
+ * its own record, and its row's number is not shown at all.
  */
 export const PLATINUM_KIND_CROWD = 1;
 export const PLATINUM_KIND_WAIT = 2;
@@ -194,22 +255,16 @@ function platinumRowIsCurrent(
   return age <= staleMs;
 }
 
-/** The items of a crowd-status feed. Anything without an `items` list is no items. */
-export function platinumCrowdItems(body: unknown): PlatinumCrowdItem[] {
-  const items = isObject(body) ? body.items : undefined;
-  return Array.isArray(items) ? (items.filter(isObject) as PlatinumCrowdItem[]) : [];
-}
-
 /**
  * What a crowd-status label says about a ride right now, or null when it says
  * nothing.
  *
  * The label counts only while the park is not shut, when it was set on
  * today's date in the park, and within its set's `validHours` (the map stops
- * showing it after that). The feed keeps labels for months: "suspended" set
- * on 23 November was still there on 14 December. A closed or paused flag
- * wins over the label. A label the table does not know, and value 0 (no
- * label), say nothing.
+ * showing it after that). A label outlives its day: "suspended" set on 23
+ * November was still on its ride on 14 December. A closed or paused flag wins
+ * over the label. A label the table does not know, and value 0 (no label),
+ * say nothing.
  */
 export function platinumCrowdStatus(
   item: PlatinumCrowdItem,
@@ -234,21 +289,78 @@ export function platinumCrowdStatus(
 }
 
 /**
+ * The labels to read for a park's rides.
+ *
+ * Only a ride whose row is not a waiting time can be showing a label, so only
+ * those are read, each from its own record. The flags of the ride's row
+ * travel with its label, since the record does not carry them. A record that
+ * cannot be read, or that holds no label, gives none.
+ */
+export async function platinumLabels(
+  rides: PlatinumSpot[],
+  rows: PlatinumWaitRow[],
+  readSpot: (id: number) => Promise<PlatinumSpot | null>,
+): Promise<PlatinumCrowdItem[]> {
+  const byId = rowsById(rows);
+  const ids = rides
+    .filter((ride) => {
+      const row = byId.get(ride.id);
+      return !!row && platinumRowKind(row, ride) !== PLATINUM_KIND_WAIT;
+    })
+    .map((ride) => ride.id);
+  const spots = await Promise.all(ids.map((id) => readSpot(id)));
+  const out: PlatinumCrowdItem[] = [];
+  spots.forEach((spot, i) => {
+    if (!spot?.label) return;
+    const row = byId.get(ids[i])!;
+    out.push({
+      ...spot.label,
+      isTemporallyClosed: row.isTemporallyClosed ?? false,
+      isTemporallyPaused: row.isTemporallyPaused ?? false,
+    });
+  });
+  return out;
+}
+
+/**
  * Live data for a park's rides.
  *
- * - outside the park's hours every listed ride is CLOSED;
- * - a crowd-status ride (any kind but 2) whose label is current takes its
- *   status from the label (see platinumCrowdStatus);
- * - a ride the feed does not list gets no entry at all;
- * - a ride the park has closed, and a row that is not current (see
- *   platinumRowIsCurrent), are CLOSED, whatever number or flag the row still
- *   carries;
- * - a ride the park has paused, on a current row, is DOWN;
+ * Outside the park's hours every listed ride is CLOSED. A ride the feed does
+ * not list gets no entry.
+ *
+ * Under the `kind` reading, inside the hours or with none to judge by:
+ *
+ * - a ride the park has flagged is read from the flag: closed is CLOSED,
+ *   paused is DOWN. Inside the hours the flag stands whatever the age of its
+ *   row; with no hours to judge by, only while the row is current;
+ * - a crowd-status ride (kind 1) with a current label takes its status from
+ *   the label (see platinumCrowdStatus);
  * - a visible wait on a current waiting-time row (kind 2) is OPERATING with
- *   its number, "at most 15" and "15 or more" published as 15;
- * - any other current row (a crowd level, or no kind) gets no entry. The map
- *   shows no wait for it, and the row does not say whether the ride is running;
- * - anything else is CLOSED.
+ *   its number, "at most 15" and "15 or more" published as 15. A current
+ *   waiting-time row with no number to show is CLOSED;
+ * - inside the hours, any other ride is OPERATING with no wait. The park's
+ *   map shows nothing on it. On 2026-12-15 every ride the park had closed
+ *   carried a flag or a label, and the rest were running as usual, among them
+ *   20 whose rows it had not stamped for days. It is published rather than
+ *   left out: a store only upserts, so a ride left out keeps the status it
+ *   last had, which after the nightly close is CLOSED;
+ * - with no hours to judge by, such a ride is read from its row: OPERATING
+ *   while its stamp is recent, CLOSED once it is not;
+ * - a row with no kind at all gets no entry. It is how Nagashima Spa Land
+ *   lists a ride it has announced for a later year.
+ *
+ * Under the `stamp` reading:
+ *
+ * - a row the park is still stamping is the ride's wait, whatever its kind:
+ *   OPERATING with its number, "0" included. The stamp is judged on its own
+ *   age, not on the day, because Tokyo Joypolis resets its rows to 0 and
+ *   stamps them for more than an hour before it opens;
+ * - a row with no stamp, or one the park has stopped stamping, is CLOSED. The
+ *   park's map prints it in words (a next start time, reception closed, out
+ *   of operation), which the feed does not carry. A row that has stopped
+ *   being stamped keeps its last wait, so that reading lasts until the stamp
+ *   is `staleMinutes` old;
+ * - the flags are read as under the other reading.
  */
 export function platinumLiveData(
   rides: PlatinumSpot[],
@@ -258,11 +370,9 @@ export function platinumLiveData(
   staleMinutes = 60,
   timezone = 'Asia/Tokyo',
   crowd: {items: PlatinumCrowdItem[]; table: PlatinumCrowdTable} = {items: [], table: {}},
+  display: PlatinumWaitDisplay = 'kind',
 ): LiveData[] {
-  const byId = new Map<number, PlatinumWaitRow>();
-  for (const row of rows) {
-    if (typeof row.spotId === 'number' && !byId.has(row.spotId)) byId.set(row.spotId, row);
-  }
+  const byId = rowsById(rows);
   const crowdById = new Map<number, PlatinumCrowdItem>();
   for (const item of crowd.items) {
     if (typeof item.id === 'number' && !crowdById.has(item.id)) crowdById.set(item.id, item);
@@ -274,28 +384,59 @@ export function platinumLiveData(
     const row = byId.get(ride.id);
     if (!row) continue;
     const id = String(ride.id);
-    if (window !== 'closed' && platinumRowKind(row, ride) !== PLATINUM_KIND_WAIT) {
+
+    if (window === 'closed') {
+      out.push({id, status: 'CLOSED'} as LiveData);
+      continue;
+    }
+
+    const kind = platinumRowKind(row, ride);
+    const waitTime = platinumMinutes(row.waitingTime);
+    const current = platinumRowIsCurrent(row, window, now, staleMs, timezone);
+    // Inside the hours a flag stands however old the row is: the park leaves it on a ride until it re-opens that ride.
+    const speaks = current || window === 'open';
+
+    if (display === 'stamp') {
+      // Judged on the stamp's age alone, not on the day: a row the park stops stamping at 17:20 must not hold its last wait until the close.
+      const stamped = platinumRowIsCurrent(row, 'unknown', now, staleMs, timezone);
+      if (stamped && row.isTemporallyClosed) {
+        out.push({id, status: 'CLOSED'} as LiveData);
+      } else if (stamped && row.isTemporallyPaused) {
+        out.push({id, status: 'DOWN'} as LiveData);
+      } else if (stamped && waitTime !== null) {
+        out.push({id, status: 'OPERATING', queue: {STANDBY: {waitTime}}} as LiveData);
+      } else {
+        out.push({id, status: 'CLOSED'} as LiveData);
+      }
+      continue;
+    }
+
+    if (speaks && row.isTemporallyClosed) {
+      out.push({id, status: 'CLOSED'} as LiveData);
+      continue;
+    }
+    if (speaks && row.isTemporallyPaused) {
+      out.push({id, status: 'DOWN'} as LiveData);
+      continue;
+    }
+    if (!speaks) {
+      out.push({id, status: 'CLOSED'} as LiveData);
+      continue;
+    }
+    if (kind !== PLATINUM_KIND_WAIT) {
       const item = crowdById.get(ride.id);
       const status = item ? platinumCrowdStatus(item, crowd.table, window, now, timezone) : null;
       if (status) {
         out.push({id, status} as LiveData);
-        continue;
+      } else if (kind === PLATINUM_KIND_CROWD) {
+        out.push({id, status: 'OPERATING'} as LiveData);
       }
-    }
-    if (!platinumRowIsCurrent(row, window, now, staleMs, timezone) || row.isTemporallyClosed) {
-      out.push({id, status: 'CLOSED'} as LiveData);
       continue;
     }
-    if (row.isTemporallyPaused) {
-      out.push({id, status: 'DOWN'} as LiveData);
-      continue;
-    }
-    if (platinumRowKind(row, ride) !== PLATINUM_KIND_WAIT) continue;
-    const waitTime = platinumMinutes(row.waitingTime);
-    if (row.waitingTimeVisible && waitTime !== null) {
+    if (current && row.waitingTimeVisible && waitTime !== null) {
       out.push({id, status: 'OPERATING', queue: {STANDBY: {waitTime}}} as LiveData);
     } else {
-      out.push({id, status: 'CLOSED'} as LiveData);
+      out.push({id, status: current ? 'CLOSED' : 'OPERATING'} as LiveData);
     }
   }
   return out;
@@ -326,6 +467,41 @@ export function platinumCalendar(html: string, yearMonth: string, timezone: stri
 }
 
 /**
+ * Tokyo Joypolis's hours for one day, from the page its site states them on.
+ *
+ * The page is a short script. It names the days that keep hours of their own
+ * (`8月11日`, with no year, so the day holds in any year) and gives every
+ * other day the usual hours. An entry is written only for hours that start
+ * and end on the same day.
+ */
+export function joypolisHours(html: string, date: string, timezone: string): ScheduleEntry[] {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!parts) return [];
+  const today = `${Number(parts[2])}月${Number(parts[3])}日`;
+  const timesOf = (block: string) => /\.time'\)\.html\('(\d{1,2}):(\d{2})\s*[～~]\s*(\d{1,2}):(\d{2})'\)/.exec(block);
+  const dayRule = /if \(\(month \+ '月' \+ day \+ '日'\) == '(\d{1,2})月(\d{1,2})日'\)\s*\{([^{}]*)\}/g;
+  let fallback: RegExpExecArray | null = null;
+  let times: RegExpExecArray | null = null;
+  for (const rule of html.matchAll(dayRule)) {
+    if (`${Number(rule[1])}月${Number(rule[2])}日` === today) {
+      times = timesOf(rule[3]);
+      break;
+    }
+  }
+  if (!times) {
+    // The last `else` of the chain: `else if` does not match, since no brace follows it.
+    fallback = /else\s*\{([^{}]*)\}/.exec(html);
+    times = fallback ? timesOf(fallback[1]) : null;
+  }
+  if (!times) return [];
+  // The page writes "9:00": the hour is padded for the time builder.
+  const openingTime = constructDateTime(date, `${times[1].padStart(2, '0')}:${times[2]}`, timezone);
+  const closingTime = constructDateTime(date, `${times[3].padStart(2, '0')}:${times[4]}`, timezone);
+  if (!(Date.parse(closingTime) > Date.parse(openingTime))) return [];
+  return [{date, type: ScheduleTypeEnum.OPERATING, openingTime, closingTime}];
+}
+
+/**
  * Whether `now` falls inside the park's hours. A day with hours but not
  * around now is `closed`; a day with none is `unknown`, which closes nothing.
  */
@@ -349,9 +525,7 @@ export function platinumTodayWindow(schedule: ScheduleEntry[], now: Date, timezo
 class PlatinumMapBase extends Destination {
   /** Base URL of the digital-map platform, no trailing slash. */
   @config apiBase: string = '';
-  /** Base URL of the platform's file CDN, which serves the crowd-status feed, no trailing slash. Unset: no crowd status. */
-  @config cdnBase: string = '';
-  /** Address of the park's monthly calendar page, which takes `ym=YYYYMM`. Unset: no hours. */
+  /** Address of the page the park's hours are published on: a monthly calendar, which takes `ym=YYYYMM`, or one that states today's. Unset: no hours. */
   @config scheduleUrl: string = '';
   @config timezone: string = 'Asia/Tokyo';
   /** How long a stamped wait row still counts where there are no hours to judge by. */
@@ -366,9 +540,9 @@ class PlatinumMapBase extends Destination {
   protected longitude: number = 0;
   /** The map categories that mark a spot as a ride, as the map spells them. */
   protected rideCategories: string[] = [];
-  /** The map's public page name, sent as the referring page for the crowd-status feed. */
-  protected mapSlug: string = '';
-  /** What the park's crowd-status labels mean. Empty: the park shows none, and the feed is not asked for. */
+  /** How the park's map turns a row into a wait. */
+  protected waitDisplay: PlatinumWaitDisplay = 'kind';
+  /** What the park's crowd-status labels mean. Empty: the park shows none, and none are read. */
   protected crowdTable: PlatinumCrowdTable = {};
 
   constructor(options?: DestinationConstructor) {
@@ -391,21 +565,8 @@ class PlatinumMapBase extends Destination {
     } as any as HTTPObj;
   }
 
-  /** The labels the map shows on crowd-status spots, asked for as the map's page asks for them. */
-  @http({cacheSeconds: 60, healthCheckArgs: []})
-  async fetchCrowdStatus(): Promise<HTTPObj> {
-    return {
-      method: 'GET',
-      url: `${this.cdnBase}/maps/${this.mapId}/crowdstatus.json.gz`,
-      headers: {
-        'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
-        referer: `${this.apiBase}/d/${this.mapSlug}`,
-      },
-      options: {json: true},
-    } as any as HTTPObj;
-  }
-
-  @http({cacheSeconds: 43200, retries: 1})
+  /** Kept shorter than the labels are cached for, so a label is always read from a fresh record. */
+  @http({cacheSeconds: 240, retries: 1})
   async fetchSpot(spotId: number): Promise<HTTPObj> {
     return {
       method: 'GET',
@@ -424,6 +585,16 @@ class PlatinumMapBase extends Destination {
     } as any as HTTPObj;
   }
 
+  /** A page that states today's hours, asked for as it stands. */
+  @http({cacheSeconds: 3600, retries: 1, healthCheckArgs: []})
+  async fetchHoursPage(): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: this.scheduleUrl,
+      options: {json: false},
+    } as any as HTTPObj;
+  }
+
   // ── Cached Data ──────────────────────────────────────────────
 
   @cache({ttlSeconds: 60})
@@ -432,11 +603,13 @@ class PlatinumMapBase extends Destination {
     return platinumWaitRows(data);
   }
 
-  /** The crowd-status labels, where the park shows any and the CDN is set. */
-  @cache({ttlSeconds: 60})
-  async getCrowdItems(): Promise<PlatinumCrowdItem[]> {
-    if (!this.cdnBase || !Object.keys(this.crowdTable).length) return [];
-    return platinumCrowdItems(await (await this.fetchCrowdStatus()).json());
+  /** A spot's record, or null for a spot the map cannot give: one it no longer has, or answers oddly for. */
+  protected async readSpot(spotId: number): Promise<PlatinumSpot | null> {
+    try {
+      return platinumSpot(await (await this.fetchSpot(spotId)).json(), spotId);
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -448,25 +621,22 @@ class PlatinumMapBase extends Destination {
     const ids = [...new Set((await this.getWaitRows()).map((row) => row.spotId).filter((id): id is number => typeof id === 'number'))];
     const spots: PlatinumSpot[] = [];
     for (const id of ids) {
-      try {
-        const data = await (await this.fetchSpot(id)).json();
-        const spot = isObject(data) ? data.spot : undefined;
-        if (!isObject(spot) || spot.id !== id || typeof spot.title !== 'string') continue;
-        const lat = typeof spot.lat === 'number' && Number.isFinite(spot.lat) ? spot.lat : null;
-        const lng = typeof spot.lng === 'number' && Number.isFinite(spot.lng) ? spot.lng : null;
-        spots.push({
-          id,
-          title: spot.title,
-          lat,
-          lng,
-          categories: Array.isArray(spot.categories) ? spot.categories.filter((c: unknown) => typeof c === 'string') : [],
-          statusKind: typeof spot.spotOperationalStatusType === 'number' ? spot.spotOperationalStatusType : null,
-        });
-      } catch {
-        // a spot the map no longer has
-      }
+      const spot = await this.readSpot(id);
+      if (spot) spots.push(spot);
     }
     return spots;
+  }
+
+  /**
+   * The labels the park's rides are showing, where the park's rides show
+   * labels at all. Read every five minutes: a label is set a few times a day
+   * at most, and each read costs a request per ride.
+   */
+  @cache({ttlSeconds: 300})
+  async getLabels(): Promise<PlatinumCrowdItem[]> {
+    if (!Object.keys(this.crowdTable).length) return [];
+    const [rides, rows] = await Promise.all([this.getRides(), this.getWaitRows()]);
+    return platinumLabels(rides, rows, (id) => this.readSpot(id));
   }
 
   /** This park's rides, from the map's categories. */
@@ -475,10 +645,25 @@ class PlatinumMapBase extends Destination {
     return platinumRides(await this.getSpots(), this.rideCategories);
   }
 
-  /** Opening hours for this month and the next, where the park publishes a calendar. */
-  @cache({ttlSeconds: 43200})
+  /**
+   * Opening hours, where the park publishes them. Cached for the park's day:
+   * a park that states one day's hours at a time must not keep yesterday's.
+   */
+  @cache({ttlSeconds: 43200, key(this: PlatinumMapBase) {
+    return `getSchedule:${formatDate(new Date(), this.timezone)}`;
+  }})
   async getSchedule(): Promise<ScheduleEntry[]> {
     if (!this.scheduleUrl) return [];
+    try {
+      return await this.readSchedule();
+    } catch {
+      // hours that could not be read yield none, which closes nothing
+      return [];
+    }
+  }
+
+  /** This month's and the next's calendar. A park that states its hours another way reads them its own way. */
+  protected async readSchedule(): Promise<ScheduleEntry[]> {
     const now = new Date();
     const out: ScheduleEntry[] = [];
     const seen = new Set<string>();
@@ -542,25 +727,27 @@ class PlatinumMapBase extends Destination {
 
   protected async buildLiveData(): Promise<LiveData[]> {
     const now = new Date();
-    const [rides, rows, window, items] = await Promise.all([
+    const window = await this.getParkWindow(now);
+    // After the close every ride is CLOSED whatever its label says, and each
+    // label costs a request.
+    const [rides, rows, labels] = await Promise.all([
       this.getRides(),
       this.getWaitRows(),
-      this.getParkWindow(now),
-      this.getCrowdItemsOrNone(),
+      window === 'closed' ? Promise.resolve([]) : this.getLabels(),
     ]);
-    return platinumLiveData(rides, rows, window, now, Number(this.staleMinutes) || 0, this.timezone, {items, table: this.crowdTable});
+    return platinumLiveData(
+      rides,
+      rows,
+      window,
+      now,
+      Number(this.staleMinutes) || 0,
+      this.timezone,
+      {items: labels, table: this.crowdTable},
+      this.waitDisplay,
+    );
   }
 
-  /** A failed crowd-status feed is no labels: the waits and flags still stand. */
-  private async getCrowdItemsOrNone(): Promise<PlatinumCrowdItem[]> {
-    try {
-      return await this.getCrowdItems();
-    } catch {
-      return [];
-    }
-  }
-
-  /** A failed calendar is "unknown", so it cannot close a park. */
+  /** Hours that could not be read are "unknown", so they cannot close a park. */
   private async getParkWindow(now: Date): Promise<PlatinumWindow> {
     try {
       return platinumTodayWindow(await this.getSchedule(), now, this.timezone);
@@ -583,11 +770,12 @@ class PlatinumMapBase extends Destination {
  * Nagashima Spa Land's crowd-status label sets, as its map defined them on
  * 2026-12-14. 49 of its 57 rides show one of these instead of a wait. The
  * sets are the park's own and may change; a value missing here says nothing.
+ * Each set's validity is the one the park's map configuration states for it.
  *
  * Statuses marked "assumed" were not confirmed by the park's meaning.
  */
 export const NAGASHIMA_CROWD_TABLE: PlatinumCrowdTable = {
-  // The default set (configId 0, the map's set 159).
+  // The default set (configId 0, the map's set 159)
   0: {
     validHours: 12,
     statuses: {
@@ -646,7 +834,10 @@ export const NAGASHIMA_CROWD_TABLE: PlatinumCrowdTable = {
 
 /**
  * Nagashima Spa Land, Mie. Its map files rides under thrill, enjoy and kids;
- * restaurants, gates and the rest carry other categories.
+ * restaurants, gates and the rest carry other categories. Seven of its rides
+ * show a waiting time, which the park sets by hand as a number of minutes or
+ * "at most" one: read on 2026-12-15, Steel Dragon 2000 showed "at most 20"
+ * from 10:10 to 13:21 and Arashi "at most 10" from then to the close.
  */
 @destinationController({category: 'Nagashima Resort'})
 export class NagashimaSpaLand extends PlatinumMapBase {
@@ -659,17 +850,27 @@ export class NagashimaSpaLand extends PlatinumMapBase {
     this.latitude = 35.029698;
     this.longitude = 136.730014;
     this.rideCategories = ['thrill', 'enjoy', 'kids'];
-    this.mapSlug = 'nagashima-resort';
     this.crowdTable = NAGASHIMA_CROWD_TABLE;
   }
 }
 
 /**
- * Tokyo Joypolis, Odaiba. Its map files rides under Attractions. The park
- * publishes no calendar this code can read: its rides are judged by their
- * stamps instead, which after the close all read invisible. Read after the
- * close, its rows and spots carried no kind (0), and for those the map draws
- * no wait; this publishes a wait only once a row says it is a waiting time.
+ * Tokyo Joypolis, Odaiba. Its map files rides under Attractions.
+ *
+ * Its map prints the number of every row the park is still stamping as the
+ * attraction's wait ("N分待ち"), whatever kind the row says. Read on
+ * 2026-12-15, every row said statusType 0 and was not marked visible, while
+ * 18 of the 21 attractions carried a changing wait from 5 to 45 minutes. A
+ * row the park has stopped stamping is printed in words instead.
+ *
+ * The park states today's hours on one page of its site. Its rows are reset
+ * to 0 and stamped from about 08:20, an hour and a half before it opens, so
+ * the hours are what keeps them from reading as running before then.
+ *
+ * A row is stamped every five minutes while the attraction shows a wait. When
+ * its reception closes the row keeps its last wait and its last stamp, and so
+ * does the whole feed at the close: the stamp going stale is the only sign.
+ * A quarter of an hour allows two stamps to be missed.
  */
 @destinationController({category: 'SEGA'})
 export class TokyoJoypolis extends PlatinumMapBase {
@@ -682,6 +883,13 @@ export class TokyoJoypolis extends PlatinumMapBase {
     this.latitude = 35.628508;
     this.longitude = 139.775161;
     this.rideCategories = ['Attractions'];
-    this.mapSlug = 'joypolis';
+    this.waitDisplay = 'stamp';
+    this.staleMinutes = 15;
+  }
+
+  /** Today's hours, as the park's page states them. */
+  protected override async readSchedule(): Promise<ScheduleEntry[]> {
+    const html = String(await (await this.fetchHoursPage()).text());
+    return joypolisHours(html, formatDate(new Date(), this.timezone), this.timezone);
   }
 }
