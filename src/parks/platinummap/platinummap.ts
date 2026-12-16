@@ -14,6 +14,11 @@
  *   category the park files its rides under;
  * - the park's hours: a monthly calendar, or a page that states today's.
  *
+ * Nagashima Spa Land also publishes, on its status page, the one ride it
+ * closes each day for routine maintenance, sometimes only until a stated
+ * time. The map shows nothing on that ride, so the page is read too (see
+ * nagashimaClosures).
+ *
  * What each park's map makes of a row differs, so the feed is read each way:
  *
  * - Nagashima Spa Land (`kind`) draws a wait only on a row of the
@@ -45,7 +50,7 @@ import {cache} from '../../cache.js';
 import {http, HTTPObj} from '../../http.js';
 import {destinationController} from '../../destinationRegistry.js';
 import {AttractionTypeEnum, ScheduleTypeEnum, type Entity, type EntitySchedule, type LiveData} from '@themeparks/typelib';
-import {addDays, constructDateTime, formatDate} from '../../datetime.js';
+import {addDays, constructDateTime, formatDate, formatInTimezone} from '../../datetime.js';
 
 // ── Types ───────────────────────────────────────────────────────
 
@@ -349,6 +354,10 @@ export async function platinumLabels(
  * - a visible wait on a current waiting-time row (kind 2) is OPERATING with
  *   its number, "at most 15" and "15 or more" published as 15. A current
  *   waiting-time row with no number to show is CLOSED;
+ * - a ride the park's own calendar closes right now (`closed`, see
+ *   platinumClosedRides) and that shows nothing of the above is CLOSED. On
+ *   2026-12-16 the calendar closed Space Shot for the day, and the map showed
+ *   neither a flag nor a label on it;
  * - inside the hours, any other ride is OPERATING with no wait. The park's
  *   map shows nothing on it. On 2026-12-15 every ride the park had closed
  *   carried a flag or a label, and the rest were running as usual, among them
@@ -382,6 +391,7 @@ export function platinumLiveData(
   timezone = 'Asia/Tokyo',
   crowd: {items: PlatinumCrowdItem[]; table: PlatinumCrowdTable} = {items: [], table: {}},
   display: PlatinumWaitDisplay = 'kind',
+  closed: ReadonlySet<number> = new Set(),
 ): LiveData[] {
   const byId = rowsById(rows);
   const crowdById = new Map<number, PlatinumCrowdItem>();
@@ -440,15 +450,132 @@ export function platinumLiveData(
       if (status) {
         out.push({id, status} as LiveData);
       } else if (kind === PLATINUM_KIND_CROWD) {
-        out.push({id, status: 'OPERATING'} as LiveData);
+        out.push({id, status: closed.has(ride.id) ? 'CLOSED' : 'OPERATING'} as LiveData);
       }
       continue;
     }
     if (current && row.waitingTimeVisible && waitTime !== null) {
       out.push({id, status: 'OPERATING', queue: {STANDBY: {waitTime}}} as LiveData);
     } else {
-      out.push({id, status: current ? 'CLOSED' : 'OPERATING'} as LiveData);
+      out.push({id, status: current || closed.has(ride.id) ? 'CLOSED' : 'OPERATING'} as LiveData);
     }
+  }
+  return out;
+}
+
+/** A ride a park's calendar closes on a day: by the name the calendar uses, and until when, if only until a time. */
+export type PlatinumClosure = {
+  name: string;
+  /** Local time the ride opens, as HH:MM. `null`: closed all day. */
+  until: string | null;
+};
+
+/**
+ * Today's entry in Nagashima Spa Land's calendar of routine closures (定期運休情報).
+ *
+ * The status page has a table per month, this one and the next, headed
+ * "12月 / December", with a row per day: the day ("16日") and the rides the
+ * park closes that day, or "-" for none. A ride closed only until a time
+ * carries it in brackets: "白鯨(10:30~運行予定）", running from 10:30, or
+ * "スチールドラゴン2000(午後から運行予定)", running from the afternoon, read as
+ * 12:00. A bracket with no time in it closes the ride all day.
+ *
+ * Only the table of today's month is read, so the year is never needed: the
+ * page lists two months and drops the old one. A page without the section, or
+ * without today's month or day, closes nothing.
+ */
+export function nagashimaClosures(html: string, now: Date, timezone: string): PlatinumClosure[] {
+  // The section's heading, not the page's link to it, which comes first.
+  const heading = /<h1\b(?:(?!<\/h1>)[\s\S])*定期運休情報(?:(?!<\/h1>)[\s\S])*<\/h1>/.exec(html);
+  if (!heading) return [];
+  const start = heading.index + heading[0].length;
+  // The section runs to the next heading.
+  const next = html.indexOf('<h1', start);
+  const section = html.slice(start, next < 0 ? undefined : next);
+  const [, month, dayOfMonth] = formatDate(now, timezone).split('-').map(Number);
+  for (const table of section.split(/<table\b/).slice(1)) {
+    const header = /(\d{1,2})月\s*\//.exec(table);
+    if (!header || Number(header[1]) !== month) continue;
+    for (const match of table.matchAll(/<th[^>]*>\s*(\d{1,2})日\s*<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/g)) {
+      if (Number(match[1]) !== dayOfMonth) continue;
+      // A line break between two rides parts them, like a comma.
+      const cell = cellText(match[2].replace(/<br\s*\/?>/gi, '、'));
+      const out: PlatinumClosure[] = [];
+      for (const part of cell.split(/[、,，]/)) {
+        const bracket = /[（(]/.exec(part);
+        const name = (bracket ? part.slice(0, bracket.index) : part).trim();
+        if (!name || /^[-－ー―‐]$/.test(name)) continue;
+        const note = bracket ? part.slice(bracket.index) : '';
+        const time = /(\d{1,2})[:：](\d{2})/.exec(note);
+        const until = time ? `${time[1].padStart(2, '0')}:${time[2]}` : /午後/.test(note) ? '12:00' : null;
+        out.push({name, until});
+      }
+      return out;
+    }
+    return [];
+  }
+  return [];
+}
+
+/** A table cell's text: everything outside its tags. The text is only matched against ride titles, never shown. */
+function cellText(html: string): string {
+  let out = '';
+  let inTag = false;
+  for (const char of html) {
+    if (char === '<') inTag = true;
+    else if (char === '>') inTag = false;
+    else if (!inTag) out += char;
+  }
+  return out;
+}
+
+/** A ride's name as both the calendar and the map can be matched on: no "★", no spaces, no reading in brackets. */
+function closureKey(name: string): string {
+  return name
+    .normalize('NFKC')
+    .replace(/[(（][^)）]*[)）]\s*$/, '')
+    .replace(/[\s★☆・･]/g, '');
+}
+
+/**
+ * Names Nagashima Spa Land's calendar writes differently from its map, by the
+ * calendar's name. Both sides as closureKey leaves them.
+ */
+export const NAGASHIMA_CLOSURE_ALIASES: Record<string, string> = {
+  // The calendar shortens Double Wild Mouse.
+  ワイルドマウス: 'ダブルワイルドマウス',
+};
+
+/**
+ * The rides a calendar closes right now, by spot id.
+ *
+ * `titles` are the rides' titles in the calendar's language, by spot id; only
+ * rides are given, so a toilet or ticket booth named after a ride is never
+ * matched. A name is matched whole, after closureKey, or through `aliases`; a
+ * name that matches no ride, or more than one, closes nothing. A ride closed
+ * until a time is closed before that time, park time.
+ */
+export function platinumClosedRides(
+  closures: PlatinumClosure[],
+  now: Date,
+  timezone: string,
+  titles: ReadonlyMap<number, string>,
+  aliases: Record<string, string> = NAGASHIMA_CLOSURE_ALIASES,
+): Set<number> {
+  const out = new Set<number>();
+  if (!closures.length) return out;
+  // "2026-12-17T11:59:00+09:00": the park's clock as HH:MM.
+  const clock = formatInTimezone(now, timezone, 'iso').slice(11, 16);
+  const byKey = new Map<string, number[]>();
+  for (const [id, title] of titles) {
+    const key = closureKey(title);
+    byKey.set(key, [...(byKey.get(key) ?? []), id]);
+  }
+  for (const closure of closures) {
+    if (closure.until !== null && clock >= closure.until) continue;
+    const key = closureKey(closure.name);
+    const ids = byKey.get(aliases[key] ?? key) ?? [];
+    if (ids.length === 1) out.add(ids[0]);
   }
   return out;
 }
@@ -538,6 +665,8 @@ class PlatinumMapBase extends Destination {
   @config apiBase: string = '';
   /** Address of the page the park's hours are published on: a monthly calendar, which takes `ym=YYYYMM`, or one that states today's. Unset: no hours. */
   @config scheduleUrl: string = '';
+  /** A page that states the rides the park closes each day. Empty: the park has none, and none is read. */
+  @config closureUrl: string = '';
   @config timezone: string = 'Asia/Tokyo';
   /** How long a stamped wait row still counts where there are no hours to judge by. */
   @config staleMinutes: number = 60;
@@ -590,6 +719,27 @@ class PlatinumMapBase extends Destination {
       method: 'GET',
       url: `${this.apiBase}/map/api/maps/${this.mapId}/spot/${spotId}`,
       options: {json: true},
+    } as any as HTTPObj;
+  }
+
+  /** A ride's record in Japanese, the language of the park's closure calendar. Titles change rarely. */
+  @http({cacheSeconds: 43200, retries: 1})
+  async fetchSpotJa(spotId: number): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: `${this.apiBase}/map/api/maps/${this.mapId}/spot/${spotId}`,
+      headers: {'accept-language': 'ja'},
+      options: {json: true},
+    } as any as HTTPObj;
+  }
+
+  /** The page that states the rides closed each day. It changes a few times a month. */
+  @http({cacheSeconds: 3600, retries: 1})
+  async fetchClosurePage(): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: this.closureUrl,
+      options: {json: false},
     } as any as HTTPObj;
   }
 
@@ -655,6 +805,44 @@ class PlatinumMapBase extends Destination {
     if (!Object.keys(this.crowdTable).length) return [];
     const [rides, rows] = await Promise.all([this.getRides(), this.getWaitRows()]);
     return platinumLabels(rides, rows, (id) => this.readSpot(id));
+  }
+
+  /**
+   * The rides' titles in Japanese, by spot id. A title that cannot be read is
+   * left out; when none can be, it throws rather than keep an empty list for
+   * the day, so the next read tries again.
+   */
+  @cache({ttlSeconds: 43200})
+  async getRideTitlesJa(): Promise<Array<[number, string]>> {
+    const out: Array<[number, string]> = [];
+    const rides = await this.getRides();
+    for (const ride of rides) {
+      try {
+        const body = await (await this.fetchSpotJa(ride.id)).json();
+        const title = isObject(body) && isObject(body.spot) && body.spot.id === ride.id ? body.spot.title : undefined;
+        if (typeof title === 'string') out.push([ride.id, title]);
+      } catch {
+        // a title that cannot be read matches no closure
+      }
+    }
+    if (rides.length && !out.length) throw new Error('no ride title could be read in Japanese');
+    return out;
+  }
+
+  /**
+   * The rides the park's own calendar closes right now. A page that cannot be
+   * read closes nothing. The titles are asked for only on a day the calendar
+   * names a ride.
+   */
+  protected async getClosedRides(now: Date): Promise<Set<number>> {
+    if (!this.closureUrl) return new Set();
+    try {
+      const closures = nagashimaClosures(String(await (await this.fetchClosurePage()).text()), now, this.timezone);
+      if (!closures.length) return new Set();
+      return platinumClosedRides(closures, now, this.timezone, new Map(await this.getRideTitlesJa()));
+    } catch {
+      return new Set();
+    }
   }
 
   /** This park's rides, from the map's categories. */
@@ -749,10 +937,11 @@ class PlatinumMapBase extends Destination {
     const window = await this.getParkWindow(now);
     // After the close every ride is CLOSED whatever its label says, and each
     // label costs a request.
-    const [rides, rows, labels] = await Promise.all([
+    const [rides, rows, labels, closed] = await Promise.all([
       this.getRides(),
       this.getWaitRows(),
       window === 'closed' ? Promise.resolve([]) : this.getLabels(),
+      window === 'closed' ? Promise.resolve(new Set<number>()) : this.getClosedRides(now),
     ]);
     return platinumLiveData(
       rides,
@@ -763,6 +952,7 @@ class PlatinumMapBase extends Destination {
       this.timezone,
       {items: labels, table: this.crowdTable},
       this.waitDisplay,
+      closed,
     );
   }
 

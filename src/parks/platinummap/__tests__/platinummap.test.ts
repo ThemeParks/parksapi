@@ -40,7 +40,9 @@ import {
   NagashimaSpaLand,
   TokyoJoypolis,
   joypolisHours,
+  nagashimaClosures,
   platinumCalendar,
+  platinumClosedRides,
   platinumCrowdStatus,
   platinumLabels,
   platinumLiveData,
@@ -80,12 +82,18 @@ for (const spot of NAGASHIMA.spots) {
 const STAR_SHAPE = 'Summer 2027 - Launching Star Shape';
 /** Tokyo Joypolis's hours page, which states today's hours in a short script. */
 const JOYPOLIS_OPENTIME = readFileSync(resolve(here, 'fixtures', 'joypolis-opentime-2026-12-15.html'), 'utf8');
+/** Nagashima Spa Land's status page on 2026-12-16, with its calendar of the one ride closed each day. */
+const STATUS_PAGE = readFileSync(resolve(here, 'fixtures', 'nagashima-status-2026-12-16.html'), 'utf8');
+/** Each Nagashima ride's title as the map states it in Japanese, by spot id: the names the status page uses. */
+const TITLES_JA: Record<string, string> = fixture('nagashima-titles-ja-2026-12-16.json').titles;
+const JA = new Map(Object.entries(TITLES_JA).map(([id, title]) => [Number(id), title]));
 const CALENDAR_JANUARY = readFileSync(resolve(here, 'fixtures', 'nagashima-calendar-2027-01.html'), 'utf8');
 
 const TZ = 'Asia/Tokyo';
 const API = 'https://map.example.invalid';
 const CALENDAR = 'https://park.example.invalid/calendar';
 const HOURS_PAGE = 'https://park.example.invalid/opentime/index.html';
+const STATUS_URL = 'https://park.example.invalid/attraction/status.html';
 
 /** 2026-12-14, 18:00 in Tokyo: Nagashima Spa Land shut at 16:30. */
 const SHUT = new Date('2026-12-14T18:00:00+09:00');
@@ -150,10 +158,14 @@ class Probe extends NagashimaSpaLand {
       schedule?: EntitySchedule['schedule'];
       /** Each ride's record by spot id. A ride without one is a record the map cannot give. */
       records?: Records;
+      /** The status page. Left out, the park has no closure page configured; `null` is a page that cannot be read. */
+      status?: string | null;
+      /** Each ride's Japanese title by spot id. */
+      titles?: Record<string, string>;
     } = {},
     site = API,
   ) {
-    super({config: {apiBase: site, scheduleUrl: CALENDAR}});
+    super({config: {apiBase: site, scheduleUrl: CALENDAR, closureUrl: feeds.status === undefined ? '' : STATUS_URL}});
     this.site = site;
   }
 
@@ -161,6 +173,23 @@ class Probe extends NagashimaSpaLand {
 
   /** How many ride records were asked for. */
   recordReads = 0;
+  /** How many Japanese titles were asked for. */
+  titleReads = 0;
+  /** How many times the status page was asked for. */
+  pageReads = 0;
+
+  override async fetchClosurePage(): Promise<HTTPObj> {
+    this.pageReads++;
+    if (this.feeds.status === null) throw new Error('GET /attraction/status.html: 503');
+    return {text: async () => this.feeds.status} as unknown as HTTPObj;
+  }
+
+  override async fetchSpotJa(spotId: number): Promise<HTTPObj> {
+    this.titleReads++;
+    const title = (this.feeds.titles ?? TITLES_JA)[String(spotId)];
+    if (!title) throw new Error(`GET /spot/${spotId}: 404`);
+    return {json: async () => ({spot: {id: spotId, title}})} as unknown as HTTPObj;
+  }
 
   override getCacheKeyPrefix(): string {
     return `platinummap:test:${this.site}`;
@@ -1180,4 +1209,208 @@ describe('Tokyo Joypolis hours', () => {
     expect((await probe.schedules())[0].schedule[0].date).toBe('2026-12-16');
     expect(probe.pageReads).toBe(2);
   });
+});
+
+// ---------------------------------------------------------------------------
+describe('Nagashima Spa Land: the one ride closed each day', () => {
+  // The status page's calendar names, for each day of this month and the next,
+  // the ride the park closes that day, sometimes only until a stated time. On
+  // 2026-12-16 it named Space Shot, which showed neither a flag nor a label all
+  // day, so it read OPERATING.
+  const day = (iso: string) => new Date(iso);
+
+  test('reads today\'s entry from the page as the park published it', () => {
+    expect(nagashimaClosures(STATUS_PAGE, day('2026-12-16T10:00:00+09:00'), TZ)).toEqual([{name: 'スペースショット', until: null}]);
+  });
+
+  test('a ride closed only until a stated time: "10:30~", and "午後から" (from the afternoon) as 12:00', () => {
+    expect(nagashimaClosures(STATUS_PAGE, day('2026-12-08T09:00:00+09:00'), TZ)).toEqual([{name: '白鯨', until: '10:30'}]);
+    expect(nagashimaClosures(STATUS_PAGE, day('2026-12-17T09:00:00+09:00'), TZ)).toEqual([{name: 'スチールドラゴン2000', until: '12:00'}]);
+  });
+
+  test('a day marked "-" closes nothing', () => {
+    expect(nagashimaClosures(STATUS_PAGE, day('2026-12-24T10:00:00+09:00'), TZ)).toEqual([]);
+  });
+
+  test('reads the next month\'s table once the month turns, several rides on one day included', () => {
+    const page = STATUS_PAGE;
+    // January's first entry on the page: one ride, then a day with two.
+    expect(nagashimaClosures(page, day('2027-01-06T10:00:00+09:00'), TZ)).toEqual([{name: 'ワイルドマウス', until: null}]);
+    const two = page.replace(/(<th[^>]*>16日<\/th>\s*<td[^>]*>)スペースショット/, '$1スペースショット、汽車');
+    expect(nagashimaClosures(two, day('2026-12-16T10:00:00+09:00'), TZ)).toEqual([
+      {name: 'スペースショット', until: null},
+      {name: '汽車', until: null},
+    ]);
+  });
+
+  test('two rides on two lines of one day', () => {
+    const lines = STATUS_PAGE.replace(/(<th[^>]*>16日<\/th>\s*<td[^>]*>)スペースショット/, '$1スペースショット<br />\n汽車');
+    expect(nagashimaClosures(lines, day('2026-12-16T10:00:00+09:00'), TZ)).toEqual([
+      {name: 'スペースショット', until: null},
+      {name: '汽車', until: null},
+    ]);
+  });
+
+  test('on the 15th the calendar and the map agreed: its ride, Roller coaster, carried the "suspended" label', () => {
+    // The calendar's ride that day, read from the page, and the label the park set on it at 09:22.
+    expect(nagashimaClosures(STATUS_PAGE, NAGASHIMA_LATE, TZ)).toEqual([{name: 'ジェットコースター', until: null}]);
+    const closed = platinumClosedRides(nagashimaClosures(STATUS_PAGE, NAGASHIMA_LATE, TZ), NAGASHIMA_LATE, TZ, JA);
+    expect([...closed]).toEqual([ride(NAGASHIMA_RIDES, 'Roller coaster').id]);
+    const record = NAGASHIMA_DAY.records[String(ride(NAGASHIMA_RIDES, 'Roller coaster').id)];
+    expect([record.crowdStatus, record.crowdStatusConfigId, NAGASHIMA_CROWD_TABLE[0].statuses[4]]).toEqual([4, 0, 'CLOSED']);
+  });
+
+  test('the day is the park\'s: 23:30 UTC on the 15th is the 16th in Tokyo', () => {
+    expect(nagashimaClosures(STATUS_PAGE, day('2026-12-15T23:30:00Z'), TZ)).toEqual([{name: 'スペースショット', until: null}]);
+  });
+
+  test('a page without the calendar, or a month it does not list, closes nothing', () => {
+    expect(nagashimaClosures('<html><body>maintenance</body></html>', day('2026-12-16T10:00:00+09:00'), TZ)).toEqual([]);
+    expect(nagashimaClosures(STATUS_PAGE, day('2027-03-16T10:00:00+09:00'), TZ)).toEqual([]);
+  });
+
+  test('every ride the page names matches one ride\'s Japanese title', () => {
+    // 33 names across December and January, written without the map's "★" or its readings ("嵐" for "★嵐（ARASHI）").
+    const section = STATUS_PAGE.slice(STATUS_PAGE.indexOf('定期運休情報'));
+    const names = new Set<string>();
+    for (const m of section.matchAll(/<th[^>]*>(\d{1,2})日<\/th>\s*<td[^>]*>([^<]*)<\/td>/g)) {
+      for (const part of m[2].split(/[、,]/)) {
+        const name = part.replace(/[（(].*$/, '').trim();
+        if (name && name !== '-') names.add(name);
+      }
+    }
+    expect(names.size).toBe(33);
+    const unmatched = [...names].filter((name) => platinumClosedRides([{name, until: null}], new Date(), TZ, JA).size !== 1);
+    expect(unmatched).toEqual([]);
+  });
+
+  test('matches a name to its ride, and a name it cannot match closes nothing', () => {
+    const now = day('2026-12-16T10:00:00+09:00');
+    expect([...platinumClosedRides([{name: 'スペースショット', until: null}], now, TZ, JA)]).toEqual([491530]);
+    expect([...platinumClosedRides([{name: '嵐', until: null}], now, TZ, JA)]).toEqual([490116]);
+    expect([...platinumClosedRides([{name: 'ワイルドマウス', until: null}], now, TZ, JA)]).toEqual([494711]);
+    expect(platinumClosedRides([{name: 'まだない乗り物', until: null}], now, TZ, JA).size).toBe(0);
+    // A ride name the map files under a priority ticket or a toilet is not the ride: only ride titles are given.
+    expect(platinumClosedRides([{name: 'コースター', until: null}], now, TZ, JA).size).toBe(0);
+    // A name two rides answer to is not a match: neither is closed.
+    const twice = new Map([...JA, [999001, '★スペースショット']]);
+    expect(platinumClosedRides([{name: 'スペースショット', until: null}], now, TZ, twice).size).toBe(0);
+  });
+
+  test('a ride closed until a time is closed before it and not from it', () => {
+    const steel = [{name: 'スチールドラゴン2000', until: '12:00'}];
+    expect([...platinumClosedRides(steel, day('2026-12-17T11:59:00+09:00'), TZ, JA)]).toEqual([312158]);
+    expect(platinumClosedRides(steel, day('2026-12-17T12:00:00+09:00'), TZ, JA).size).toBe(0);
+  });
+
+  describe('in the park\'s live data', () => {
+    const spaceShot = () => ride(NAGASHIMA_RIDES, 'Space Shot');
+    const at16 = new Date('2026-12-16T14:30:00+09:00');
+    const hours16: EntitySchedule['schedule'] = [{
+      date: '2026-12-16', type: 'OPERATING',
+      openingTime: '2026-12-16T09:30:00+09:00', closingTime: '2026-12-16T16:30:00+09:00',
+    }];
+    // Space Shot as the feed and its record stated it on the 16th: a label row with a staff number, no flag, no label.
+    const rows16 = () => [row(spaceShot().id, {statusType: 1, waitingTime: 30, waitingTimeUpdatedAt: '2026-12-16T00:57:01Z'})];
+    const records16 = (): Records => ({
+      [String(spaceShot().id)]: {id: spaceShot().id, title: 'Space Shot', useCrowdStatus: true, crowdStatus: 0, crowdStatusConfigId: 0, spotOperationalStatusType: 1},
+    });
+
+    test('the ride the calendar closes today is CLOSED, not running with nothing shown', async () => {
+      at(at16);
+      const live = await new Probe({rows: rows16(), schedule: hours16, records: records16(), status: STATUS_PAGE}).live();
+      expect(live).toEqual([{id: String(spaceShot().id), status: 'CLOSED'}]);
+    });
+
+    test('without the calendar it reads OPERATING, as it did on the 16th', async () => {
+      at(at16);
+      const live = await new Probe({rows: rows16(), schedule: hours16, records: records16()}).live();
+      expect(live).toEqual([{id: String(spaceShot().id), status: 'OPERATING'}]);
+    });
+
+    test('titles that cannot be read close nothing, and are asked for again on the next read', async () => {
+      at(at16);
+      const probe = new Probe({rows: rows16(), schedule: hours16, records: records16(), status: STATUS_PAGE, titles: {}});
+      expect(await probe.live()).toEqual([{id: String(spaceShot().id), status: 'OPERATING'}]);
+      const first = probe.titleReads;
+      expect(first).toBeGreaterThan(0);
+      await probe.live();
+      expect(probe.titleReads).toBe(first * 2);
+    });
+
+    test('a page that cannot be read closes nothing', async () => {
+      at(at16);
+      const live = await new Probe({rows: rows16(), schedule: hours16, records: records16(), status: null}).live();
+      expect(live).toEqual([{id: String(spaceShot().id), status: 'OPERATING'}]);
+    });
+
+    test('what the park shows today wins over the calendar: a current wait, a label, a flag', async () => {
+      at(at16);
+      const id = spaceShot().id;
+      const waiting = await new Probe({
+        rows: [row(id, {statusType: 2, waitingTime: 15, waitingTimeUpdatedAt: at16.toISOString()})],
+        schedule: hours16, records: records16(), status: STATUS_PAGE,
+      }).live();
+      expect(waiting).toEqual([{id: String(id), status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}}]);
+      CacheLib.clear();
+      const inspecting = await new Probe({
+        rows: rows16(), schedule: hours16, status: STATUS_PAGE,
+        records: {[String(id)]: {...records16()[String(id)], crowdStatus: 1, crowdStatusUpdatedAt: '2026-12-16T05:00:00Z'}},
+      }).live();
+      expect(inspecting).toEqual([{id: String(id), status: 'DOWN'}]);
+      CacheLib.clear();
+      const paused = await new Probe({rows: [{...rows16()[0], isTemporallyPaused: true}], schedule: hours16, records: records16(), status: STATUS_PAGE}).live();
+      expect(paused).toEqual([{id: String(id), status: 'DOWN'}]);
+    });
+
+    test('a waiting-time ride whose row is old is closed by the calendar until the stated time', async () => {
+      // Steel Dragon 2000 on the 17th: "from the afternoon". Its last wait was stamped the day before.
+      const steel = ride(NAGASHIMA_RIDES, 'Steel Dragon 2000');
+      const hours17 = [{...hours16[0], date: '2026-12-17', openingTime: '2026-12-17T09:30:00+09:00', closingTime: '2026-12-17T16:30:00+09:00'}];
+      const rows17 = [row(steel.id, {waitingTimeUpdatedAt: '2026-12-16T06:00:00Z'})];
+      at(new Date('2026-12-17T10:00:00+09:00'));
+      expect(await new Probe({rows: rows17, schedule: hours17, status: STATUS_PAGE}).live()).toEqual([{id: String(steel.id), status: 'CLOSED'}]);
+      CacheLib.clear();
+      vi.setSystemTime(new Date('2026-12-17T12:30:00+09:00'));
+      expect(await new Probe({rows: rows17, schedule: hours17, status: STATUS_PAGE}).live()).toEqual([{id: String(steel.id), status: 'OPERATING'}]);
+    });
+
+    test('a day the calendar names no ride asks for no Japanese titles', async () => {
+      at(new Date('2026-12-24T10:00:00+09:00'));
+      const hours24 = [{...hours16[0], date: '2026-12-24', openingTime: '2026-12-24T09:30:00+09:00', closingTime: '2026-12-24T16:30:00+09:00'}];
+      const probe = new Probe({rows: rows16(), schedule: hours24, records: records16(), status: STATUS_PAGE});
+      await probe.live();
+      expect(probe.titleReads).toBe(0);
+    });
+
+    test('after the close it reads neither the page nor the titles', async () => {
+      at(new Date('2026-12-16T18:00:00+09:00'));
+      const probe = new Probe({rows: rows16(), schedule: hours16, records: records16(), status: STATUS_PAGE});
+      expect(await probe.live()).toEqual([{id: String(spaceShot().id), status: 'CLOSED'}]);
+      expect([probe.pageReads, probe.titleReads]).toEqual([0, 0]);
+    });
+
+    test('a park with no closure page configured asks for none', async () => {
+      at(at16);
+      const probe = new Probe({rows: rows16(), schedule: hours16, records: records16()});
+      await probe.live();
+      expect([probe.pageReads, probe.titleReads]).toEqual([0, 0]);
+    });
+  });
+
+  test('asks the map for a ride\'s Japanese title in Japanese, and the status page as configured', async () => {
+    const seen: {url: string; lang?: string}[] = [];
+    setHttpTransport(async (request) => {
+      seen.push({url: request.url, lang: request.headers?.['accept-language']});
+      const body = request.url.includes('/spot/') ? JSON.stringify({spot: {id: 491530, title: 'スペースショット'}}) : STATUS_PAGE;
+      return new Response(body, {status: 200});
+    });
+    const park = new NagashimaSpaLand({config: {apiBase: API, scheduleUrl: CALENDAR, closureUrl: STATUS_URL}});
+    await (await park.fetchSpotJa(491530)).json();
+    await (await park.fetchClosurePage()).text();
+    expect(seen).toEqual([
+      {url: `${API}/map/api/maps/827/spot/491530`, lang: 'ja'},
+      {url: STATUS_URL, lang: undefined},
+    ]);
+  }, 30_000);
 });
