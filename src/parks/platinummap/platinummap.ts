@@ -498,7 +498,8 @@ export function nagashimaClosures(html: string, now: Date, timezone: string): Pl
     if (!header || Number(header[1]) !== month) continue;
     for (const match of table.matchAll(/<th[^>]*>\s*(\d{1,2})日\s*<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/g)) {
       if (Number(match[1]) !== dayOfMonth) continue;
-      const cell = match[2].replace(/<[^>]+>/g, '');
+      // A line break between two rides parts them, like a comma.
+      const cell = match[2].replace(/<br\s*\/?>/gi, '、').replace(/<[^>]+>/g, '');
       const out: PlatinumClosure[] = [];
       for (const part of cell.split(/[、,，]/)) {
         const bracket = /[（(]/.exec(part);

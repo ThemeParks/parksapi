@@ -1243,6 +1243,23 @@ describe('Nagashima Spa Land: the one ride closed each day', () => {
     ]);
   });
 
+  test('two rides on two lines of one day', () => {
+    const lines = STATUS_PAGE.replace(/(<th[^>]*>16日<\/th>\s*<td[^>]*>)スペースショット/, '$1スペースショット<br />\n汽車');
+    expect(nagashimaClosures(lines, day('2026-12-16T10:00:00+09:00'), TZ)).toEqual([
+      {name: 'スペースショット', until: null},
+      {name: '汽車', until: null},
+    ]);
+  });
+
+  test('on the 15th the calendar and the map agreed: its ride, Roller coaster, carried the "suspended" label', () => {
+    // The calendar's ride that day, read from the page, and the label the park set on it at 09:22.
+    expect(nagashimaClosures(STATUS_PAGE, NAGASHIMA_LATE, TZ)).toEqual([{name: 'ジェットコースター', until: null}]);
+    const closed = platinumClosedRides(nagashimaClosures(STATUS_PAGE, NAGASHIMA_LATE, TZ), NAGASHIMA_LATE, TZ, JA);
+    expect([...closed]).toEqual([ride(NAGASHIMA_RIDES, 'Roller coaster').id]);
+    const record = NAGASHIMA_DAY.records[String(ride(NAGASHIMA_RIDES, 'Roller coaster').id)];
+    expect([record.crowdStatus, record.crowdStatusConfigId, NAGASHIMA_CROWD_TABLE[0].statuses[4]]).toEqual([4, 0, 'CLOSED']);
+  });
+
   test('the day is the park\'s: 23:30 UTC on the 15th is the 16th in Tokyo', () => {
     expect(nagashimaClosures(STATUS_PAGE, day('2026-12-15T23:30:00Z'), TZ)).toEqual([{name: 'スペースショット', until: null}]);
   });
