@@ -498,9 +498,8 @@ export function nagashimaClosures(html: string, now: Date, timezone: string): Pl
     if (!header || Number(header[1]) !== month) continue;
     for (const match of table.matchAll(/<th[^>]*>\s*(\d{1,2})日\s*<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/g)) {
       if (Number(match[1]) !== dayOfMonth) continue;
-      // A line break between two rides parts them, like a comma. The text is
-      // only matched against ride titles; a stray angle bracket is dropped too.
-      const cell = match[2].replace(/<br\s*\/?>/gi, '、').replace(/<[^>]*>/g, '').replace(/[<>]/g, '');
+      // A line break between two rides parts them, like a comma.
+      const cell = cellText(match[2].replace(/<br\s*\/?>/gi, '、'));
       const out: PlatinumClosure[] = [];
       for (const part of cell.split(/[、,，]/)) {
         const bracket = /[（(]/.exec(part);
@@ -516,6 +515,18 @@ export function nagashimaClosures(html: string, now: Date, timezone: string): Pl
     return [];
   }
   return [];
+}
+
+/** A table cell's text: everything outside its tags. The text is only matched against ride titles, never shown. */
+function cellText(html: string): string {
+  let out = '';
+  let inTag = false;
+  for (const char of html) {
+    if (char === '<') inTag = true;
+    else if (char === '>') inTag = false;
+    else if (!inTag) out += char;
+  }
+  return out;
 }
 
 /** A ride's name as both the calendar and the map can be matched on: no "★", no spaces, no reading in brackets. */
