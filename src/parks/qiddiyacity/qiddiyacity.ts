@@ -70,10 +70,39 @@ const AQUA_RABIA_LOCATION = {latitude: 24.5865, longitude: 46.3260};
 // Arabic-script characters.
 const ARABIC_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
+// The activities feed appends "(temporarily closed)" to a ride's title while
+// it is shut. That is status, not part of the name. Matches the phrase as a
+// trailing suffix, with or without brackets or a dash in front, any casing and
+// spacing, and the hyphenated form a slug would take.
+const CLOSED_SUFFIX_RE =
+  /(?:^|[\s\-\u2013\u2014]+|(?<=\S)(?=[(\[]))[(\[]?\s*(?:temporarily[\s-]+closed|closed[\s-]+temporarily)\s*[)\]]?[\s.]*$/i;
+
+/**
+ * Split the "temporarily closed" marker off an upstream name. `closed` is true
+ * when the marker was present; `name` is the text without it.
+ */
+export function stripClosedSuffix(raw: string | null | undefined): {name: string; closed: boolean} {
+  let name = (raw || '').trim();
+  let closed = false;
+  // Loop so a repeated suffix is removed whole.
+  while (CLOSED_SUFFIX_RE.test(name)) {
+    const next = name.replace(CLOSED_SUFFIX_RE, '').trim();
+    if (next === name) break;
+    name = next;
+    closed = true;
+  }
+  return {name, closed};
+}
+
+/** True when the upstream title or slug marks the activity as temporarily closed. */
+function isMarkedClosed(item: QiddiyaActivity): boolean {
+  return stripClosedSuffix(item.title).closed || stripClosedSuffix(item.name).closed;
+}
+
 function pickEnglishName(item: QiddiyaActivity): string {
-  const title = (item.title || '').trim();
+  const title = stripClosedSuffix(item.title).name;
   if (title && !ARABIC_SCRIPT_RE.test(title)) return title;
-  return slugToTitleCase(item.name || '');
+  return slugToTitleCase(stripClosedSuffix(item.name).name);
 }
 
 function slugToTitleCase(slug: string): string {
@@ -583,7 +612,8 @@ export class QiddiyaCity extends Destination {
     const aquaRabiaOpen = aquaRabiaRides.some((r) => r.waitTime != null && r.waitTime > 0);
 
     const toLiveData = (ride: QiddiyaActivity, parkOpen: boolean): LiveData => {
-      const isRideOperating = parkOpen && ride.waitTime != null && ride.waitTime >= 0;
+      // A ride the feed labels temporarily closed is CLOSED whatever its wait time says.
+      const isRideOperating = parkOpen && !isMarkedClosed(ride) && ride.waitTime != null && ride.waitTime >= 0;
       const status: LiveData['status'] = isRideOperating ? 'OPERATING' : 'CLOSED';
       const ld: LiveData = {id: ride.id, status} as LiveData;
       if (status === 'OPERATING' && ride.waitTime != null && ride.waitTime > 0) {
