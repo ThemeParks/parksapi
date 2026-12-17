@@ -63,7 +63,8 @@ const SEAWORLD_FRESH_READING_MINUTES = 90;
  *
  * The operator publishes an interpreted performance as its own `Shows` POI,
  * with its own id and its own ShowTimes row, next to the regular show:
- * "ASL - Fiends" beside "Fiends" (Busch Gardens Williamsburg), "Storytime with
+ * "ASL - Fiends" beside "Fiends" (Busch Gardens Williamsburg; its winter
+ * listings drop the dash: "ASL Gloria!" beside "Gloria!"), "Storytime with
  * Friends with ASL Interpretation" beside "Storytime with Friends" (Sesame
  * Place San Diego). Older SeaWorld Orlando listings used a suffix instead:
  * "Orca Encounter - ASL Saturday".
@@ -81,6 +82,7 @@ export const ASL_SHOWTIME_TYPE = 'Performance - ASL';
 
 const ASL_NAME_PATTERNS: RegExp[] = [
   /^\s*ASL\s*[-\u2013\u2014:]\s*(.+?)\s*$/i,          // "ASL - Fiends"
+  /^\s*ASL\s+(?![-\u2013\u2014:])(.+?)\s*$/i,       // "ASL Gloria!" (winter 2026, no separator)
   /^(.+?)\s+with\s+ASL\s+Interpretation!?\s*$/i,        // "... with ASL Interpretation!"
   /^(.+?)\s*[-\u2013\u2014]\s*ASL\b.*$/i,              // "Orca Encounter - ASL Saturday"
 ];
