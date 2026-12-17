@@ -89,8 +89,10 @@ const ASL_NAME_PATTERNS: RegExp[] = [
 
 /** The base show name an ASL listing refers to, or null if the name is not an ASL listing. */
 export function aslBaseName(name: string): string | null {
+  // The operator may put its "ALL-NEW!" tag in front of "ASL": match on the clean name.
+  const clean = cleanPoiName(name);
   for (const re of ASL_NAME_PATTERNS) {
-    const m = re.exec(name ?? '');
+    const m = re.exec(clean);
     if (m && m[1].trim()) return m[1].trim();
   }
   return null;

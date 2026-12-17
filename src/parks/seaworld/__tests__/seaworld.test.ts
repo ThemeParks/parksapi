@@ -1606,6 +1606,9 @@ describe('ASL-interpreted performances', () => {
       ['ASL Queens of Christmas', 'Queens of Christmas'],
       ['ASL Christmas Town Live! A Holiday Special', 'Christmas Town Live! A Holiday Special'],
       ['  asl Gloria!  ', 'Gloria!'],
+      // The operator's "ALL-NEW!" marketing tag can sit in front of the ASL prefix.
+      ['ALL-NEW! ASL Queens of Christmas', 'Queens of Christmas'],
+      ['All-New! ASL - Fiends', 'Fiends'],
     ])('reads %s as an ASL listing of %s', (name, base) => {
       expect(aslBaseName(name)).toBe(base);
     });
@@ -1649,6 +1652,14 @@ describe('ASL-interpreted performances', () => {
       expect(mapAslShowsToBase(shows)).toEqual(
         Object.fromEntries(CHRISTMAS.map((_, i) => [`asl-${i}`, `base-${i}`])),
       );
+    });
+
+    it('pairs a tagged ASL listing with an equally tagged base show', () => {
+      // Real shape: both records carry the "ALL-NEW!" tag, the ASL one in front of "ASL".
+      expect(mapAslShowsToBase([
+        {Id: 'base-q', Name: 'ALL-NEW! Queens of Christmas'},
+        {Id: 'asl-q', Name: 'ALL-NEW! ASL Queens of Christmas'},
+      ])).toEqual({'asl-q': 'base-q'});
     });
 
     it('pairs across a curly apostrophe', () => {
