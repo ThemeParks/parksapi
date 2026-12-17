@@ -17,6 +17,7 @@ import {
   buildWeeklyScheduleFromMegaMenu,
   websiteScheduleTtl,
   chooseWeeklyHours,
+  stripClosedSuffix,
 } from '../qiddiyacity.js';
 
 describe('buildWeeklyScheduleFromMegaMenu', () => {
@@ -188,5 +189,103 @@ describe('weekly hours survive an intermittent website block', () => {
     const dash = vi.spyOn(park, 'getDashboard').mockResolvedValue({parkInfo: {isOpen: true, openingHours: '4:00 PM - 12:00 AM KSA'}} as any);
     await (park as any).buildSchedules();
     expect(dash).toHaveBeenCalled();
+  });
+});
+
+// The activities feed appends "(temporarily closed)" to a ride's title while
+// it is shut. The suffix is status, not part of the name: it must not reach
+// entity names (which would rename the ride twice a day) and the ride must
+// read CLOSED in live data while it is present.
+describe('stripClosedSuffix', () => {
+  test('strips the suffix from the names the feed sends', () => {
+    expect(stripClosedSuffix('Big Splash (temporarily closed)')).toEqual({name: 'Big Splash', closed: true});
+    expect(stripClosedSuffix('Sirocco Tower (temporarily closed)')).toEqual({name: 'Sirocco Tower', closed: true});
+  });
+
+  test('leaves a name without the suffix unchanged', () => {
+    expect(stripClosedSuffix('Big Splash')).toEqual({name: 'Big Splash', closed: false});
+    expect(stripClosedSuffix('Closed Circuit Cafe')).toEqual({name: 'Closed Circuit Cafe', closed: false});
+    expect(stripClosedSuffix('')).toEqual({name: '', closed: false});
+    expect(stripClosedSuffix(undefined)).toEqual({name: '', closed: false});
+  });
+
+  test('ignores casing, odd spacing, other brackets and a dash separator', () => {
+    for (const raw of [
+      'Big Splash (Temporarily Closed)',
+      'Big Splash   ( TEMPORARILY  CLOSED )  ',
+      'Big Splash(temporarily closed)',
+      'Big Splash [Temporarily Closed]',
+      'Big Splash - Temporarily Closed',
+      'Big Splash temporarily closed',
+      'Big Splash (temporarily closed).',
+      'Big Splash (closed temporarily)',
+    ]) {
+      expect(stripClosedSuffix(raw), raw).toEqual({name: 'Big Splash', closed: true});
+    }
+  });
+
+  test('only a trailing suffix counts', () => {
+    expect(stripClosedSuffix('Temporarily Closed Zone')).toEqual({name: 'Temporarily Closed Zone', closed: false});
+    expect(stripClosedSuffix('Big (temporarily closed) Splash')).toEqual({name: 'Big (temporarily closed) Splash', closed: false});
+  });
+
+  test('strips a repeated suffix and the slug form used as the English fallback', () => {
+    expect(stripClosedSuffix('Big Splash (temporarily closed) (temporarily closed)')).toEqual({name: 'Big Splash', closed: true});
+    expect(stripClosedSuffix('big-splash-temporarily-closed')).toEqual({name: 'big-splash', closed: true});
+  });
+
+  test('a title that is only the suffix leaves an empty name, flagged closed', () => {
+    expect(stripClosedSuffix('(temporarily closed)')).toEqual({name: '', closed: true});
+  });
+});
+
+describe('closed suffix in entities and live data', () => {
+  const ride = (id: string, title: string, extra: Record<string, unknown> = {}) => ({
+    id, name: title.toLowerCase().replace(/[^a-z]+/g, '-'), title, category: 'RIDES', categoryTitle: 'Rides', ...extra,
+  });
+  const activities = [
+    ride('r1', 'Big Splash (temporarily closed)', {waitTime: 25}),
+    ride('r2', 'Sirocco Tower (temporarily closed)', {waitTime: 0}),
+    ride('r3', 'Falcon Flight', {waitTime: 15}),
+    // Arabic title: the English name comes from the slug, which carries no suffix.
+    {id: 'r4', name: 'desert-drift', title: '\u0627\u0646\u0632\u0644\u0627\u0642 (temporarily closed)', category: 'RIDES', categoryTitle: 'Rides', waitTime: 10},
+    {id: 'd1', name: 'cafe', title: 'Oasis Cafe (Temporarily Closed)', category: 'DINING', categoryTitle: 'Dining'},
+  ];
+
+  const makePark = () => {
+    const park = new QiddiyaCity();
+    vi.spyOn(park, 'getActivities').mockResolvedValue(activities as any);
+    vi.spyOn(park, 'getDashboard').mockResolvedValue({parkInfo: {isOpen: true}} as any);
+    return park as any;
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('entity names never carry the suffix', async () => {
+    const entities = await makePark().buildEntityList();
+    const names = new Map(entities.map((e: any) => [e.id, e.name]));
+    expect(names.get('r1')).toBe('Big Splash');
+    expect(names.get('r2')).toBe('Sirocco Tower');
+    expect(names.get('r3')).toBe('Falcon Flight');
+    expect(names.get('r4')).toBe('Desert Drift');
+    expect(names.get('d1')).toBe('Oasis Cafe');
+    expect(entities.some((e: any) => /temporarily closed/i.test(e.name))).toBe(false);
+  });
+
+  test('a ride whose upstream name carries the suffix is CLOSED with no queue, even with a wait time', async () => {
+    const live = await makePark().buildLiveData();
+    const byId = new Map(live.map((l: any) => [l.id, l]));
+    expect(byId.get('r1')).toEqual({id: 'r1', status: 'CLOSED'});
+    expect(byId.get('r2')).toEqual({id: 'r2', status: 'CLOSED'});
+    expect(byId.get('r4')).toEqual({id: 'r4', status: 'CLOSED'});
+  });
+
+  test('rides without the suffix keep their normal status and queue', async () => {
+    const live = await makePark().buildLiveData();
+    const falcon: any = live.find((l: any) => l.id === 'r3');
+    expect(falcon.status).toBe('OPERATING');
+    expect(falcon.queue).toEqual({STANDBY: {waitTime: 15}});
   });
 });
