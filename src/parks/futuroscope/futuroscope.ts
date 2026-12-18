@@ -2,6 +2,7 @@ import {Destination, DestinationConstructor} from '../../destination.js';
 
 import {cache, CacheLib} from '../../cache.js';
 import {http, HTTPObj} from '../../http.js';
+import {bypassHttpCache} from '../../httpCacheBypass.js';
 import {inject} from '../../injector.js';
 import config from '../../config.js';
 import {destinationController} from '../../destinationRegistry.js';
@@ -35,10 +36,11 @@ const POI_RETRY_SECONDS = 60 * 5;
 export const POI_LAST_GOOD_KEY = 'futuroscope:poi:lastGood';
 /**
  * How long the last good list outlives the last answer that replaced it.
- * Only a full answer rewrites it, so if the park really does remove a whole
- * space, every answer looks partial and the list stops being rewritten; once
- * it expires the next answer is accepted as the new baseline. That bounds how
- * long a genuine removal keeps showing the old attractions.
+ * A list the live feed vouches for replaces it at once, removals included.
+ * While the live feed is unavailable, only the comparison guards it, so a
+ * genuine removal of a whole space looks partial and the list stops being
+ * rewritten; once it expires the next answer is accepted. That bounds how long
+ * such a removal keeps showing the old attractions.
  */
 const POI_LAST_GOOD_TTL_SECONDS = 60 * 60 * 24 * 7;
 /**
@@ -47,6 +49,14 @@ const POI_LAST_GOOD_TTL_SECONDS = 60 * 60 * 24 * 7;
  * integers: exactly 70% passes.
  */
 const POI_MIN_ATTRACTION_TENTHS = 7;
+/**
+ * The share of the live feed's active ids (status other than 0) that a POI
+ * list must contain to be trusted as complete. The realtime endpoint lists
+ * every POI the park reports on, independently of the POI endpoint, so it is
+ * a reference that needs no earlier POI answer. Set below 1 on purpose: a
+ * full list has been seen to miss the odd live id.
+ */
+export const POI_MIN_LIVE_COVERAGE = 0.9;
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -69,9 +79,9 @@ interface FuturoscopePOIResponse {
 /** What `getPOIData` returns: the list, and whether it can be trusted for long. */
 interface FuturoscopePOIResult extends FuturoscopePOIResponse {
   /**
-   * True when a fresh answer passed the partial-list check against the last
-   * good list. False for a fallback to the last good list, and for a first
-   * answer with no last good list to compare against. Sets the cache lifetime.
+   * True only when a fresh answer covered the live feed (see `liveCoverage`).
+   * False for a fallback to the last good list, and for any answer accepted
+   * while the live feed was unavailable. Sets the cache lifetime.
    */
   complete: boolean;
 }
@@ -113,6 +123,31 @@ export function findPartialPOIReason(
     return `${freshAttractions.length} attractions, last good list had ${lastAttractions.length}`;
   }
   return null;
+}
+
+/**
+ * The share of the live feed's active ids found in a POI list, from 0 to 1.
+ *
+ * A row with `status` 0 carries no data and is never in the POI list, so it is
+ * ignored. Every POI type counts, not only attractions: the live feed reports
+ * shops and restaurants too. Returns `null` when there is nothing to measure
+ * against (no live feed, not an array, or no active row).
+ */
+export function liveCoverage(
+  poi: FuturoscopePOIItem[],
+  live: Array<{id?: unknown; status?: unknown}> | null | undefined,
+): number | null {
+  if (!Array.isArray(live)) return null;
+  const active = new Set(
+    live
+      .filter((row) => row && row.id !== undefined && row.id !== null && row.status !== 0)
+      .map((row) => String(row.id)),
+  );
+  if (active.size === 0) return null;
+  const poiIds = new Set(poi.map((p) => String(p?.id)));
+  let found = 0;
+  for (const id of active) if (poiIds.has(id)) found++;
+  return found / active.size;
 }
 
 interface FuturoscopeLiveDataItem {
@@ -242,9 +277,11 @@ export class Futuroscope extends Destination {
   /**
    * Fetch the POI list from the API.
    *
-   * Deliberately not HTTP-cached: the API sometimes returns a partial list,
-   * and a cached partial body would be served again for every retry.
-   * `getPOIData` holds the only long cache, and only for a list it trusts.
+   * Never HTTP-cached: the API sometimes returns a partial list, and a cached
+   * partial body would be served again for every retry. `getPOIData` holds
+   * the only long cache, and only for a list it trusts. It also calls this
+   * inside `bypassHttpCache`, so a response row written under this request's
+   * key by an earlier build (which did cache it) is never read.
    */
   @http()
   async fetchPOIData(): Promise<HTTPObj> {
@@ -258,24 +295,27 @@ export class Futuroscope extends Destination {
   /**
    * The POI list, guarded against the API's partial answers.
    *
-   * A fresh list is checked against the last good one (`findPartialPOIReason`):
-   * - passes: it becomes the new last good list and is cached for 12 hours;
-   * - looks partial, is empty, unparseable or the request failed: the last
-   *   good list is returned instead and cached for 5 minutes, so the API is
-   *   asked again soon. The fresh answer is not stored.
-   * - no last good list yet (first run, or 7 days without a full answer): a
-   *   non-empty fresh list is accepted and stored, but cached for 5 minutes
-   *   so the next answer is checked against it. An empty or failed answer
-   *   throws, as before, rather than publish a park with no attractions.
+   * A fresh list is first measured against the live feed (`liveCoverage`),
+   * which needs no earlier answer, so a partial first answer cannot become the
+   * baseline:
+   * - coverage at least `POI_MIN_LIVE_COVERAGE`: stored as the last good list
+   *   and cached for 12 hours. This beats the comparison with the last good
+   *   list, so an attraction upstream really removed drops out at once.
+   * - coverage below it: the last good list is returned and cached for 5
+   *   minutes; with no last good list, this throws rather than publish a list
+   *   known to be partial. The fresh answer is not stored.
    *
-   * A full answer replaces the last good list outright, so an attraction the
-   * park removes drops out on the next full answer. Ids in the last good list
-   * that upstream really removed, during a run of partial answers, are kept
-   * until the list expires (see `POI_LAST_GOOD_TTL_SECONDS`).
+   * When the live feed is unavailable, the fresh list is compared with the
+   * last good one (`findPartialPOIReason`). If it passes, or there is no last
+   * good list, it is stored, but cached for 5 minutes only: just a list the
+   * live feed vouched for earns the 12-hour cache.
+   *
+   * An empty, unparseable or failed answer returns the last good list for 5
+   * minutes, or throws when there is none.
    */
   @cache({
     callback: (result: FuturoscopePOIResult) => (result?.complete ? POI_TTL_SECONDS : POI_RETRY_SECONDS),
-    cacheVersion: 2,
+    cacheVersion: 3,
   })
   async getPOIData(): Promise<FuturoscopePOIResult> {
     const lastGood = this.readLastGoodPOI();
@@ -283,7 +323,7 @@ export class Futuroscope extends Destination {
     let fresh: FuturoscopePOIItem[] | null = null;
     let failure: unknown = null;
     try {
-      const resp = await this.fetchPOIData();
+      const resp = await bypassHttpCache(() => this.fetchPOIData());
       const data: any = await resp.json();
       if (Array.isArray(data?.poi) && data.poi.some(isAttraction)) {
         fresh = data.poi as FuturoscopePOIItem[];
@@ -294,20 +334,44 @@ export class Futuroscope extends Destination {
       failure = err;
     }
 
+    if (!fresh) {
+      if (!lastGood) throw failure;
+      console.warn(`[${this.constructor.name}] POI request failed (${String((failure as any)?.message ?? failure)}), using the last good list`);
+      return {poi: lastGood, complete: false};
+    }
+
+    let live: FuturoscopeLiveDataItem[] | null = null;
+    try {
+      live = await this.getRawLiveData();
+    } catch (err) {
+      console.warn(`[${this.constructor.name}] live feed unavailable for the POI completeness check (${String((err as any)?.message ?? err)})`);
+    }
+    const coverage = liveCoverage(fresh, live);
+
+    if (coverage !== null) {
+      if (coverage >= POI_MIN_LIVE_COVERAGE) {
+        this.storeLastGoodPOI(fresh);
+        return {poi: fresh, complete: true};
+      }
+      const pct = Math.round(coverage * 100);
+      if (!lastGood) {
+        throw new Error(`Futuroscope: POI list holds only ${pct}% of the live feed's ids and no full list is on record`);
+      }
+      console.warn(`[${this.constructor.name}] POI list looks partial (holds ${pct}% of the live feed's ids), using the last good list`);
+      return {poi: lastGood, complete: false};
+    }
+
+    // No live feed to measure against: fall back to the comparison, but never
+    // trust the result for long.
     if (!lastGood) {
-      if (!fresh) throw failure;
       this.storeLastGoodPOI(fresh);
       return {poi: fresh, complete: false};
     }
-
-    const reason = fresh
-      ? findPartialPOIReason(fresh, lastGood)
-      : String((failure as any)?.message ?? failure);
-    if (fresh && reason === null) {
+    const reason = findPartialPOIReason(fresh, lastGood);
+    if (reason === null) {
       this.storeLastGoodPOI(fresh);
-      return {poi: fresh, complete: true};
+      return {poi: fresh, complete: false};
     }
-
     console.warn(`[${this.constructor.name}] POI list looks partial (${reason}), using the last good list`);
     return {poi: lastGood, complete: false};
   }
