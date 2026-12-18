@@ -4,7 +4,7 @@
  * The class itself is integration-tested via `npm run dev -- europapark`.
  * Pure logic is exercised here without network access.
  */
-import {describe, test, expect} from 'vitest';
+import {describe, test, expect, vi} from 'vitest';
 import {EuropaPark} from '../europapark.js';
 import {addDays, formatInTimezone} from '../../../datetime.js';
 
@@ -187,6 +187,10 @@ class Probe extends EuropaPark {
 
   public expressLive(waits: any[]): any[] {
     return this._buildExpressLiveData(waits);
+  }
+
+  public expressParse(data: unknown): any[] {
+    return this._parseExpressFeed(data);
   }
 }
 
@@ -419,5 +423,92 @@ describe('_buildExpressLiveData', () => {
     const station3 = byId(live, 'pois_61');
     expect(station3.status).toBe('OPERATING'); // station 3: -5 dropped, 9 kept
     expect(station3.queue.STANDBY.waitTime).toBe(9);
+  });
+});
+
+// ── EP-Express feed parsing ──────────────────────────────────────────────────
+// In December 2026 upstream renamed `station`/`vehicle` to `station_id`/
+// `vehicle_id` (keeping `vehicle` too). The old parser required `station`, so
+// every row was dropped and all four stations read CLOSED while trains ran.
+
+/** Real feed payload, captured 2026-12-18 14:46 Europe/Berlin (three trains). */
+const EXPRESS_FEED_ID_FIELDS = {
+  '0': {station_id: 1, vehicle_id: 1, waitingMinutes: 1, updated_at: '2026-12-18 14:46:00', vehicle: 1},
+  '1': {station_id: 1, vehicle_id: 2, waitingMinutes: 9, updated_at: '2026-12-18 14:46:00', vehicle: 2},
+  '2': {station_id: 1, vehicle_id: 3, waitingMinutes: 6, updated_at: '2026-12-18 14:46:00', vehicle: 3},
+  '3': {station_id: 2, vehicle_id: 1, waitingMinutes: 10, updated_at: '2026-12-18 14:46:00', vehicle: 1},
+  '4': {station_id: 2, vehicle_id: 2, waitingMinutes: 3, updated_at: '2026-12-18 14:46:00', vehicle: 2},
+  '5': {station_id: 2, vehicle_id: 3, waitingMinutes: 16, updated_at: '2026-12-18 14:46:00', vehicle: 3},
+  '6': {station_id: 3, vehicle_id: 1, waitingMinutes: 14, updated_at: '2026-12-18 14:46:00', vehicle: 1},
+  '7': {station_id: 3, vehicle_id: 2, waitingMinutes: 6, updated_at: '2026-12-18 14:46:00', vehicle: 2},
+  '8': {station_id: 3, vehicle_id: 3, waitingMinutes: 3, updated_at: '2026-12-18 14:46:00', vehicle: 3},
+  '9': {station_id: 4, vehicle_id: 1, waitingMinutes: 8, updated_at: '2026-12-18 14:46:00', vehicle: 1},
+  '10': {station_id: 4, vehicle_id: 2, waitingMinutes: 1, updated_at: '2026-12-18 14:46:00', vehicle: 2},
+  '11': {station_id: 4, vehicle_id: 3, waitingMinutes: 14, updated_at: '2026-12-18 14:46:00', vehicle: 3},
+  success: true,
+};
+
+describe('_parseExpressFeed', () => {
+  const probe = new Probe();
+  const byId = (live: any[], id: string) => live.find((l) => l.id === id);
+
+  test('reads the station_id/vehicle_id format end to end', () => {
+    const waits = probe.expressParse(EXPRESS_FEED_ID_FIELDS);
+    expect(waits).toHaveLength(12);
+    expect(waits[0]).toEqual({station: 1, vehicle: 1, waitingMinutes: 1});
+
+    // Nearest train per station: 1→min(1,9,6), 2→min(10,3,16), 3→min(14,6,3), 4→min(8,1,14)
+    const live = probe.expressLive(waits);
+    expect(live.every((l) => l.status === 'OPERATING')).toBe(true);
+    expect(byId(live, 'pois_60').queue.STANDBY.waitTime).toBe(1);  // Alexanderplatz
+    expect(byId(live, 'pois_62').queue.STANDBY.waitTime).toBe(3);  // Spain
+    expect(byId(live, 'pois_61').queue.STANDBY.waitTime).toBe(3);  // Greece
+    expect(byId(live, 'pois_395').queue.STANDBY.waitTime).toBe(1); // Hotels
+  });
+
+  test('still reads the older station/vehicle format', () => {
+    const waits = probe.expressParse({
+      '0': {station: 2, vehicle: 1, waitingMinutes: 4, updated_at: 'x'},
+      success: true,
+    });
+    expect(waits).toEqual([{station: 2, vehicle: 1, waitingMinutes: 4}]);
+  });
+
+  test('prefers station_id when both spellings are present', () => {
+    const waits = probe.expressParse({'0': {station_id: 3, station: 9, vehicle_id: 2, waitingMinutes: 5}});
+    expect(waits).toEqual([{station: 3, vehicle: 2, waitingMinutes: 5}]);
+  });
+
+  test('ignores the success flag, non-numeric keys and non-object rows', () => {
+    const waits = probe.expressParse({
+      '0': {station_id: 1, vehicle_id: 1, waitingMinutes: 2},
+      '1': 'curl error',
+      '2': null,
+      meta: {station_id: 4, vehicle_id: 1, waitingMinutes: 1},
+      success: true,
+    });
+    expect(waits).toEqual([{station: 1, vehicle: 1, waitingMinutes: 2}]);
+  });
+
+  test('returns [] for a non-object or empty feed without warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(probe.expressParse(null)).toEqual([]);
+    expect(probe.expressParse('oops')).toEqual([]);
+    expect(probe.expressParse({success: true})).toEqual([]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  test('warns when rows exist but none carry a recognisable station id', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const waits = probe.expressParse({
+      '0': {stop: 1, train: 1, waitingMinutes: 2},
+      success: true,
+    });
+    expect(waits).toEqual([]);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0][0]).toMatch(/feed format may have changed/);
+    expect(warn.mock.calls[0][0]).toMatch(/stop, train, waitingMinutes/);
+    warn.mockRestore();
   });
 });

@@ -64,9 +64,13 @@ type EuropaParkShowTime = {
 };
 
 /**
- * EP-Express shuttle wait-time entry (hotelapp feed). One row per
- * (station, vehicle) pair, present only for the trains currently circulating.
- * `waitingMinutes` is the ETA of that train to that station.
+ * EP-Express shuttle wait-time entry, normalised from the hotelapp feed. One
+ * row per (station, vehicle) pair, present only for the trains currently
+ * circulating. `waitingMinutes` is the ETA of that train to that station.
+ *
+ * Upstream renamed `station`/`vehicle` to `station_id`/`vehicle_id` in December
+ * 2026 (keeping `vehicle` alongside); `_parseExpressFeed` accepts both shapes
+ * and maps them onto this one.
  */
 type EuropaParkExpressWait = {
   station: number;
@@ -501,23 +505,57 @@ class EuropaParkBase extends Destination {
   }
 
   /**
-   * Parse the EP-Express feed into a flat list of wait entries. The feed is an
-   * object keyed by numeric strings plus a trailing `success` flag, e.g.
-   * `{"0": {station, vehicle, waitingMinutes, updated_at}, …, "success": true}`,
-   * so we keep only the numerically-keyed object values.
+   * Fetch and parse the EP-Express feed. See `_parseExpressFeed`.
    */
   @reusable()
   async getExpressWaitTimes(): Promise<EuropaParkExpressWait[]> {
     const resp = await this.fetchExpressWaitTimes();
-    const data: any = await resp.json();
+    return this._parseExpressFeed(await resp.json());
+  }
+
+  /**
+   * Parse the EP-Express feed into a flat list of wait entries. The feed is an
+   * object keyed by numeric strings plus a trailing `success` flag, e.g.
+   * `{"0": {station_id, vehicle_id, waitingMinutes, updated_at, vehicle}, …,
+   * "success": true}`, so we keep only the numerically-keyed object values.
+   *
+   * Both field spellings are accepted: `station_id`/`vehicle_id` (current) and
+   * `station`/`vehicle` (before December 2026). When the feed has rows but none
+   * carry a numeric station under either name, the schema has drifted again:
+   * we warn loudly instead of letting every station quietly read CLOSED.
+   */
+  protected _parseExpressFeed(data: unknown): EuropaParkExpressWait[] {
     if (!data || typeof data !== 'object') return [];
-    return Object.entries(data)
+    const rows = Object.entries(data as Record<string, unknown>)
       .filter(([key]) => /^\d+$/.test(key))
-      .map(([, value]) => value as EuropaParkExpressWait)
-      .filter(
-        (v): v is EuropaParkExpressWait =>
-          !!v && typeof v === 'object' && typeof v.station === 'number',
+      .map(([, value]) => value)
+      .filter((v): v is Record<string, unknown> => !!v && typeof v === 'object');
+
+    const pickNumber = (row: Record<string, unknown>, ...keys: string[]): number | undefined => {
+      for (const key of keys) {
+        if (typeof row[key] === 'number') return row[key] as number;
+      }
+      return undefined;
+    };
+
+    const waits: EuropaParkExpressWait[] = [];
+    for (const row of rows) {
+      const station = pickNumber(row, 'station_id', 'station');
+      if (station === undefined) continue;
+      waits.push({
+        station,
+        vehicle: pickNumber(row, 'vehicle_id', 'vehicle') ?? NaN,
+        waitingMinutes: row.waitingMinutes as number,
+      });
+    }
+
+    if (rows.length > 0 && waits.length === 0) {
+      console.warn(
+        `Europa-Park EP-Express feed has ${rows.length} rows but none carry a numeric station id `
+        + `(keys seen: ${Object.keys(rows[0]).join(', ')}); feed format may have changed`,
       );
+    }
+    return waits;
   }
 
   // ─── Entity builder helpers ───────────────────────────────────────────────
