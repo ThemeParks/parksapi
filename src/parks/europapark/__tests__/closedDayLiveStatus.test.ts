@@ -274,3 +274,46 @@ describe('_mainParkDayStatus', () => {
     expect(probe.status(today(null, null), lateUtc)).toBe('CLOSED');
   });
 });
+
+// ── EP-Express through buildLiveData ─────────────────────────────────────────
+// The shuttle feed runs through the real getExpressWaitTimes → _parseExpressFeed
+// path. A feed in an unrecognised format must leave the four stations without
+// live data (the feed-outage path), not report them CLOSED while trains run.
+
+class ExpressProbe extends LiveProbe {
+  constructor(private readonly expressBody: unknown) {
+    super(WAITS, async () => CALENDAR);
+    (this as any).hotelAppBase = 'https://hotelapp.invalid';
+  }
+  override async fetchExpressWaitTimes(): Promise<any> {
+    return {json: async () => this.expressBody};
+  }
+}
+
+const expressRow = (station: number, minutes: number) =>
+  ({station_id: station, vehicle_id: 1, waitingMinutes: minutes, updated_at: '2026-12-18 14:46:00', vehicle: 1});
+
+describe('EP-Express through buildLiveData', () => {
+  test('the station_id feed format puts all four stations OPERATING', async () => {
+    vi.setSystemTime(IN_SEASON_NOW);
+    const body = {'0': expressRow(1, 2), '1': expressRow(2, 5), '2': expressRow(3, 0), '3': expressRow(4, 9), success: true};
+    const live = await new ExpressProbe(body).live();
+    expect(live.get('pois_60')).toEqual({id: 'pois_60', status: 'OPERATING', queue: {STANDBY: {waitTime: 2}}});
+    expect(live.get('pois_62')).toEqual({id: 'pois_62', status: 'OPERATING', queue: {STANDBY: {waitTime: 5}}});
+    expect(live.get('pois_61')).toEqual({id: 'pois_61', status: 'OPERATING', queue: {STANDBY: {waitTime: 0}}});
+    expect(live.get('pois_395')).toEqual({id: 'pois_395', status: 'OPERATING', queue: {STANDBY: {waitTime: 9}}});
+  });
+
+  test('an unrecognised feed format emits no station data and warns, rather than CLOSED', async () => {
+    vi.setSystemTime(IN_SEASON_NOW);
+    const body = {'0': {stop: 1, train: 1, waitingMinutes: 2}, success: true};
+    const live = await new ExpressProbe(body).live();
+    for (const id of EXPRESS_IDS) expect(live.has(id)).toBe(false);
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringMatching(/EP-Express feed unavailable \(.*feed format may have changed\)/),
+    );
+    // The rest of the park is identical to a run with a healthy shuttle feed.
+    const healthy = await new ExpressProbe({'0': expressRow(1, 2), success: true}).live();
+    expect(attractionRows(live)).toEqual(attractionRows(healthy));
+  });
+});
