@@ -4,7 +4,7 @@
  * The class itself is integration-tested via `npm run dev -- europapark`.
  * Pure logic is exercised here without network access.
  */
-import {describe, test, expect, vi} from 'vitest';
+import {describe, test, expect} from 'vitest';
 import {EuropaPark} from '../europapark.js';
 import {addDays, formatInTimezone} from '../../../datetime.js';
 
@@ -490,25 +490,36 @@ describe('_parseExpressFeed', () => {
     expect(waits).toEqual([{station: 1, vehicle: 1, waitingMinutes: 2}]);
   });
 
-  test('returns [] for a non-object or empty feed without warning', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  test('returns [] for a non-object or empty feed', () => {
     expect(probe.expressParse(null)).toEqual([]);
     expect(probe.expressParse('oops')).toEqual([]);
     expect(probe.expressParse({success: true})).toEqual([]);
-    expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
   });
 
-  test('warns when rows exist but none carry a recognisable station id', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const waits = probe.expressParse({
+  test('throws when rows exist but none carry a recognisable station id', () => {
+    // Throwing sends buildLiveData down its feed-outage path (no shuttle data)
+    // rather than reporting all four stations CLOSED while trains run.
+    expect(() => probe.expressParse({
       '0': {stop: 1, train: 1, waitingMinutes: 2},
       success: true,
+    })).toThrow(/keys seen: stop, train, waitingMinutes.*feed format may have changed/);
+  });
+
+  test('accepts digit-string ids and minutes', () => {
+    const waits = probe.expressParse({'0': {station_id: '2', vehicle_id: '1', waitingMinutes: '7'}});
+    expect(waits).toEqual([{station: 2, vehicle: 1, waitingMinutes: 7}]);
+  });
+
+  test('a null or blank waitingMinutes is no ETA, not a 0-minute wait', () => {
+    const waits = probe.expressParse({
+      '0': {station_id: 1, vehicle_id: 1, waitingMinutes: null},
+      '1': {station_id: 2, vehicle_id: 1, waitingMinutes: ''},
+      '2': {station_id: 3, vehicle_id: 1},
     });
-    expect(waits).toEqual([]);
-    expect(warn).toHaveBeenCalledOnce();
-    expect(warn.mock.calls[0][0]).toMatch(/feed format may have changed/);
-    expect(warn.mock.calls[0][0]).toMatch(/stop, train, waitingMinutes/);
-    warn.mockRestore();
+    const live = probe.expressLive(waits);
+    for (const id of ['pois_60', 'pois_62', 'pois_61']) {
+      expect(byId(live, id).status).toBe('CLOSED');
+      expect(byId(live, id).queue).toBeUndefined();
+    }
   });
 });

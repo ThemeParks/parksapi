@@ -520,9 +520,11 @@ class EuropaParkBase extends Destination {
    * "success": true}`, so we keep only the numerically-keyed object values.
    *
    * Both field spellings are accepted: `station_id`/`vehicle_id` (current) and
-   * `station`/`vehicle` (before December 2026). When the feed has rows but none
-   * carry a numeric station under either name, the schema has drifted again:
-   * we warn loudly instead of letting every station quietly read CLOSED.
+   * `station`/`vehicle` (before December 2026); ids may be numbers or digit
+   * strings. When the feed has rows but none carry a station id under either
+   * name, the schema has drifted again: we throw, so the caller's feed-outage
+   * path skips shuttle emission (no data) instead of reporting all four
+   * stations CLOSED while the trains run.
    */
   protected _parseExpressFeed(data: unknown): EuropaParkExpressWait[] {
     if (!data || typeof data !== 'object') return [];
@@ -531,9 +533,17 @@ class EuropaParkBase extends Destination {
       .map(([, value]) => value)
       .filter((v): v is Record<string, unknown> => !!v && typeof v === 'object');
 
+    // Number or digit string only. `Number(null)` and `Number('')` are 0, so a
+    // blanket Number() would turn a missing value into a 0-minute wait.
+    const toNumber = (value: unknown): number | undefined => {
+      if (typeof value === 'number') return value;
+      if (typeof value === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(value)) return Number(value);
+      return undefined;
+    };
     const pickNumber = (row: Record<string, unknown>, ...keys: string[]): number | undefined => {
       for (const key of keys) {
-        if (typeof row[key] === 'number') return row[key] as number;
+        const n = toNumber(row[key]);
+        if (n !== undefined) return n;
       }
       return undefined;
     };
@@ -545,13 +555,13 @@ class EuropaParkBase extends Destination {
       waits.push({
         station,
         vehicle: pickNumber(row, 'vehicle_id', 'vehicle') ?? NaN,
-        waitingMinutes: row.waitingMinutes as number,
+        waitingMinutes: toNumber(row.waitingMinutes) ?? NaN,
       });
     }
 
     if (rows.length > 0 && waits.length === 0) {
-      console.warn(
-        `Europa-Park EP-Express feed has ${rows.length} rows but none carry a numeric station id `
+      throw new Error(
+        `feed has ${rows.length} rows but none carry a station id `
         + `(keys seen: ${Object.keys(rows[0]).join(', ')}); feed format may have changed`,
       );
     }
