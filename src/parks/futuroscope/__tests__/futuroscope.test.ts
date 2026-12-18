@@ -2,7 +2,9 @@ import {describe, test, expect, beforeEach, afterEach, afterAll, vi} from 'vites
 import {
   Futuroscope,
   findPartialPOIReason,
+  liveCoverage,
   POI_LAST_GOOD_KEY,
+  POI_MIN_LIVE_COVERAGE,
   type FuturoscopePOIItem,
 } from '../futuroscope.js';
 import {CacheLib} from '../../../cache.js';
@@ -31,6 +33,23 @@ const OTHER = [poi(901, 'north', 'restaurant'), poi(902, 'south', 'shop'), poi(9
 const FULL = [...NORTH, ...SOUTH, ...EAST, ...OTHER];
 const FULL_IDS = FULL.filter((p) => p.type === 'attraction').map((p) => String(p.id)).sort();
 
+/**
+ * A live feed (the realtime endpoint) for a list of POIs: one active row per
+ * POI, plus what the real feed also carries: rows with status 0 that are never
+ * in the POI list, and one active id the POI list does not hold. A full list
+ * therefore covers 13 of 14 active ids, just over the threshold.
+ */
+const liveFor = (list: FuturoscopePOIItem[]) => [
+  ...list.map((p, i) => ({id: p.id, status: i % 3 === 0 ? 6 : 1})),
+  {id: 990, status: 0},
+  {id: 991, status: 0},
+  {id: 995, status: 1},
+];
+const LIVE_FULL = liveFor(FULL);
+const PARTIAL = [...NORTH, ...OTHER];
+const PARTIAL_IDS = NORTH.map((x) => String(x.id)).sort();
+const LIVE_DOWN = () => new Error('live feed unavailable');
+
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
@@ -43,11 +62,13 @@ const clockAt = (iso: string) => {
 const later = (ms: number) => vi.setSystemTime(new Date(Date.now() + ms));
 
 /**
- * A park whose POI request is replaced by `answer`, which is read on every
- * call. Built from instance config so a FUTUROSCOPE_* variable in the shell
- * cannot point it at a real host.
+ * A park whose POI request is replaced by `answer`, and its live feed by
+ * `live`, both read on every call (an `Error` is thrown). The live feed is
+ * unavailable unless a test gives one, which leaves only the comparison with
+ * the last good list. Built from instance config so a FUTUROSCOPE_* variable
+ * in the shell cannot point it at a real host.
  */
-function park(answer: () => any) {
+function park(answer: () => any, live: () => any = LIVE_DOWN) {
   const p: any = new Futuroscope({config: {baseURL: 'http://127.0.0.1:9'}});
   const calls = {n: 0};
   p.fetchPOIData = async () => {
@@ -55,6 +76,11 @@ function park(answer: () => any) {
     const body = answer();
     if (body instanceof Error) throw body;
     return {json: async () => body};
+  };
+  p.getRawLiveData = async () => {
+    const rows = live();
+    if (rows instanceof Error) throw rows;
+    return rows;
   };
   return {p, calls};
 }
@@ -125,7 +151,7 @@ describe('Futuroscope POI list — partial answers fall back to the last good li
     const {p} = park(() => body);
     await p.getEntities(); // first answer, stored, cached 5 minutes
     later(6 * MIN);
-    await p.getEntities(); // second full answer, trusted for 12 hours
+    await p.getEntities(); // second full answer, passes the comparison
 
     body = {poi: [...NORTH, ...OTHER]};
     later(13 * HOUR);
@@ -168,7 +194,8 @@ describe('Futuroscope POI list — partial answers fall back to the last good li
     clockAt('2026-06-01T08:00:00Z');
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     let body: any = {poi: FULL};
-    const {p, calls} = park(() => body);
+    let live = LIVE_FULL;
+    const {p, calls} = park(() => body, () => live);
     await p.getEntities();
     later(6 * MIN);
     await p.getEntities();
@@ -187,6 +214,7 @@ describe('Futuroscope POI list — partial answers fall back to the last good li
     // carries a new attraction and drops one, and both changes show up.
     const NEW = [...FULL.filter((x) => x.id !== 105), poi(106, 'north')];
     body = {poi: NEW};
+    live = liveFor(NEW);
     later(4 * MIN);
     const ids = await attractionIds(p);
     expect(calls.n).toBe(afterPartial + 1);
@@ -218,7 +246,7 @@ describe('Futuroscope POI list — partial answers fall back to the last good li
     expect(CacheLib.expiresAt(POI_LAST_GOOD_KEY)).toBe(stored);
   });
 
-  test('with no last good list, a partial answer is accepted (fails open) and checked again soon', async () => {
+  test('with no last good list and no live feed, a partial answer is accepted (fails open) and checked again soon', async () => {
     clockAt('2026-06-01T08:00:00Z');
     let body: any = {poi: [...NORTH, ...OTHER]};
     const {p, calls} = park(() => body);
@@ -293,6 +321,154 @@ describe('Futuroscope POI list — partial answers fall back to the last good li
   });
 });
 
+describe('liveCoverage', () => {
+  test('the share of active live ids found in the POI list, every POI type counted', () => {
+    expect(liveCoverage(FULL, LIVE_FULL)).toBeCloseTo(13 / 14);
+    expect(liveCoverage(FULL, LIVE_FULL)!).toBeGreaterThanOrEqual(POI_MIN_LIVE_COVERAGE);
+    expect(liveCoverage(PARTIAL, LIVE_FULL)).toBeCloseTo(8 / 14);
+    // Counting attractions only would reject a full list.
+    expect(liveCoverage(FULL.filter((p) => p.type === 'attraction'), LIVE_FULL)!)
+      .toBeLessThan(POI_MIN_LIVE_COVERAGE);
+  });
+
+  test('rows with status 0 are ignored', () => {
+    const live = [{id: 101, status: 1}, {id: 102, status: 0}, {id: 999, status: 0}];
+    expect(liveCoverage([poi(101, 'north')], live)).toBe(1);
+  });
+
+  test('ids match across number and string', () => {
+    expect(liveCoverage([poi(101, 'north')], [{id: '101', status: 1}])).toBe(1);
+  });
+
+  test('null when there is nothing to measure against', () => {
+    expect(liveCoverage(FULL, [])).toBeNull();
+    expect(liveCoverage(FULL, [{id: 101, status: 0}])).toBeNull();
+    expect(liveCoverage(FULL, null)).toBeNull();
+    expect(liveCoverage(FULL, {poi: FULL} as any)).toBeNull();
+  });
+});
+
+describe('Futuroscope POI list — the live feed decides whether a list is complete', () => {
+  beforeEach(() => CacheLib.clear({includePersistent: true}));
+  afterEach(() => {
+    CacheLib.clear({includePersistent: true});
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  test('a full first answer covering the live feed is trusted for hours and stored', async () => {
+    clockAt('2026-06-01T08:00:00Z');
+    const {p, calls} = park(() => ({poi: FULL}), () => LIVE_FULL);
+    const result = await p.getPOIData();
+    expect(result.complete).toBe(true);
+    expect(lastGoodIds()).toEqual(FULL_IDS);
+
+    later(6 * HOUR);
+    await p.getPOIData();
+    expect(calls.n).toBe(1);
+  });
+
+  test('a partial first answer with a live feed throws, and nothing is stored', async () => {
+    clockAt('2026-06-01T08:00:00Z');
+    const {p} = park(() => ({poi: PARTIAL}), () => LIVE_FULL);
+    await expect(p.getPOIData()).rejects.toThrow(/live feed/);
+    await expect(p.getEntities()).rejects.toThrow(/live feed/);
+    expect(CacheLib.get(POI_LAST_GOOD_KEY)).toBeNull();
+  });
+
+  test('a partial first answer without a live feed is never trusted for long, even when repeated', async () => {
+    // The hole in the first guard: a partial first answer became the baseline,
+    // the same partial answer then passed the comparison against itself, and
+    // was cached for 12 hours.
+    clockAt('2026-06-01T08:00:00Z');
+    const {p, calls} = park(() => ({poi: PARTIAL}));
+    const first = await p.getPOIData();
+    expect(first.complete).toBe(false);
+    expect(lastGoodIds()).toEqual(PARTIAL_IDS);
+
+    later(6 * MIN);
+    const second = await p.getPOIData();
+    expect(calls.n).toBe(2);
+    expect(second.complete).toBe(false);
+
+    // Still asked again within minutes.
+    later(6 * MIN);
+    await p.getPOIData();
+    expect(calls.n).toBe(3);
+  });
+
+  test('a partial answer is rejected even when the last good list is the same partial list', async () => {
+    clockAt('2026-06-01T08:00:00Z');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    CacheLib.set(POI_LAST_GOOD_KEY, PARTIAL, 60 * 60 * 24 * 7);
+    const stored = CacheLib.expiresAt(POI_LAST_GOOD_KEY);
+    // The comparison alone would accept it.
+    expect(findPartialPOIReason(PARTIAL, PARTIAL)).toBeNull();
+
+    let body: any = {poi: PARTIAL};
+    const {p, calls} = park(() => body, () => LIVE_FULL);
+    later(MIN);
+    const result = await p.getPOIData();
+    expect(result.complete).toBe(false);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/looks partial/));
+    // Not rewritten, so its expiry did not move.
+    expect(CacheLib.expiresAt(POI_LAST_GOOD_KEY)).toBe(stored);
+
+    // Retried within minutes, and the full answer replaces it for hours.
+    body = {poi: FULL};
+    later(6 * MIN);
+    expect(await attractionIds(p)).toEqual(FULL_IDS);
+    expect(lastGoodIds()).toEqual(FULL_IDS);
+    later(6 * HOUR);
+    await p.getEntities();
+    expect(calls.n).toBe(2);
+  });
+
+  test('a list smaller than the last good one is accepted when the live feed agrees', async () => {
+    clockAt('2026-06-01T08:00:00Z');
+    let body: any = {poi: FULL};
+    let live = LIVE_FULL;
+    const {p} = park(() => body, () => live);
+    await p.getPOIData();
+
+    // The park really closes the east space; the live feed drops it too.
+    const noEast = FULL.filter((x) => x.space !== 'east');
+    expect(findPartialPOIReason(noEast, FULL)).toMatch(/east/);
+    body = {poi: noEast};
+    live = liveFor(noEast);
+    later(13 * HOUR);
+    const result = await p.getPOIData();
+    expect(result.complete).toBe(true);
+    expect(await attractionIds(p)).not.toContain('301');
+    expect(lastGoodIds()).not.toContain('301');
+  });
+
+  test('a live feed that throws falls back to the comparison and never throws itself', async () => {
+    clockAt('2026-06-01T08:00:00Z');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let body: any = {poi: FULL};
+    let live: () => any = () => LIVE_FULL;
+    const {p} = park(() => body, () => live());
+    await p.getPOIData();
+
+    live = LIVE_DOWN;
+    body = {poi: PARTIAL};
+    later(13 * HOUR);
+    const fallback = await p.getPOIData();
+    expect(fallback.complete).toBe(false);
+    expect(fallback.poi.filter((x: any) => x.type === 'attraction').map((x: any) => String(x.id)).sort())
+      .toEqual(FULL_IDS);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/live feed unavailable/));
+
+    // A full answer passes the comparison and is stored, but only for minutes.
+    body = {poi: FULL};
+    later(6 * MIN);
+    const accepted = await p.getPOIData();
+    expect(accepted.complete).toBe(false);
+    expect(lastGoodIds()).toEqual(FULL_IDS);
+  });
+});
+
 /**
  * Through the real `@http` layer, with only the network replaced. The POI
  * request must not be HTTP-cached, or a retry after a partial answer would
@@ -316,8 +492,10 @@ describe('Futuroscope POI list — the HTTP layer does not keep a partial answer
     let body: any = {poi: FULL};
     let poiCalls = 0;
     setHttpTransport(async (request) => {
-      if (String(request.url).endsWith('/api/poi')) poiCalls++;
-      return new Response(JSON.stringify(body), {status: 200, headers: {'content-type': 'application/json'}});
+      const url = String(request.url);
+      if (url.endsWith('/api/poi')) poiCalls++;
+      const answer = url.includes('get-realtime-datas') ? [] : body;
+      return new Response(JSON.stringify(answer), {status: 200, headers: {'content-type': 'application/json'}});
     });
 
     expect(await attractionIds(p)).toEqual(FULL_IDS);
@@ -336,5 +514,45 @@ describe('Futuroscope POI list — the HTTP layer does not keep a partial answer
     expect(await attractionIds(p)).toEqual([...FULL_IDS, '107'].sort());
     expect(poiCalls).toBe(before + 1);
     expect(poiCalls).toBe(3);
+  }, 20000);
+
+  test('a response row an earlier build cached for the POI request is not read', async () => {
+    // An earlier build HTTP-cached this request. The current one never writes
+    // that cache, but a row left behind would still be read without the bypass.
+    CacheLib.clear({includePersistent: true});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const p: any = new Futuroscope({config: {baseURL: 'http://127.0.0.1:9'}});
+    p.getAPIToken = async () => 'test-token';
+
+    let body: any = {poi: PARTIAL};
+    let poiCalls = 0;
+    setHttpTransport(async (request) => {
+      const url = String(request.url);
+      if (url.endsWith('/api/poi')) poiCalls++;
+      const answer = url.includes('get-realtime-datas') ? LIVE_FULL : body;
+      return new Response(JSON.stringify(answer), {status: 200, headers: {'content-type': 'application/json'}});
+    });
+
+    // Let the HTTP layer write the row itself, as the earlier build did.
+    const envKey = 'FUTUROSCOPE_FETCHPOIDATA_CACHESECONDS';
+    process.env[envKey] = String(60 * 60 * 12);
+    try {
+      await (await p.fetchPOIData()).json();
+    } finally {
+      delete process.env[envKey];
+    }
+    expect(poiCalls).toBe(1);
+
+    // Control: an ordinary call is served the cached partial body.
+    body = {poi: FULL};
+    const cached = await (await p.fetchPOIData()).json();
+    expect(cached.poi).toHaveLength(PARTIAL.length);
+    expect(poiCalls).toBe(1);
+
+    // getPOIData goes to the network and gets the full list.
+    const result = await p.getPOIData();
+    expect(poiCalls).toBe(2);
+    expect(result.complete).toBe(true);
+    expect(await attractionIds(p)).toEqual(FULL_IDS);
   }, 20000);
 });
