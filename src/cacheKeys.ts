@@ -90,6 +90,11 @@ export const PERSISTENT_KEY_FRAGMENTS = Object.freeze([
   // map-service outage republishes every stall as an attraction and deletes
   // it again on recovery.
   'energylandia:marketStalls:lastGood',
+
+  // Futuroscope's last full POI list. The API sometimes answers with whole
+  // spaces missing; without this record a flush during such a spell publishes
+  // the short list, deleting those attractions until a full answer returns.
+  'futuroscope:poi:lastGood',
 ] as const);
 
 /**
