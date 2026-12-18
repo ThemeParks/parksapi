@@ -1,6 +1,6 @@
 import {Destination, DestinationConstructor} from '../../destination.js';
 
-import {cache} from '../../cache.js';
+import {cache, CacheLib} from '../../cache.js';
 import {http, HTTPObj} from '../../http.js';
 import {inject} from '../../injector.js';
 import config from '../../config.js';
@@ -20,19 +20,99 @@ const PARK_ID = 'futuroscope';
 const TIMEZONE = 'Europe/Paris';
 const FALLBACK_APP_VERSION = '4.1.10';
 
+/** How long a POI list that passed the partial-list check is trusted. */
+const POI_TTL_SECONDS = 60 * 60 * 12;
+/**
+ * How long an answer that did NOT pass the check is kept before the API is
+ * asked again: a fallback to the last good list, or a first answer with
+ * nothing to compare it against.
+ */
+const POI_RETRY_SECONDS = 60 * 5;
+/**
+ * The last POI list that passed the partial-list check. Registered as
+ * persistent state in `cacheKeys.ts`, so a routine cache flush keeps it.
+ */
+export const POI_LAST_GOOD_KEY = 'futuroscope:poi:lastGood';
+/**
+ * How long the last good list outlives the last answer that replaced it.
+ * Only a full answer rewrites it, so if the park really does remove a whole
+ * space, every answer looks partial and the list stops being rewritten; once
+ * it expires the next answer is accepted as the new baseline. That bounds how
+ * long a genuine removal keeps showing the old attractions.
+ */
+const POI_LAST_GOOD_TTL_SECONDS = 60 * 60 * 24 * 7;
+/**
+ * An answer with fewer attractions than this share of the last good list is
+ * treated as partial. Written as a fraction of 10 so the comparison stays in
+ * integers: exactly 70% passes.
+ */
+const POI_MIN_ATTRACTION_TENTHS = 7;
+
 // ── Types ────────────────────────────────────────────────────────────────────
 
-interface FuturoscopePOIItem {
+export interface FuturoscopePOIItem {
   id: number;
   title: string;
   type: string;
-  theme: string;
+  /** Not currently sent by the API, so the SHOW branch below does not fire. */
+  theme?: string;
+  /** Which part of the resort the POI belongs to (one value per area). */
+  space?: string;
   latitude?: string | number | null;
   longitude?: string | number | null;
 }
 
 interface FuturoscopePOIResponse {
   poi: FuturoscopePOIItem[];
+}
+
+/** What `getPOIData` returns: the list, and whether it can be trusted for long. */
+interface FuturoscopePOIResult extends FuturoscopePOIResponse {
+  /**
+   * True when a fresh answer passed the partial-list check against the last
+   * good list. False for a fallback to the last good list, and for a first
+   * answer with no last good list to compare against. Sets the cache lifetime.
+   */
+  complete: boolean;
+}
+
+const isAttraction = (poi: FuturoscopePOIItem): boolean => poi?.type === 'attraction';
+
+/**
+ * Why a fresh POI list looks partial next to the last good one, or `null` when
+ * it does not.
+ *
+ * The API sometimes answers with a short list: whole spaces (the `space`
+ * field) missing, or only a handful of items. Two checks, on attractions only:
+ * - every space that had an attraction in the last good list still has one;
+ * - the attraction count is at least 70% of the last good count.
+ *
+ * The space check is skipped when no attraction in the fresh list carries a
+ * `space` at all, so the API dropping the field cannot fail every answer; the
+ * count check still applies.
+ */
+export function findPartialPOIReason(
+  fresh: FuturoscopePOIItem[],
+  lastGood: FuturoscopePOIItem[],
+): string | null {
+  const freshAttractions = fresh.filter(isAttraction);
+  const lastAttractions = lastGood.filter(isAttraction);
+
+  const spacesOf = (list: FuturoscopePOIItem[]) => new Set(
+    list.map((p) => p.space).filter((s): s is string => typeof s === 'string' && s !== ''),
+  );
+  const freshSpaces = spacesOf(freshAttractions);
+  if (freshSpaces.size > 0) {
+    const missing = [...spacesOf(lastAttractions)].filter((s) => !freshSpaces.has(s));
+    if (missing.length > 0) {
+      return `no attractions in space(s) ${missing.sort().join(', ')}`;
+    }
+  }
+
+  if (freshAttractions.length * 10 < lastAttractions.length * POI_MIN_ATTRACTION_TENTHS) {
+    return `${freshAttractions.length} attractions, last good list had ${lastAttractions.length}`;
+  }
+  return null;
 }
 
 interface FuturoscopeLiveDataItem {
@@ -160,9 +240,13 @@ export class Futuroscope extends Destination {
   // ── POI data ───────────────────────────────────────────────────────────────
 
   /**
-   * Fetch the POI list from the API. Cached for 12 hours.
+   * Fetch the POI list from the API.
+   *
+   * Deliberately not HTTP-cached: the API sometimes returns a partial list,
+   * and a cached partial body would be served again for every retry.
+   * `getPOIData` holds the only long cache, and only for a list it trusts.
    */
-  @http({cacheSeconds: 60 * 60 * 12})
+  @http()
   async fetchPOIData(): Promise<HTTPObj> {
     return {
       method: 'GET',
@@ -171,10 +255,72 @@ export class Futuroscope extends Destination {
     } as any as HTTPObj;
   }
 
-  @cache({ttlSeconds: 60 * 60 * 12})
-  async getPOIData(): Promise<FuturoscopePOIResponse> {
-    const resp = await this.fetchPOIData();
-    return await resp.json();
+  /**
+   * The POI list, guarded against the API's partial answers.
+   *
+   * A fresh list is checked against the last good one (`findPartialPOIReason`):
+   * - passes: it becomes the new last good list and is cached for 12 hours;
+   * - looks partial, is empty, unparseable or the request failed: the last
+   *   good list is returned instead and cached for 5 minutes, so the API is
+   *   asked again soon. The fresh answer is not stored.
+   * - no last good list yet (first run, or 7 days without a full answer): a
+   *   non-empty fresh list is accepted and stored, but cached for 5 minutes
+   *   so the next answer is checked against it. An empty or failed answer
+   *   throws, as before, rather than publish a park with no attractions.
+   *
+   * A full answer replaces the last good list outright, so an attraction the
+   * park removes drops out on the next full answer. Ids in the last good list
+   * that upstream really removed, during a run of partial answers, are kept
+   * until the list expires (see `POI_LAST_GOOD_TTL_SECONDS`).
+   */
+  @cache({
+    callback: (result: FuturoscopePOIResult) => (result?.complete ? POI_TTL_SECONDS : POI_RETRY_SECONDS),
+    cacheVersion: 2,
+  })
+  async getPOIData(): Promise<FuturoscopePOIResult> {
+    const lastGood = this.readLastGoodPOI();
+
+    let fresh: FuturoscopePOIItem[] | null = null;
+    let failure: unknown = null;
+    try {
+      const resp = await this.fetchPOIData();
+      const data: any = await resp.json();
+      if (Array.isArray(data?.poi) && data.poi.some(isAttraction)) {
+        fresh = data.poi as FuturoscopePOIItem[];
+      } else {
+        failure = new Error('Futuroscope: POI response held no attractions');
+      }
+    } catch (err) {
+      failure = err;
+    }
+
+    if (!lastGood) {
+      if (!fresh) throw failure;
+      this.storeLastGoodPOI(fresh);
+      return {poi: fresh, complete: false};
+    }
+
+    const reason = fresh
+      ? findPartialPOIReason(fresh, lastGood)
+      : String((failure as any)?.message ?? failure);
+    if (fresh && reason === null) {
+      this.storeLastGoodPOI(fresh);
+      return {poi: fresh, complete: true};
+    }
+
+    console.warn(`[${this.constructor.name}] POI list looks partial (${reason}), using the last good list`);
+    return {poi: lastGood, complete: false};
+  }
+
+  /** The last good POI list, or `null` when none is stored. */
+  private readLastGoodPOI(): FuturoscopePOIItem[] | null {
+    const raw = CacheLib.get(POI_LAST_GOOD_KEY);
+    if (!Array.isArray(raw) || !raw.some(isAttraction)) return null;
+    return raw as FuturoscopePOIItem[];
+  }
+
+  private storeLastGoodPOI(poi: FuturoscopePOIItem[]): void {
+    CacheLib.set(POI_LAST_GOOD_KEY, poi, POI_LAST_GOOD_TTL_SECONDS);
   }
 
   // ── Live data ──────────────────────────────────────────────────────────────
@@ -245,7 +391,8 @@ export class Futuroscope extends Destination {
       location: {latitude: 46.667013, longitude: 0.367956},
     } as Entity;
 
-    // Attractions (type === 'attraction' and theme !== 'Shows')
+    // Attractions (type === 'attraction' and theme !== 'Shows'). The API does
+    // not currently send `theme`, so every attraction lands here for now.
     const attractions = this.mapEntities(
       poiData.poi.filter(
         (poi) => poi.type === 'attraction' && poi.theme !== 'Shows',
