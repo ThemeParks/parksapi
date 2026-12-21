@@ -8,7 +8,7 @@
  * to remember), so these items flipped between SHOW and ATTRACTION.
  */
 import {afterEach, describe, expect, test} from 'vitest';
-import {fantawildEntityType, isFantawildWaterPark, type FantawildItem} from '../fantawild.js';
+import {fantawildEntityType, isFantawildWaterPark, stripFantawildOperatingNote, type FantawildItem} from '../fantawild.js';
 import {FANTAWILD_SHOW_ITEMS} from '../showItems.js';
 import {CacheLib} from '../../../cache.js';
 
@@ -151,6 +151,27 @@ describe('fantawildEntityType: real rows from the parks', () => {
   test('a seated show that closes entry when full (座满截止) is a SHOW with no times', () => {
     expect(fantawildEntityType(row({parkId: 83, id: 1357, itemName: '海螺湾（座满截止）',
       featureList: ['亲子', '3D/4D']}))).toBe('SHOW');
+  });
+
+  test('every seat-note show is a SHOW by its raw name and by its published name', () => {
+    // All eight items the parks list with a 座满 note, December 2026. The type
+    // reads the raw name; the published name drops the note. Both must agree.
+    const seatNote = [
+      row({parkId: 53, id: 1063, itemName: '千古蝶恋（提前入场座满即止）', featureList: ['真人表演', '观赏']}),
+      row({parkId: 53, id: 496, itemName: '纵横华夏（提前入场座满即止）', featureList: ['舒缓']}),
+      row({parkId: 53, id: 491, itemName: '天河之恋（提前入场座满即止）', featureList: ['VR/AR', '观赏', '浪漫']}),
+      row({parkId: 53, id: 1064, itemName: '长城绝恋（提前入场座满即止）', featureList: ['真人表演']}),
+      row({parkId: 83, id: 1365, itemName: '飞上蓝天（座满截止）', featureList: ['真人表演', '观赏']}),
+      row({parkId: 83, id: 1357, itemName: '海螺湾（座满截止）', featureList: ['亲子', '3D/4D', '电影/动画']}),
+      row({parkId: 83, id: 1354, itemName: '生命之光（座满截止）', featureList: ['亲子', '科普', '电影/动画']}),
+      row({parkId: 83, id: 1351, itemName: '神话纪事（座满截止）', featureList: ['亲子']}),
+    ];
+    for (const item of seatNote) {
+      const published = stripFantawildOperatingNote(item.itemName);
+      expect(published).not.toContain('座满');
+      expect(fantawildEntityType(item)).toBe('SHOW');
+      expect(fantawildEntityType({...item, itemName: published})).toBe('SHOW');
+    }
   });
 
   test('a 座满 show stays a SHOW if the note leaves its name', () => {

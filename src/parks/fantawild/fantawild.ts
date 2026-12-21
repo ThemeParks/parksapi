@@ -342,7 +342,11 @@ const SHOW_ITEM_KEYS: ReadonlySet<string> = new Set(FANTAWILD_SHOW_ITEMS.map(([p
 /**
  * SHOW or ATTRACTION for one item, from fields that do not change from day to
  * day: the park, the item id, the name, the feature tags and the height
- * wording. Nothing else is read. The showTimeList, the open flag and the
+ * wording. Nothing else is read. The name is the feed's own (star glyphs
+ * removed), not the published one with its operating note stripped
+ * (stripFantawildOperatingNote), so a seat note such as `座满截止` still counts;
+ * the shows that depend on it are also in FANTAWILD_SHOW_ITEMS, so both names
+ * give the same type. The showTimeList, the open flag and the
  * status note change through the season for the same item, and a type read
  * from them flipped back and forth: a theatre lists discrete performances one
  * day (`12:30`, `14:30`) and one operating window the next (`12:30-15:00`), and
