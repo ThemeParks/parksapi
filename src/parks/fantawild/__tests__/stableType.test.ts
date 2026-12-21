@@ -124,6 +124,12 @@ describe('fantawildEntityType: rules on stable fields', () => {
       featureList: ['刺激', '惊吓', '真人表演']}))).toBe('ATTRACTION');
   });
 
+  test('a haunted house by tag or name is an ATTRACTION beside a live-actor tag', () => {
+    expect(fantawildEntityType(row({itemName: '古堡惊魂', featureList: ['刺激', '鬼屋', '真人表演']}))).toBe('ATTRACTION');
+    expect(fantawildEntityType(row({itemName: '新倩女幽魂（鬼屋）', featureList: ['刺激', '真人表演']}))).toBe('ATTRACTION');
+    expect(fantawildEntityType(row({itemName: '生化研究所（尖叫屋）', featureList: ['真人表演']}))).toBe('ATTRACTION');
+  });
+
   test('a height limit is an ATTRACTION, dispatch times or not', () => {
     expect(fantawildEntityType(row({showTimeList: ['10:00', '11:00'], heightStr: '适合1.2米或以上'}))).toBe('ATTRACTION');
   });
@@ -145,6 +151,11 @@ describe('fantawildEntityType: real rows from the parks', () => {
   test('a seated show that closes entry when full (座满截止) is a SHOW with no times', () => {
     expect(fantawildEntityType(row({parkId: 83, id: 1357, itemName: '海螺湾（座满截止）',
       featureList: ['亲子', '3D/4D']}))).toBe('SHOW');
+  });
+
+  test('a 座满 show stays a SHOW if the note leaves its name', () => {
+    expect(fantawildEntityType(row({parkId: 83, id: 1357, itemName: '海螺湾', featureList: ['亲子', '3D/4D']}))).toBe('SHOW');
+    expect(fantawildEntityType(row({parkId: 53, id: 496, itemName: '纵横华夏', featureList: ['舒缓']}))).toBe('SHOW');
   });
 
   test('names that look like shows and are not stay ATTRACTIONs', () => {

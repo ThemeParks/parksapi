@@ -314,11 +314,15 @@ const PARADE_TAG = '巡游';
 const LIVE_PERFORMANCE_TAG = '真人表演';
 
 /**
- * Feature tag for a scare attraction (惊吓, "fright"). Beside the
- * live-performance tag it marks a walk-through with live actors, a scare maze
- * such as 南洋诡校 or 蒲府, not a performance.
+ * A scare attraction: the 惊吓 ("fright") or 鬼屋 ("haunted house") tag, or
+ * 鬼屋 / 尖叫屋 ("haunted house", "scream house") in the name, as the parks
+ * label their Halloween mazes (`新倩女幽魂（鬼屋）`, `生化研究所（尖叫屋）`).
+ * Beside the live-performance tag it marks a walk-through with live actors, a
+ * scare maze such as 南洋诡校 or 蒲府, not a performance.
  */
-const SCARE_TAG = '惊吓';
+function isScareAttraction(features: readonly string[], name: string): boolean {
+  return features.includes('惊吓') || features.includes('鬼屋') || /鬼屋|尖叫屋/.test(name);
+}
 
 /** Feature tag for a boat ride or river float (漂流). No item with it is a show. */
 const BOAT_RIDE_TAG = '漂流';
@@ -355,7 +359,7 @@ const SHOW_ITEM_KEYS: ReadonlySet<string> = new Set(FANTAWILD_SHOW_ITEMS.map(([p
  *  - listed in FANTAWILD_SHOW_ITEMS: SHOW (film theatres and the like, whose
  *    stable fields say nothing).
  *  - a boat-ride tag: ATTRACTION.
- *  - a live-performance tag: SHOW, unless it also carries the scare tag (a
+ *  - a live-performance tag: SHOW, unless the item is a scare attraction (a
  *    scare maze with live actors), which is an ATTRACTION. A live show beside
  *    a splash zone can carry a height limit (`适合1.0米或以上`) and is still a
  *    show.
@@ -369,7 +373,7 @@ export function fantawildEntityType(item: FantawildItem, parkId: number = item.p
   if (isFantawildWaterPark(parkId)) return 'ATTRACTION';
   if (SHOW_ITEM_KEYS.has(`${parkId}:${item.id}`)) return 'SHOW';
   if (features.includes(BOAT_RIDE_TAG)) return 'ATTRACTION';
-  if (features.includes(LIVE_PERFORMANCE_TAG)) return features.includes(SCARE_TAG) ? 'ATTRACTION' : 'SHOW';
+  if (features.includes(LIVE_PERFORMANCE_TAG)) return isScareAttraction(features, name) ? 'ATTRACTION' : 'SHOW';
   return 'ATTRACTION';
 }
 

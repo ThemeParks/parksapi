@@ -20,6 +20,10 @@
  * feed on any sampled date; they are here as the stage shows they are, so
  * they keep that type if they return.
  *
+ * Five more are shows today only through the note in their name, `座满截止`
+ * or `座满即止` ("entry closes when the seats are full"). They are listed so
+ * they stay shows if the parks drop the note or a name clean-up removes it.
+ *
  * Not listed, and left as attractions: 丝路之旅 (Adventure Jiayuguan, 45:70)
  * and 牛郎织女 (Silk Road Heritage Jiayuguan, 55:855). Each listed start times on
  * one sampled date and an operating window on every other, which is too
@@ -62,7 +66,9 @@ export const FANTAWILD_SHOW_ITEMS: ReadonlyArray<readonly [parkId: number, itemI
   [49, 193], // 九州神韵
   [49, 194], // 牛郎织女
   [51, 414], // 决战金山寺【水幕实景】
+  [53, 491], // 天河之恋（提前入场座满即止）
   [53, 492], // 梨园游记
+  [53, 496], // 纵横华夏（提前入场座满即止）
   [55, 850], // 九州神韵
   [57, 601], // 华夏五千年-需提前入场
   [57, 602], // 大闹天宫-需提前入场
@@ -91,6 +97,9 @@ export const FANTAWILD_SHOW_ITEMS: ReadonlyArray<readonly [parkId: number, itemI
   [79, 718], // 马尼拉马尼拉
   [81, 1267], // 熊出没之重返侏罗纪
   [81, 1268], // 生命之光
+  [83, 1351], // 神话纪事（座满截止）
+  [83, 1354], // 生命之光（座满截止）
+  [83, 1357], // 海螺湾（座满截止）
   [89, 1139], // 生命之光（核心项目）
   [89, 1142], // 巾帼（核心项目）
   [97, 1498], // 九州神韵
