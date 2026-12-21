@@ -34,6 +34,7 @@ import {destinationController} from '../../destinationRegistry.js';
 import {reusable} from '../../promiseReuse.js';
 import type {Entity, LiveData, EntitySchedule, ScheduleEntry} from '@themeparks/typelib';
 import {constructDateTime, formatInTimezone, formatDate} from '../../datetime.js';
+import {FANTAWILD_SHOW_ITEMS} from './showItems.js';
 
 // ── Curated park list ───────────────────────────────────────────────────────
 
@@ -184,18 +185,17 @@ export interface FantawildItem {
   latitude?: number;
   /**
    * Mixed-purpose. For attractions, typically a single "HH:MM-HH:MM" range of
-   * operating hours. For shows, a list of discrete "HH:MM" start times. Rides
-   * can list discrete dispatch times too, and the shape for one item changes
-   * between parks and days, so it is a weak signal on its own (see
-   * `hasHeightLimit`). We use this both to classify entity type and to surface
-   * SHOWTIMES.
+   * operating hours. For shows, often a list of discrete "HH:MM" start times.
+   * Rides can list discrete dispatch times too, and the shape for one item
+   * changes from day to day, so it is not read for the entity type (see
+   * `fantawildEntityType`).
    */
   showTimeList?: string[];
   nextShowTimeList?: string[];
   /**
    * Height requirement as the park words it: `适合1.2米或以上` (at least),
    * `适合1.2米到2.0米` (range), `适合1.2米或以下` (at most), or `适合所有身高`
-   * (all heights, which says nothing). See `hasHeightLimit`.
+   * (all heights, which says nothing).
    */
   heightStr?: string;
   featureList?: string[];
@@ -289,153 +289,98 @@ export function isValueAddedService(itemName: string | null | undefined): boolea
 /**
  * Fireworks shows: 烟花 and 焰火 both mean fireworks, and a fireworks display
  * is a show, so a name containing either makes the item a SHOW whatever its
- * tags and times. The rule is narrow on purpose: neither word occurs in the
- * name of any other item the parks list today, 烈焰神龙, 赤焰小摆锤 and
- * 穿越火焰山 are rides that contain neither, and 烟火 ("worldly life") is not
- * matched.
+ * tags. The rule is narrow on purpose: neither word occurs in the name of any
+ * other item the parks list today, 烈焰神龙, 赤焰小摆锤 and 穿越火焰山 are rides
+ * that contain neither, and 烟火 ("worldly life") is not matched.
  */
 const FIREWORKS_NAME_RE = /烟花|焰火/;
+
+/**
+ * Words in an item name that make it a show: 表演 (performance), 演出
+ * (performance), 剧 (theatre, play: 剧场, 剧院) and 座满 (from `座满截止`,
+ * "entry closes when the seats are full", which only a seated theatre says).
+ * Measured over the 1,601 items the parks listed in December 2026: every one
+ * of them whose name has any of these is a show. Words that looked likely and
+ * are not on the list: 戏 (马戏 circus is a ride theme here: 马戏飞车), 戏曲
+ * (opera: one park's 魅力戏曲 is a film exhibit), 秀, 影院 and 4D (4D轨道 is a
+ * dark ride).
+ */
+const SHOW_NAME_RE = /表演|演出|剧|座满/;
+
+/** Feature tag for a parade. */
+const PARADE_TAG = '巡游';
 
 /** Feature tag for a live performance (stunt show, theatre with actors). */
 const LIVE_PERFORMANCE_TAG = '真人表演';
 
 /**
- * Classify an item as SHOW vs RIDE based on showTimeList shape + feature tags.
- *
- * Precedence: an explicit `巡游` (parade) tag always wins. An explicit `真人表演`
- * (live performance) tag wins too — even when showTimeList holds several
- * `HH:MM-HH:MM` session windows — with one exception: a live-actor item whose
- * showTimeList is a single all-day window runs continuously from open to close,
- * which is how an attraction publishes its operating hours. That is the
- * walk-through with live actors (a scare maze such as `南洋诡校`), not a
- * performance, so it falls through to the shape test and is an ATTRACTION.
- * Otherwise falls back to showTimeList shape inspection.
- *
- * A fireworks name (FIREWORKS_NAME_RE) is checked straight after the parade
- * tag and makes the item a SHOW whatever its tags or times.
- *
- * Past those explicit tags, a numeric height limit (hasHeightLimit) makes the
- * item an ATTRACTION whatever its times: rides publish discrete dispatch times
- * that look exactly like show times.
+ * A scare attraction: the 惊吓 ("fright") or 鬼屋 ("haunted house") tag, or
+ * 鬼屋 / 尖叫屋 ("haunted house", "scream house") in the name, as the parks
+ * label their Halloween mazes (`新倩女幽魂（鬼屋）`, `生化研究所（尖叫屋）`).
+ * Beside the live-performance tag it marks a walk-through with live actors, a
+ * scare maze such as 南洋诡校 or 蒲府, not a performance.
  */
-export function isFantawildShow(item: FantawildItem): boolean {
-  const features = item.featureList ?? [];
-  const times = item.showTimeList ?? [];
-  if (features.includes('巡游')) return true;
-  if (FIREWORKS_NAME_RE.test(item.itemName ?? '')) return true;
-  if (features.includes(LIVE_PERFORMANCE_TAG) && !isSingleOperatingWindow(times)) return true;
-  if (hasHeightLimit(item)) return false;
-  if (times.length === 0) return false;
-  // If every entry is a single time (no dash range) it's a discrete-showtime SHOW.
-  // A single "HH:MM-HH:MM" range is the operating-hours pattern used for attractions.
-  return times.every(t => /^\d{1,2}:\d{2}$/.test(t.trim()));
+function isScareAttraction(features: readonly string[], name: string): boolean {
+  return features.includes('惊吓') || features.includes('鬼屋') || /鬼屋|尖叫屋/.test(name);
 }
-
-/**
- * Words in an item name that make it a show whatever the day's times say:
- * 表演 (performance), 演出 (performance), 剧 (theatre, play: 剧场, 剧院) and
- * 座满 (from `座满截止`, "entry closes when the seats are full", which only a
- * seated theatre says). Measured over the 1,601 items the parks listed in
- * December 2026: every one of them whose name has any of these is a show.
- * Words that looked likely and are not on the list: 戏 (马戏 circus is a ride
- * theme here: 马戏飞车), 戏曲 (opera: one park's 魅力戏曲 is a film exhibit),
- * 秀, 影院 and 4D (4D轨道 is a dark ride).
- */
-const SHOW_NAME_RE = /表演|演出|剧|座满/;
 
 /** Feature tag for a boat ride or river float (漂流). No item with it is a show. */
 const BOAT_RIDE_TAG = '漂流';
 
-/** A Fantawild water park, by its configured name ("Fantawild Water Park Wuhu"). */
+/**
+ * A Fantawild water park, by its configured name ("Fantawild Water Park Wuhu",
+ * "Fantawild Water World Ziyang").
+ */
 export function isFantawildWaterPark(parkId: number): boolean {
-  return FANTAWILD_PARKS.some(p => p.parkId === parkId && /Water Park/.test(p.name));
+  return FANTAWILD_PARKS.some(p => p.parkId === parkId && /Water (?:Park|World)/.test(p.name));
 }
 
 export type FantawildType = 'SHOW' | 'ATTRACTION';
 
+const SHOW_ITEM_KEYS: ReadonlySet<string> = new Set(FANTAWILD_SHOW_ITEMS.map(([p, i]) => `${p}:${i}`));
+
 /**
- * The type an item's own fields settle, or null when today's fields settle
- * nothing. Unlike isFantawildShow, which reads the day's showTimeList shape,
- * this answers only on evidence that does not change from day to day for the
- * same item, plus discrete start times (a show's own schedule), so its answer
- * can be remembered (Fantawild.classify).
+ * SHOW or ATTRACTION for one item, from fields that do not change from day to
+ * day: the park, the item id, the name, the feature tags and the height
+ * wording. Nothing else is read. The name is the feed's own (star glyphs
+ * removed), not the published one with its operating note stripped
+ * (stripFantawildOperatingNote), so a seat note such as `座满截止` still counts;
+ * the shows that depend on it are also in FANTAWILD_SHOW_ITEMS, so both names
+ * give the same type. The showTimeList, the open flag and the
+ * status note change through the season for the same item, and a type read
+ * from them flipped back and forth: a theatre lists discrete performances one
+ * day (`12:30`, `14:30`) and one operating window the next (`12:30-15:00`), and
+ * a show closed for the season lists nothing at all. Rides list dispatch times
+ * that look exactly like show times, and a water park lists wave-pool sessions
+ * the same way.
  *
  * In order:
  *  - a parade tag, a fireworks name or a show word in the name: SHOW.
  *  - an item in a water park: ATTRACTION. Water parks run wave pools and
- *    floats on a timetable (`12:00`, `13:40`, ...) that reads like showtimes,
- *    and a wave pool with a stage carries the live-performance tag. A show
- *    there says so in its name (水秀表演, "water show").
+ *    floats on a timetable, and a wave pool with a stage carries the
+ *    live-performance tag. A show there says so in its name (水秀表演,
+ *    "water show").
+ *  - listed in FANTAWILD_SHOW_ITEMS: SHOW (film theatres and the like, whose
+ *    stable fields say nothing).
  *  - a boat-ride tag: ATTRACTION.
- *  - a live-performance tag: SHOW with session times (not one all-day
- *    window); otherwise nothing is settled, so a stunt show with a splash-zone
- *    height limit is not turned into a ride on a day it lists no times, and a
- *    live-actor maze (one all-day window) is never recorded as a show.
- *  - a numeric height limit: ATTRACTION.
- *  - discrete start times only: SHOW.
- * Everything else (no times, one window, several windows, a mix) settles
- * nothing: a theatre lists one all-day window on some days, and a closed
- * item lists nothing at all.
+ *  - a live-performance tag: SHOW, unless the item is a scare attraction (a
+ *    scare maze with live actors), which is an ATTRACTION. A live show beside
+ *    a splash zone can carry a height limit (`适合1.0米或以上`) and is still a
+ *    show.
+ *  - anything else: ATTRACTION. That takes in every ride with a height limit,
+ *    whatever times it lists.
  */
-export function fantawildTypeEvidence(item: FantawildItem, parkId: number = item.parkId): FantawildType | null {
+export function fantawildEntityType(item: FantawildItem, parkId: number = item.parkId): FantawildType {
   const features = (item.featureList ?? []).map(f => f.trim());
-  const times = item.showTimeList ?? [];
   const name = stripFantawildStars(item.itemName ?? '');
-  if (features.includes('巡游') || FIREWORKS_NAME_RE.test(name) || SHOW_NAME_RE.test(name)) return 'SHOW';
+  if (features.includes(PARADE_TAG) || FIREWORKS_NAME_RE.test(name) || SHOW_NAME_RE.test(name)) return 'SHOW';
   if (isFantawildWaterPark(parkId)) return 'ATTRACTION';
+  if (SHOW_ITEM_KEYS.has(`${parkId}:${item.id}`)) return 'SHOW';
   if (features.includes(BOAT_RIDE_TAG)) return 'ATTRACTION';
-  if (features.includes(LIVE_PERFORMANCE_TAG)) {
-    return times.length > 0 && !isSingleOperatingWindow(times) ? 'SHOW' : null;
-  }
-  if (hasHeightLimit(item)) return 'ATTRACTION';
-  if (times.length > 0 && times.every(t => /^\d{1,2}:\d{2}$/.test(t.trim()))) return 'SHOW';
-  return null;
+  if (features.includes(LIVE_PERFORMANCE_TAG)) return isScareAttraction(features, name) ? 'ATTRACTION' : 'SHOW';
+  return 'ATTRACTION';
 }
 
-/**
- * The type to publish, from what is known about an item: today's evidence
- * (fantawildTypeEvidence), else the type remembered from the last day that had
- * evidence, else a SHOW remembered by the earlier SHOW-only memory, else the
- * day's shape (isFantawildShow). Pure; Fantawild.classify keeps the memory.
- */
-export function decideFantawildType(
-  item: FantawildItem, parkId: number, remembered: unknown, legacySeenAsShow: boolean,
-): FantawildType {
-  const evidence = fantawildTypeEvidence(item, parkId);
-  if (evidence) return evidence;
-  if (remembered === 'SHOW' || remembered === 'ATTRACTION') return remembered;
-  if (legacySeenAsShow) return 'SHOW';
-  return isFantawildShow(item) ? 'SHOW' : 'ATTRACTION';
-}
-
-/**
- * True when the park states a height requirement with a number in it
- * (`适合1.2米或以上` at least 1.2 m, `适合1.2米到2.0米` a range, `适合1.2米或以下`
- * at most 1.2 m). A guest is measured before boarding a ride, so this is
- * evidence of an attraction. `适合所有身高` ("suitable for all heights") says
- * nothing and does not count, even with a note about small children after it.
- * Only a number of metres counts; any other digit (an age, a rider count) does
- * not, so an unfamiliar wording leaves an item as it was.
- *
- * The feed's showTimeList is a weaker signal: it changes shape for the same
- * item from park to park and day to day, and rides list dispatch times too (a
- * swing ride and a flying theatre at Tai'an do). A live performance can carry a
- * minimum height as well, beside a splash zone, so this is weighed only after
- * the performance tags in isFantawildShow.
- */
-export function hasHeightLimit(item: FantawildItem): boolean {
-  const height = item.heightStr ?? '';
-  return !height.includes('所有身高') && /\d米/.test(height);
-}
-
-/**
- * True when showTimeList is exactly one `HH:MM-HH:MM` window: the shape the feed
- * uses for an attraction's operating hours. Several windows (e.g. a water show
- * run in three sessions) do not count.
- */
-function isSingleOperatingWindow(times: readonly string[]): boolean {
-  return times.length === 1 && /^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/.test(times[0].trim());
-}
 
 /**
  * Parse "HH:MM" to minutes-from-midnight. Returns NaN if malformed.
@@ -726,36 +671,12 @@ export class Fantawild extends Destination {
   }
 
   /**
-   * SHOW vs ATTRACTION for one item, stable across days.
-   *
-   * The feed changes an item's showTimeList from day to day: a theatre lists
-   * discrete performances one day and a single `11:00-20:00` window the next,
-   * and a show closed for refurbishment lists nothing for months. Read fresh
-   * each run, an item's type flipped back and forth with the feed.
-   *
-   * So the type comes from fantawildTypeEvidence(), and the last type it
-   * settled is remembered for a year, refreshed on every sighting that settles
-   * it. A day that settles nothing gets the remembered type. Both types are
-   * remembered: a wave pool once read as a show from its timetable is an
-   * ATTRACTION from the first day the water-park rule settles it, and stays
-   * one.
-   *
-   * With nothing remembered, isFantawildShow() (the day's shape) decides,
-   * which is how a new item or an emptied cache was classified before.
-   * Entries written by the earlier SHOW-only memory (`seenAsShow:v1`, kept 30
-   * days) still count as a remembered SHOW until they expire.
+   * SHOW vs ATTRACTION for one item: fantawildEntityType(), which reads only
+   * fields that do not change from day to day. Nothing is remembered between
+   * runs, so every run, on any machine and with any cache, gives the same type.
    */
   protected classify(parkId: number, item: FantawildItem): FantawildType {
-    const key = `${this.getCacheKeyPrefix()}:type:v2:${parkId}:${item.id}`;
-    const evidence = fantawildTypeEvidence(item, parkId);
-    if (evidence) CacheLib.set(key, evidence, 60 * 60 * 24 * 365);
-    return decideFantawildType(item, parkId, CacheLib.get(key),
-      CacheLib.get(`${this.getCacheKeyPrefix()}:seenAsShow:v1:${parkId}:${item.id}`) === true);
-  }
-
-  /** classify() as a boolean, for callers that ask "is it a show". */
-  protected isStickyShow(parkId: number, item: FantawildItem): boolean {
-    return this.classify(parkId, item) === 'SHOW';
+    return fantawildEntityType(item, parkId);
   }
 
   /**
@@ -873,7 +794,7 @@ export class Fantawild extends Destination {
         if (isValueAddedService(item.itemName)) continue;
         const cleanName = stripFantawildOperatingNote(stripFantawildStars(item.itemName || ''));
         if (!cleanName) continue;
-        const isShow = this.isStickyShow(park.parkId, item);
+        const isShow = this.classify(park.parkId, item) === 'SHOW';
         const entity: Entity = {
           id: this.attractionIdFor(park.parkId, item.id),
           name: cleanName,
