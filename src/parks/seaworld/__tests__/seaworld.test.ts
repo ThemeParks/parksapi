@@ -1709,11 +1709,27 @@ describe('ASL-interpreted performances', () => {
     return park;
   }
 
-  it('does not emit an ASL listing whose base show exists, but keeps an orphan', async () => {
+  it('emits no ASL listing as an entity, whether or not its base show exists', async () => {
     const ids = (await (bgw([]) as any).buildEntityList()).map((e: any) => e.id);
-    expect(ids).toEqual(expect.arrayContaining(['fiends', 'msp', 'asl-orphan']));
+    expect(ids).toEqual(expect.arrayContaining(['fiends', 'msp']));
     expect(ids).not.toContain('asl-fiends');
     expect(ids).not.toContain('asl-msp');
+    expect(ids).not.toContain('asl-orphan');
+  });
+
+  it('lists an ASL listing with no base show as an orphan, and only that one', () => {
+    expect(mapShowAliases(BGW_SHOWS).aslOrphan).toEqual({'asl-orphan': true});
+  });
+
+  it('keeps shows whose names merely contain the letters ASL as entities of their own', async () => {
+    // None of these has a base show, so the name pattern is the only gate.
+    const pois = [
+      'Gospel ASL Choir', 'Christmas Town ASL Night', 'ASLeep at the Wheel', 'Aslan Quest',
+      'Basle Express', 'Tasl', 'ASL', 'Gloria! ASL Night',
+    ].map((Name, i) => ({Id: `real-${i}`, Name, Type: 'Shows'}));
+    const ids = (await (bgw([], [], [], pois) as any).buildEntityList()).map((e: any) => e.id);
+    expect(ids).toEqual(expect.arrayContaining(pois.map((p) => p.Id)));
+    expect(mapShowAliases(pois)).toEqual({asl: {}, aslOrphan: {}, duplicate: {}});
   });
 
   it('drops the bare "ASL " listings from entities and live data, folding their times into the base show', async () => {
@@ -1767,11 +1783,21 @@ describe('ASL-interpreted performances', () => {
     expect(msp.showtimes[0].type).toBe(ASL_SHOWTIME_TYPE);
   });
 
-  it('leaves an orphan ASL listing on its own entity with ordinary performances', async () => {
+  it('drops an orphan ASL listing\'s performances: no live row, and no other show touched', async () => {
     const live = await (bgw([
+      {Id: 'fiends', ShowTimes: [slot('2026-09-26T15:00:00', '2026-09-26T15:25:00')]},
       {Id: 'asl-orphan', ShowTimes: [slot('2026-09-26T12:00:00', '2026-09-26T12:25:00')]},
     ]) as any).buildLiveData();
-    expect(live.find((r: any) => r.id === 'asl-orphan').showtimes[0].type).toBe('Performance');
+    expect(live.find((r: any) => r.id === 'asl-orphan')).toBeUndefined();
+    expect(live.find((r: any) => r.id === 'fiends').showtimes.map((t: any) => t.type)).toEqual(['Performance']);
+  });
+
+  it('never creates a live row for an orphan ASL listing from WaitTimes', async () => {
+    const live = await (bgw([], [
+      {Id: 'asl-orphan', Minutes: 0, Status: 'Closed For The Day', StatusDisplay: null, Title: 'ASL - A Show Not Listed', LastUpDateTime: '2026-09-26T08:00:00'},
+      {Id: 'asl-orphan', Minutes: 5, Status: null, StatusDisplay: null, Title: 'ASL - A Show Not Listed', LastUpDateTime: '2026-09-26T08:00:00'},
+    ]) as any).buildLiveData();
+    expect(live.find((r: any) => r.id === 'asl-orphan')).toBeUndefined();
   });
 
   it('does not double a schedule when the same row arrives twice', async () => {
@@ -1817,6 +1843,7 @@ describe('ASL-interpreted performances', () => {
     it('maps every copy but the lowest id to the lowest id, and ASL to that canonical id', () => {
       expect(mapShowAliases(DUP_SHOWS)).toEqual({
         asl: {'asl-sl': '774ef09d'},
+        aslOrphan: {},
         duplicate: {'b5efd31b': '774ef09d', 'd46174e2': 'abb187b7', 'b8be46b3': 'abb187b7'},
       });
     });

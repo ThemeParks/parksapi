@@ -70,13 +70,18 @@ const SEAWORLD_FRESH_READING_MINUTES = 90;
  * "Orca Encounter - ASL Saturday".
  *
  * Emitted as-is, each becomes a second entity for the same show, with none of
- * the base show's history and no link to it. Instead the interpreted
- * performances are folded into the base show as showtimes of type
+ * the base show's history and no link to it. So an ASL listing is never an
+ * entity of its own. When the base show exists in the same park, the
+ * interpreted performances are folded into it as showtimes of type
  * ASL_SHOWTIME_TYPE, so one entity carries the whole schedule and a guest can
  * still see which performances are interpreted.
  *
- * Only when the base show exists in the same park: an ASL listing with no
- * matching show stays an entity of its own, so nothing is ever dropped.
+ * When no show of that name is listed in the same park (the base show has left
+ * the feed, or is named differently), the ASL listing is dropped with its
+ * performances: it is still a variant of a show, not a show, and publishing it
+ * would put the duplicate entity back. The name patterns below are the only
+ * gate in that case, which is why they match "ASL" solely as a leading word
+ * or as a trailing "- ASL ..." / "with ASL Interpretation" marker.
  */
 export const ASL_SHOWTIME_TYPE = 'Performance - ASL';
 
@@ -131,6 +136,8 @@ export function mapAslShowsToBase(shows: Array<{Id: string; Name: string}>): Rec
  *
  * - `asl`: ASL listing id -> base show id (see aslBaseName). Their performances
  *   are folded into the base show as ASL_SHOWTIME_TYPE.
+ * - `aslOrphan`: ASL listing ids whose base show is not in the list. Neither an
+ *   entity nor a live row; their performances are dropped.
  * - `duplicate`: id -> canonical id, for shows the feed publishes more than once
  *   under the same name. SeaWorld Orlando lists "Sea Lions: Flippers, Facts &
  *   Fun" twice and Sesame Place Philadelphia lists "Meet Dinger" three times,
@@ -145,6 +152,7 @@ export function mapAslShowsToBase(shows: Array<{Id: string; Name: string}>): Rec
  */
 export function mapShowAliases(shows: Array<{Id: string; Name: string}>): {
   asl: Record<string, string>;
+  aslOrphan: Record<string, true>;
   duplicate: Record<string, string>;
 } {
   const canonical = new Map<string, string>();
@@ -155,18 +163,20 @@ export function mapShowAliases(shows: Array<{Id: string; Name: string}>): {
     if (cur === undefined || s.Id < cur) canonical.set(key, s.Id);
   }
   const asl: Record<string, string> = {};
+  const aslOrphan: Record<string, true> = {};
   const duplicate: Record<string, string> = {};
   for (const s of shows) {
     const base = aslBaseName(s.Name);
     if (base !== null) {
       const baseId = canonical.get(showNameKey(base));
       if (baseId && baseId !== s.Id) asl[s.Id] = baseId;
+      else aslOrphan[s.Id] = true;
       continue;
     }
     const id = canonical.get(showNameKey(s.Name));
     if (id && id !== s.Id) duplicate[s.Id] = id;
   }
-  return {asl, duplicate};
+  return {asl, aslOrphan, duplicate};
 }
 
 // ---------------------------------------------------------------------------
@@ -593,11 +603,13 @@ export class SeaworldDestination extends Destination {
       // --- SHOWs ---
       const shows = this.getAllPoisOfTypes(parkDetail, ['Shows']);
       // Interpreted performances are folded into their base show's showtimes in
-      // buildLiveData, so they are not entities of their own. See aslBaseName().
+      // buildLiveData, or dropped when it has none, so they are never entities
+      // of their own. See aslBaseName().
       const aliases = mapShowAliases(shows);
       for (const poi of shows) {
-        // ASL listings and same-name copies are folded into another show.
-        if (aliases.asl[poi.Id] || aliases.duplicate[poi.Id]) continue;
+        // ASL listings and same-name copies are folded into another show (an
+        // ASL listing with no base show is dropped).
+        if (aliases.asl[poi.Id] || aliases.aslOrphan[poi.Id] || aliases.duplicate[poi.Id]) continue;
         // A walk-through filed under Shows keeps its id and moves to
         // ATTRACTION. attractionType is set explicitly: RIDE is the type every
         // other walk-through in this library already carries (haunt mazes,
@@ -714,6 +726,8 @@ export class SeaworldDestination extends Destination {
       // rows carry only an Id, no name, so they cannot be recognised without
       // the park detail.
       let aslToBase: Record<string, string> = {};
+      // ASL listings with no base show in the park: dropped (see mapShowAliases).
+      let aslOrphans: Record<string, true> = {};
       // Same-name copy id -> canonical show id (see mapShowAliases).
       let duplicateToCanonical: Record<string, string> = {};
       try {
@@ -727,6 +741,7 @@ export class SeaworldDestination extends Destination {
           parkIsOpen = this.isParkOpenNow(parkDetail, Date.now(), parkId);
           const aliases = mapShowAliases(this.getAllPoisOfTypes(parkDetail, ['Shows']));
           aslToBase = aliases.asl;
+          aslOrphans = aliases.aslOrphan;
           duplicateToCanonical = aliases.duplicate;
         } catch (err: any) {
           console.warn(
@@ -848,6 +863,8 @@ export class SeaworldDestination extends Destination {
           if (closureText) closedAslListings.add(wt.Id);
           continue;
         }
+        // An orphan ASL listing has no entity and no show to fold into.
+        if (aslOrphans[wt.Id]) continue;
         // A same-name copy is not an entity either. Its status row is ignored, not
         // applied to the canonical show: a leftover copy saying "Closed" must not
         // shut a show its twin is listing performances for. Its showtimes still
@@ -929,6 +946,8 @@ export class SeaworldDestination extends Destination {
       const showRows = Array.isArray(availability?.ShowTimes) ? availability.ShowTimes : [];
       for (const st of showRows) {
         if (!st?.Id) continue;
+        // An orphan ASL listing's performances have no show to land on.
+        if (aslOrphans[st.Id]) continue;
         const baseId = aslToBase[st.Id];
         // A closed ASL listing's slots are cancelled. Skip the row before
         // getOrCreate so it neither adds slots to the base show nor creates a
