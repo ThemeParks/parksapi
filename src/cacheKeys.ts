@@ -61,20 +61,6 @@ export const PERSISTENT_KEY_FRAGMENTS = Object.freeze([
   // design; losing it re-suppresses live waits until one is next seen.
   ':liveWaitsObserved:v1:',
 
-  // Whether a Fantawild item has ever been seen as a SHOW. A 30-day record,
-  // refreshed on every sighting and only ever written true, so a day with no
-  // performance windows cannot lock a show into ATTRACTION. Losing it flips the
-  // item's published type back to what the feed says until the next sighting.
-  // Not consulted for an item with a height limit unless it is tagged as a live
-  // performance: a ride's dispatch times must not lock it into SHOW.
-  ':seenAsShow:v1:',
-
-  // A Fantawild item's remembered type (SHOW or ATTRACTION), kept a year and
-  // refreshed whenever the item carries stable evidence. Losing it sends the
-  // item back to guessing from one day's showtimes, which is what flipped
-  // types back and forth before the memory existed.
-  ':type:v2:',
-
   // Universal Beijing's first-seen map pin per show, kept 30 days. Upstream
   // reports a show's position as the day's venue during opening hours and a
   // default spot overnight; losing the pin lets the published location jump
