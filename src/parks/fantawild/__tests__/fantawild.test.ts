@@ -2,6 +2,7 @@ import {describe, test, expect, beforeAll, afterEach, vi} from 'vitest';
 import {
   parseBusinessTime,
   stripFantawildStars,
+  stripFantawildOperatingNote,
   isFantawildShow,
   type FantawildBusinessTimeResponse,
   type FantawildItem,
@@ -861,5 +862,103 @@ describe('Fantawild sticky SHOW classification', () => {
       showTimeList: ['16:00-20:50'], featureList: ['刺激', '惊吓', '真人表演'], heightStr: '适合1.1米或以上'};
     expect((d as any).isStickyShow(park, item(maze))).toBe(false);
     expect((d as any).isStickyShow(park, item(maze))).toBe(false);
+  });
+});
+
+describe('stripFantawildOperatingNote', () => {
+  // Names as the item list writes them, across the parks that carry notes.
+  test.each([
+    ['南岭雪境（受天气影响）', '南岭雪境'],
+    ['火流星(受天气影响)', '火流星'],
+    ['海盗船【受天气影响】', '海盗船'],
+    ['唐古拉雪山（开放受天气影响）', '唐古拉雪山'],
+    // The feed cuts some notes short, closing bracket and all.
+    ['熊熊大转盘（受天气影响', '熊熊大转盘'],
+    ['丛林飞龙（7°以上）', '丛林飞龙'],
+    ['骠国乐（需云排队）', '骠国乐'],
+    ['屈原（需云排队取号）', '屈原'],
+    ['纵横华夏（提前入场座满即止）', '纵横华夏'],
+    ['童话传说剧场（提前入场座满即止', '童话传说剧场'],
+    ['飞上蓝天（座满截止）', '飞上蓝天'],
+    ['生命之光【请提前入场】', '生命之光'],
+    ['大风歌【需提前入场】', '大风歌'],
+    ['暗黑地宫（凭手环体验）', '暗黑地宫'],
+    ['天河之恋（单层接待）', '天河之恋'],
+    ['旋风飞椅（项目维护，暂停开放）', '旋风飞椅'],
+    ['龙谷漂流（季节性营业）', '龙谷漂流'],
+    ['海盗船（受天气影响） ', '海盗船'],
+  ])('%s -> %s', (input, expected) => {
+    expect(stripFantawildOperatingNote(input)).toBe(expected);
+  });
+
+  // Brackets that say what the ride is, or label it the same way every day.
+  test.each([
+    '南洋蛊墓（鬼屋）',
+    '极速飞车（三环过山车）',
+    '南洋诡校（增值体验）',
+    '星际战车（核心项目）',
+    '神兽部落【无动力】',
+    '海盗船【刺激惊险】',
+    '龙谷漂流【水上冒险】',
+    '水战营（全新升级）',
+    '罗姹海市（付费）',
+    '旋转小花杯(宠物友好)',
+    '过山车[过山车]',
+    '魔法城堡',
+    'Magic Castle',
+  ])('%s is kept whole', name => {
+    expect(stripFantawildOperatingNote(name)).toBe(name);
+  });
+
+  test('a note in the middle of a name is left alone', () => {
+    expect(stripFantawildOperatingNote('（受天气影响）南岭雪境')).toBe('（受天气影响）南岭雪境');
+  });
+
+  test('a name that is only a note is kept rather than emptied', () => {
+    expect(stripFantawildOperatingNote('（受天气影响）')).toBe('（受天气影响）');
+  });
+});
+
+describe('Fantawild.buildEntityList operating notes', () => {
+  // Sanitised from the live ASEAN Heritage Nanning (parkId 79) and
+  // Oriental Heritage Ningbo (parkId 53) rosters.
+  const NANNING = 79;
+  const NINGBO = 53;
+  const rosters: Record<number, FantawildItem[]> = {
+    [NANNING]: [
+      {parkId: NANNING, id: 2346, itemName: '南岭雪境（受天气影响）', waitTime: 0, itemOpened: true, statusStr: null,
+        showTimeList: ['09:30-17:30'], featureList: ['刺激']},
+      {parkId: NANNING, id: 1566, itemName: '南洋蛊墓（鬼屋）', waitTime: 0, itemOpened: true, statusStr: null,
+        showTimeList: ['09:30-17:30'], featureList: ['惊吓']},
+    ],
+    [NINGBO]: [
+      {parkId: NINGBO, id: 496, itemName: '纵横华夏（提前入场座满即止）', waitTime: 0, itemOpened: true, statusStr: null,
+        showTimeList: ['10:00-10:20', '14:00-14:20'], featureList: []},
+    ],
+  };
+
+  async function entities() {
+    const {Fantawild} = await import('../fantawild.js');
+    const d = new Fantawild({config: {
+      baseUrl: 'https://image.fangte.com',
+      apiBaseUrl: 'https://leyou.fangte.com',
+    }});
+    (d as any).getStableRoster = async (parkId: number) => rosters[parkId] ?? [];
+    return await (d as any).buildEntityList() as any[];
+  }
+
+  test('the weather note is not part of the published name', async () => {
+    const e = (await entities()).find(x => x.id === 'fantawild_attraction_79_2346');
+    expect(e).toMatchObject({name: '南岭雪境', entityType: 'ATTRACTION'});
+  });
+
+  test('a bracket that is part of the name is published as it is', async () => {
+    const e = (await entities()).find(x => x.id === 'fantawild_attraction_79_1566');
+    expect(e.name).toBe('南洋蛊墓（鬼屋）');
+  });
+
+  test('a seated show keeps its SHOW type when its seating note is stripped', async () => {
+    const e = (await entities()).find(x => x.id === 'fantawild_attraction_53_496');
+    expect(e).toMatchObject({name: '纵横华夏', entityType: 'SHOW'});
   });
 });
