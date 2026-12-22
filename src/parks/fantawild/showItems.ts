@@ -12,13 +12,21 @@
  * (`12:30-15:00`), several windows or a mix after that. Reading the type from
  * it made these items flip between SHOW and ATTRACTION.
  *
- * So the type is recorded here, once. Each entry was listed with discrete
- * start times on at least one of thirteen dates sampled across 2026 (January
- * to December), and was a SHOW where the shape settled it. 熊湾影城 (a cinema)
- * never listed discrete times in the sample and is here as the cinema it is.
- * Four more (江湖笑谈, two 孟姜女 legend shows and 帽妖传) were not in the
- * feed on any sampled date; they are here as the stage shows they are, so
- * they keep that type if they return.
+ * So the type is recorded here, once, for the parks in
+ * FANTAWILD_SHOW_ITEMS_SAMPLED_PARKS and only those. Each entry was listed
+ * with discrete start times on at least one of thirteen dates sampled across
+ * 2026 (January to December), and was a SHOW where the shape settled it.
+ * 熊湾影城 at Boonie Bears Park Yichun (a cinema) never listed discrete times
+ * in the sample and is here as the cinema it is. Four more (江湖笑谈, two 孟姜女
+ * legend shows and 帽妖传) were not in the feed on any sampled date; they are
+ * here as the stage shows they are, so they keep that type if they return.
+ *
+ * The first sample left out four parks: Adventure Tai'an (17), Glorious
+ * Orient Ganzhou (77), Glorious Orient Huai'an (85) and Boonie Bears Park
+ * Huai'an (95). They were sampled later over the same thirteen dates and their
+ * shows added on the same evidence. Rides there that list a dispatch time
+ * each hour on some days (转转杯, 旋转小蜜蜂 at Tai'an) are not shows and are not
+ * listed.
  *
  * Five more are shows today only through the note in their name, `座满截止`
  * or `座满即止` ("entry closes when the seats are full"). They are listed so
@@ -27,12 +35,18 @@
  * Not listed, and left as attractions: 丝路之旅 (Adventure Jiayuguan, 45:70)
  * and 牛郎织女 (Silk Road Heritage Jiayuguan, 55:855). Each listed start times on
  * one sampled date and an operating window on every other, which is too
- * thin to call either a show.
+ * thin to call either a show. Also not listed: 熊湾影城 at Boonie Bears Park
+ * Huai'an (95:2077) and 熊熊影院 at Adventure Tai'an (17:1801), cinemas that
+ * listed one operating window on every sampled date.
  *
  * A new item a park adds that is a show of this kind publishes as an
- * ATTRACTION until it is added here.
+ * ATTRACTION until it is added here. A park the library starts collecting
+ * has none of its shows here until its feed is sampled and the park is added
+ * to FANTAWILD_SHOW_ITEMS_SAMPLED_PARKS; a test fails until then.
  */
 export const FANTAWILD_SHOW_ITEMS: ReadonlyArray<readonly [parkId: number, itemId: number]> = [
+  [17, 109], // 海螺湾【4D嘉年华】
+  [17, 147], // 生命之光【震撼巨幕】
   [19, 45], // 盘丝洞
   [19, 47], // 生命之光
   [21, 161], // 生命之光
@@ -92,6 +106,9 @@ export const FANTAWILD_SHOW_ITEMS: ReadonlyArray<readonly [parkId: number, itemI
   [71, 628], // 九州神韵
   [73, 1175], // 九州神韵
   [73, 1184], // 牛郎织女
+  [77, 1085], // 巾帼
+  [77, 1089], // 东方欲晓
+  [77, 2117], // 东方欲晓（生命之光）
   [79, 714], // 塔銮盛典
   [79, 715], // 走进吴哥
   [79, 718], // 马尼拉马尼拉
@@ -100,10 +117,24 @@ export const FANTAWILD_SHOW_ITEMS: ReadonlyArray<readonly [parkId: number, itemI
   [83, 1351], // 神话纪事（座满截止）
   [83, 1354], // 生命之光（座满截止）
   [83, 1357], // 海螺湾（座满截止）
+  [85, 1313], // 巾帼【巾帼英雄】
+  [85, 1314], // 东方欲晓【震撼巨幕】
   [89, 1139], // 生命之光（核心项目）
   [89, 1142], // 巾帼（核心项目）
   [97, 1498], // 九州神韵
   [105, 1470], // 生命之光【请提前入场】
   [119, 1652], // 熊湾影城
   [129, 2234], // 重返侏罗纪
+];
+
+/**
+ * The parks whose feed was sampled to build FANTAWILD_SHOW_ITEMS. The table
+ * can only be complete for these. Every park in FANTAWILD_PARKS must be here;
+ * a test fails when one is not, so a park added to the library without its
+ * feed being sampled cannot publish its film theatres as attractions unseen.
+ */
+export const FANTAWILD_SHOW_ITEMS_SAMPLED_PARKS: ReadonlyArray<number> = [
+  17, 19, 21, 23, 25, 27, 31, 33, 37, 39, 43, 45, 47, 49, 51, 53, 55, 57, 61,
+  63, 67, 69, 71, 73, 75, 77, 79, 81, 83, 85, 87, 89, 93, 95, 97, 101, 105,
+  109, 113, 115, 117, 119, 121, 127, 129, 131, 135, 137, 139,
 ];
