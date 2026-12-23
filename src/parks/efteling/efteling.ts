@@ -12,8 +12,19 @@ import {
   EntitySchedule,
   LanguageCode,
 } from '@themeparks/typelib';
-import {addDays, constructDateTime} from '../../datetime.js';
+import {
+  constructDateTime,
+  formatDate,
+  formatInTimezone,
+  shiftDateString,
+} from '../../datetime.js';
 import {TagBuilder} from '../../tags/index.js';
+
+/** How many days of early access to fetch, counting today. One request per open day. */
+export const EXTRA_ACCESS_DAYS = 60;
+
+/** Stop after this many failed days, instead of trying all remaining days. */
+const EXTRA_ACCESS_MAX_FAILURES = 3;
 
 @destinationController({ category: 'Efteling' })
 export class Efteling extends Destination {
@@ -24,7 +35,7 @@ export class Efteling extends Destination {
   apiVersion: string = '9';
 
   @config
-  appVersion: string = 'v5.18.0';
+  appVersion: string = 'v5.30.0';
 
   @config
   timezone: string = 'Europe/Amsterdam';
@@ -167,6 +178,30 @@ export class Efteling extends Destination {
       // Returns 400 for past months
       return [];
     }
+  }
+
+  /**
+   * Fetch the opening time for hotel guests on one day
+   * @param date YYYY-MM-DD
+   */
+  @http({ cacheSeconds: 43200, retries: 1, healthCheckArgs: ['{today}'] })
+  async fetchExtraAccessTime(date: string): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: `https://api.efteling.com/app/wis/extraaccesstime?date=${date.replaceAll('-', '')}`,
+      options: { json: true },
+    } as any as HTTPObj;
+  }
+
+  /**
+   * Get the opening time for hotel guests (cached), or null if there is none
+   * @param date YYYY-MM-DD
+   */
+  @cache({ ttlSeconds: 43200 })
+  async getResortOpeningTime(date: string): Promise<string | null> {
+    const resp = await this.fetchExtraAccessTime(date);
+    const data = await resp.json();
+    return data?.ResortOpeningTimes?.HourFrom ?? null;
   }
 
   // ===== Data Builder Methods =====
@@ -523,20 +558,54 @@ export class Efteling extends Destination {
     return liveData;
   }
 
+  /**
+   * Build the EXTRA_HOURS entry, from the hotel guest opening to the regular
+   * opening. Returns null if hotel guests do not get in earlier.
+   */
+  private buildExtraHours(
+    date: string,
+    resortOpening: string | null,
+    regularOpening: string,
+  ): EntitySchedule['schedule'][number] | null {
+    const resortOpen = new Date(resortOpening ?? NaN);
+    if (!Number.isFinite(resortOpen.getTime()) || resortOpen >= new Date(regularOpening)) return null;
+
+    // Ignore a time that falls on another day.
+    if (formatDate(resortOpen, this.timezone) !== date) return null;
+
+    return {
+      date,
+      type: 'EXTRA_HOURS',
+      description: 'Extra Access Time',
+      openingTime: formatInTimezone(resortOpen, this.timezone, 'iso'),
+      closingTime: regularOpening,
+    };
+  }
+
   protected async buildSchedules(): Promise<EntitySchedule[]> {
-    const now = new Date();
     const scheduleEntries: EntitySchedule['schedule'] = [];
 
-    // Fetch 4 months of calendar data (current + 3 forward)
+    const today = formatDate(new Date(), this.timezone);
+    const extraAccessEnd = shiftDateString(today, EXTRA_ACCESS_DAYS);
+    let extraAccessFailures = 0;
+
+    // Each calendar also contains the first days of the next month.
+    const seenDates = new Set<string>();
+
+    // Fetch 4 months of calendar data (current + 3 forward). Count in months:
+    // adding 30 days at a time skips February on 1 January.
+    const [thisYear, thisMonth] = today.split('-').map(Number);
     for (let i = 0; i < 4; i++) {
-      const date = addDays(now, i * 30); // rough month offset
-      const year = date.getFullYear();
-      const month = date.getMonth() + 1; // 1-indexed
+      const monthIndex = thisMonth - 1 + i;
+      const year = thisYear + Math.floor(monthIndex / 12);
+      const month = (monthIndex % 12) + 1; // 1-indexed
 
       const days = await this.getCalendar(year, month);
 
       for (const day of days) {
         if (!day.Date || !day.OpeningHours || !Array.isArray(day.OpeningHours)) continue;
+        if (seenDates.has(day.Date)) continue;
+        seenDates.add(day.Date);
 
         // Sort opening hours by Open time
         const hours = [...day.OpeningHours].sort((a: any, b: any) =>
@@ -559,6 +628,19 @@ export class Efteling extends Destination {
             openingTime,
             closingTime,
           });
+
+          if (j !== 0 || day.Date < today || day.Date >= extraAccessEnd) continue;
+          if (extraAccessFailures >= EXTRA_ACCESS_MAX_FAILURES) continue;
+
+          // If this fails, the regular hours are still published.
+          try {
+            const resortOpening = await this.getResortOpeningTime(day.Date);
+            const extraHours = this.buildExtraHours(day.Date, resortOpening, openingTime);
+            if (extraHours) scheduleEntries.push(extraHours);
+          } catch (e) {
+            extraAccessFailures++;
+            console.error(`[Efteling] Error fetching extra access time for ${day.Date}: ${e}`);
+          }
         }
       }
     }
