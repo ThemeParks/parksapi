@@ -30,6 +30,7 @@ async function build(now: string): Promise<{months: string[]; dates: string[]}> 
     months.push(`${year}-${month}`);
     return monthWithOverrun(year, month);
   });
+  vi.spyOn(park, 'getResortOpeningTime').mockResolvedValue(null);
   const [{schedule}] = await (park as any).buildSchedules();
   return {months, dates: schedule.map((s: any) => s.date)};
 }
