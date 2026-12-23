@@ -12,7 +12,7 @@ import {
   EntitySchedule,
   LanguageCode,
 } from '@themeparks/typelib';
-import {addDays, constructDateTime} from '../../datetime.js';
+import {constructDateTime, formatDate} from '../../datetime.js';
 import {TagBuilder} from '../../tags/index.js';
 
 @destinationController({ category: 'Efteling' })
@@ -524,19 +524,25 @@ export class Efteling extends Destination {
   }
 
   protected async buildSchedules(): Promise<EntitySchedule[]> {
-    const now = new Date();
     const scheduleEntries: EntitySchedule['schedule'] = [];
 
-    // Fetch 4 months of calendar data (current + 3 forward)
+    // Each calendar also contains the first days of the next month.
+    const seenDates = new Set<string>();
+
+    // Fetch 4 months of calendar data (current + 3 forward). Count in months:
+    // adding 30 days at a time skips February on 1 January.
+    const [thisYear, thisMonth] = formatDate(new Date(), this.timezone).split('-').map(Number);
     for (let i = 0; i < 4; i++) {
-      const date = addDays(now, i * 30); // rough month offset
-      const year = date.getFullYear();
-      const month = date.getMonth() + 1; // 1-indexed
+      const monthIndex = thisMonth - 1 + i;
+      const year = thisYear + Math.floor(monthIndex / 12);
+      const month = (monthIndex % 12) + 1; // 1-indexed
 
       const days = await this.getCalendar(year, month);
 
       for (const day of days) {
         if (!day.Date || !day.OpeningHours || !Array.isArray(day.OpeningHours)) continue;
+        if (seenDates.has(day.Date)) continue;
+        seenDates.add(day.Date);
 
         // Sort opening hours by Open time
         const hours = [...day.OpeningHours].sort((a: any, b: any) =>
