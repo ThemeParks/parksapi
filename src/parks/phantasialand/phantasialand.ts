@@ -601,26 +601,35 @@ export class Phantasialand extends Destination {
    * be read.
    */
   async getQuickPasses(): Promise<QuickPass[] | null> {
-    try {
-      return await this.loadQuickPasses();
-    } catch (err) {
-      console.warn('[Phantasialand] Quick Passes unavailable:', err);
-      return null;
-    }
+    return (await this.loadQuickPasses()).passes;
   }
 
-  /** Cached for 1 minute, or 10 minutes if the shop is closed. */
-  @cache({callback: (passes: QuickPass[]) => (passes.length === 0 ? 600 : 60)})
-  async loadQuickPasses(): Promise<QuickPass[]> {
-    const resp = await this.fetchQuickPassPage();
-    const passes = parseQuickPasses(await resp.text());
-    if (!passes) throw new Error('no passes and no closed notice on the Quick Pass page');
+  /**
+   * Cached for 1 minute, 10 minutes if the shop is closed, or 5 minutes if the
+   * passes could not be read. The live data waits for this page, so without
+   * the last one a shop that does not answer would delay every wait time
+   * update until the request times out. The passes are wrapped in an object
+   * because the cache does not serve a stored null.
+   */
+  @cache({
+    callback: ({passes}: {passes: QuickPass[] | null}) => (passes === null ? 300 : passes.length === 0 ? 600 : 60),
+  })
+  async loadQuickPasses(): Promise<{passes: QuickPass[] | null}> {
+    let passes: QuickPass[] | null;
+    try {
+      const resp = await this.fetchQuickPassPage();
+      passes = parseQuickPasses(await resp.text());
+      if (!passes) throw new Error('no passes and no closed notice on the Quick Pass page');
+    } catch (err) {
+      console.warn('[Phantasialand] Quick Passes unavailable:', err);
+      return {passes: null};
+    }
 
     const unknown = passes.filter((p) => p.code !== QUICK_PASS_ULTIMATE && !quickPassRideId(p.code));
     if (unknown.length > 0) {
       console.warn(`[Phantasialand] Quick Pass for an unknown ride: ${unknown.map((p) => p.code).join(', ')}`);
     }
-    return passes;
+    return {passes};
   }
 
   /** Whether the calendar lists the park as closed today */
@@ -634,13 +643,19 @@ export class Phantasialand extends Destination {
   /**
    * Add the Quick Passes to the live data. If a ride has more than one, the
    * first one on sale is used: Taron Daylight, then Taron After Dark.
+   *
+   * A ride gets no PAID_RETURN_TIME if the shop does not list a pass for it.
+   * That includes a closed shop: its notice is the same before the sale starts,
+   * during a pause and after the sale, so it does not mean FINISHED.
    */
   private async addQuickPasses(liveData: LiveData[]): Promise<void> {
     const passes = await this.getQuickPasses();
-    if (!passes) return;
+    if (!passes?.length) return;
 
-    // The shop can be open on days the park is closed. The state is null then.
-    const closedToday = await this.isParkClosedToday();
+    // The shop can sell passes on days the park is closed. They are only valid
+    // today, so nobody can use them.
+    if (await this.isParkClosedToday()) return;
+
     const today = formatDate(new Date(), this.timezone);
     const at = (time: string | null | undefined) =>
       time ? constructDateTime(today, time, this.timezone) : null;
@@ -652,21 +667,22 @@ export class Phantasialand extends Destination {
       const ridePasses = passes
         .filter((pass) => quickPassRideId(pass.code) === rideId)
         .sort((a, b) => (a.validFrom ?? '').localeCompare(b.validFrom ?? ''));
-      const onSale = closedToday ? undefined : ridePasses.find((pass) => pass.available);
+      if (ridePasses.length === 0) continue;
+
+      const onSale = ridePasses.find((pass) => pass.available);
       // The shop also shows closed rides as sold out for now.
       const soldOutForNow = ld.status === 'OPERATING' && ridePasses.some((pass) => pass.soldOut);
       const price = (onSale ?? ridePasses.find((pass) => pass.price !== null))?.price ?? null;
 
-      const queue = this.buildPaidReturnTimeQueue(
-        onSale ? 'AVAILABLE' : soldOutForNow ? 'TEMP_FULL' : 'FINISHED',
-        at(onSale?.validFrom),
-        at(onSale?.validUntil),
-        'EUR',
-        price,
-      );
       ld.queue = {
         ...ld.queue,
-        PAID_RETURN_TIME: closedToday ? {...queue, state: null} : queue,
+        PAID_RETURN_TIME: this.buildPaidReturnTimeQueue(
+          onSale ? 'AVAILABLE' : soldOutForNow ? 'TEMP_FULL' : 'FINISHED',
+          at(onSale?.validFrom),
+          at(onSale?.validUntil),
+          'EUR',
+          price,
+        ),
       };
     }
   }

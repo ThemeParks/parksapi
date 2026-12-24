@@ -210,11 +210,6 @@ describe('Phantasialand Quick Passes', () => {
       expect((await paidQueues(stubbedPark(AFTER_LAST_SALE)))['28'].state).toBe('FINISHED');
     });
 
-    test('has no state when the park is closed', async () => {
-      const html = page(item('talocan', 'Quick Pass Talocan', ''));
-      expect((await paidQueues(stubbedPark(html, CLOSED_TODAY)))['26'].state).toBeNull();
-    });
-
     test('gives way to another pass for the ride that is on sale', async () => {
       const html = page(
         item('taron-daylight', 'Quick Pass Taron Daylight | bis 16 h', ''),
@@ -273,28 +268,24 @@ describe('Phantasialand Quick Passes', () => {
     });
   });
 
-  test('publishes every ride as finished while the shop is closed', async () => {
-    const queues = await paidQueues(stubbedPark(CLOSED));
-    for (const id of RIDE_IDS) {
-      expect(queues[id]).toEqual({
-        state: 'FINISHED',
-        returnStart: null,
-        returnEnd: null,
-        price: {currency: 'EUR', amount: null},
-      });
-    }
+  // Its notice is the same before the sale starts, during a pause and after the
+  // sale, so it says nothing about today's passes being finished.
+  test.each([
+    ['the shop is closed', CLOSED, OPEN_TODAY],
+    ['the park is closed but the shop is open', AFTERNOON, CLOSED_TODAY],
+    ['the park and the shop are closed', CLOSED, CLOSED_TODAY],
+  ])('publishes only the wait times when %s', async (_, html, calendar) => {
+    const live = await stubbedPark(html, calendar).getLiveData();
+    expect(live.find((ld) => ld.id === TARON)).toEqual({
+      id: TARON, status: 'OPERATING', queue: {STANDBY: {waitTime: 25}},
+    });
+    expect(live.filter((ld) => ld.queue?.PAID_RETURN_TIME)).toEqual([]);
   });
 
-  // The shop can sell passes on days the park is closed.
-  test.each([
-    ['open', AFTERNOON, 1200],
-    ['closed', CLOSED, null],
-  ])('publishes no state on a day the park is closed and the shop is %s', async (_, html, amount) => {
-    const queues = await paidQueues(stubbedPark(html, CLOSED_TODAY));
-    expect(RIDE_IDS.map((id) => queues[id].state)).toEqual(RIDE_IDS.map(() => null));
-    expect(queues[TARON]).toEqual({
-      state: null, returnStart: null, returnEnd: null, price: {currency: 'EUR', amount},
-    });
+  test('leaves out a ride the open shop does not list', async () => {
+    const queues = await paidQueues(stubbedPark(page(item('talocan', 'Quick Pass Talocan', '', '5.00'))));
+    expect(queues['26'].state).toBe('AVAILABLE');
+    expect(RIDE_IDS.filter((id) => queues[id])).toEqual(['26']);
   });
 
   test('follows the shop when the calendar cannot be read', async () => {
@@ -380,9 +371,21 @@ describe('Phantasialand Quick Passes', () => {
       expect(CacheLib.expiresAt(cacheKey()!)).toBe(Date.now() + seconds * 1000);
     });
 
-    test('does not cache an unrecognised page', async () => {
-      expect(await shopAnswers('<h1>Wartungsarbeiten</h1>').getQuickPasses()).toBeNull();
-      expect(cacheKey()).toBeUndefined();
+    // The live data waits for the shop, so a failure must not be repeated on
+    // every update.
+    test.each([
+      ['an unrecognised page', '<h1>Wartungsarbeiten</h1>', 200],
+      ['an error', 'Not found', 404],
+    ])('tries again 5 minutes after %s', async (_, html, status) => {
+      const park = shopAnswers(html, status);
+      expect(await park.getQuickPasses()).toBeNull();
+      expect(await park.getQuickPasses()).toBeNull();
+      expect(urls).toHaveLength(1);
+      expect(CacheLib.expiresAt(cacheKey()!)).toBe(Date.now() + 300_000);
+
+      vi.setSystemTime(Date.now() + 301_000);
+      await park.getQuickPasses();
+      expect(urls).toHaveLength(2);
     });
 
     test('an unrecognised page only costs the Quick Passes', async () => {
