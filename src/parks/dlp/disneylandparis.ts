@@ -120,6 +120,34 @@ const MAX_HEIGHT_CM = 200;
  * baseline alive while the 12h POI cache lags. */
 const SINGLE_RIDER_RECENT_SECONDS = 48 * 60 * 60;
 
+/**
+ * The market Ultimate prices are requested for, and the product code Ultimate
+ * has there. This is the international English market (en-int), which uses
+ * country code NO and is priced in euros. Every market has its own product code:
+ * change both together, as a code from another market reads as sold out.
+ */
+const ULTIMATE_MARKET = {language: 'en', salesChannel: 'DIRECT', countryCode: 'NO'};
+const ULTIMATE_PACKAGE_CODE = 'EXAALL8L1';
+
+/**
+ * How long a Premier Access Ultimate price is cached. Each date takes its own
+ * request, so only the coming ULTIMATE_NEAR_DAYS days, which are the likeliest
+ * to sell out, are refreshed twice a day. Later dates wait two days.
+ */
+const ULTIMATE_NEAR_DAYS = 7;
+const ULTIMATE_NEAR_CACHE_SECONDS = 12 * 60 * 60;
+const ULTIMATE_FAR_CACHE_SECONDS = 48 * 60 * 60;
+
+/**
+ * How many Ultimate price requests run in parallel. The first batch is small:
+ * during an outage it is the only one sent, and it is sent again every hour.
+ */
+const ULTIMATE_FIRST_BATCH_SIZE = 3;
+const ULTIMATE_BATCH_SIZE = 10;
+
+/** How long the last known Ultimate price stays published while requests fail. */
+const ULTIMATE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
+
 /** Upper bound for a show length; a slot longer than a day is bad data */
 const MAX_SHOW_DURATION_MINUTES = 24 * 60;
 
@@ -262,6 +290,23 @@ type DLPVQueueResponse = {
   queues?: DLPVQueueEntry[];
 };
 
+/** The Ultimate price of one date. The price is null if the date never had one. */
+type DLPUltimatePrice = {
+  /** In cents */
+  price: number | null;
+  available: boolean;
+  /** When this date was last fetched, in epoch milliseconds */
+  checkedAt: number;
+};
+
+type DLPUltimatePriceResponse = {
+  context?: {marketCurrency?: string};
+  inventory?: Array<{
+    startDate?: string;
+    prices?: Array<{guestCategory?: string; grossAmount?: number}>;
+  }>;
+};
+
 /**
  * A wave's status, upper-cased: `OPEN`, `CLOSED`, `FULL` or `FINISHED`.
  * Anything the feed reports in another shape becomes the empty string, which
@@ -299,6 +344,17 @@ export class DisneylandParis extends Destination {
 
   @config
   premierAccessApiKey: string = '';
+
+  /**
+   * Premier Access Ultimate price endpoint (`DLP_ULTIMATEPRICEURL`) and its key
+   * (`DLP_ULTIMATEPRICEAPIKEY`). Unless both are set, schedules are published
+   * without Ultimate prices.
+   */
+  @config
+  ultimatePriceUrl: string = '';
+
+  @config
+  ultimatePriceApiKey: string = '';
 
   /**
    * Free standby virtual-queue endpoint base.
@@ -421,6 +477,29 @@ export class DisneylandParis extends Destination {
     requestObj.headers = {
       ...requestObj.headers,
       'x-api-key': this.premierAccessApiKey,
+      'accept': 'application/json',
+    };
+  }
+
+  /**
+   * Inject headers into Ultimate price API requests. The correlation and
+   * conversation ids are required, but can be any UUID.
+   */
+  @inject({
+    eventName: 'httpRequest',
+    hostname: function () {
+      if (!this.ultimatePriceUrl) return '__noop__';
+      return new URL(this.ultimatePriceUrl).hostname;
+    },
+    tags: {$in: ['ultimatePrice']},
+  })
+  async injectUltimatePriceHeaders(requestObj: HTTPObj): Promise<void> {
+    requestObj.headers = {
+      ...requestObj.headers,
+      'x-api-key': this.ultimatePriceApiKey,
+      'x-requester-id': 'TICKET',
+      'x-correlation-id': crypto.randomUUID(),
+      'x-conversation-id': crypto.randomUUID(),
       'accept': 'application/json',
     };
   }
@@ -687,6 +766,113 @@ export class DisneylandParis extends Destination {
       console.error(`[DLP] Error fetching premier access data: ${e}`);
       return [];
     }
+  }
+
+  /**
+   * Fetch the Ultimate price for one date. The API has no way to request more:
+   * with a longer `duration` it still returns only the first day.
+   */
+  @http({healthCheckArgs: ['{date+30}']})
+  async fetchUltimatePrice(date: string): Promise<HTTPObj> {
+    return {
+      method: 'POST',
+      url: this.ultimatePriceUrl,
+      body: {
+        context: ULTIMATE_MARKET,
+        selection: {
+          numberOfAdults: 1,
+          numberOfChildren: 0,
+          packageCode: ULTIMATE_PACKAGE_CODE,
+          startDate: date,
+          duration: 1,
+        },
+      },
+      options: {json: true},
+      tags: ['ultimatePrice'],
+    } as any as HTTPObj;
+  }
+
+  /**
+   * Read the Ultimate price for one date, in cents. Returns null if Ultimate is
+   * not on sale for that date, and throws if the response has no valid price.
+   */
+  private async readUltimatePrice(date: string): Promise<number | null> {
+    let data: DLPUltimatePriceResponse;
+    try {
+      const resp = await this.fetchUltimatePrice(date);
+      data = await resp.json();
+    } catch (e) {
+      // The API answers 424 with this code when Ultimate is not on sale.
+      if (String(e).includes('NoTicketsAvailable')) return null;
+      throw e;
+    }
+    const day = data?.inventory?.find((item) => item?.startDate === date);
+    const amount = day?.prices?.find((price) => price?.guestCategory === 'ADULT')?.grossAmount;
+    if (data?.context?.marketCurrency !== 'EUR' || typeof amount !== 'number'
+      || !Number.isFinite(amount) || amount <= 0) {
+      throw new Error(`no usable price for ${date}`);
+    }
+    return Math.round(amount);
+  }
+
+  /**
+   * Get Ultimate prices by date, fetching only the `dates` that have no price
+   * yet or one that is due for a refresh (see ULTIMATE_NEAR_DAYS).
+   *
+   * All prices are stored together instead of in a `@cache` per date. That way
+   * a date that sells out, or whose request fails, keeps its last known price.
+   *
+   * The requests go out in parallel batches, and the prices are stored after
+   * each one, so a restart halfway does not fetch them again. One failed date
+   * does not hold up the others. When a whole batch fails the remaining dates
+   * are skipped, because an outage or a rejected key would fail them too. The
+   * one hour cache on this method makes sure they are not tried again before
+   * then.
+   */
+  @cache({
+    ttlSeconds: 3600,
+    key: ([today, dates]: any[]) => `dlp:getUltimatePrices:${today}:${dates.length}:${dates.at(-1)}`,
+  })
+  async getUltimatePrices(today: string, dates: string[]): Promise<Record<string, DLPUltimatePrice>> {
+    const recordKey = `${this.getCacheKeyPrefix()}:dlp:ultimatePrices`;
+    const stored = CacheLib.get(recordKey) as Record<string, DLPUltimatePrice> | null;
+    const oldest = Date.now() - ULTIMATE_MAX_AGE_SECONDS * 1000;
+    const prices = Object.fromEntries(
+      Object.entries(stored ?? {}).filter(([date, known]) => date >= today && known.checkedAt > oldest),
+    );
+
+    const lastNearDate = shiftDateString(today, ULTIMATE_NEAR_DAYS);
+    const due = dates.filter((date) => {
+      const known = prices[date];
+      const cacheSeconds = date <= lastNearDate ? ULTIMATE_NEAR_CACHE_SECONDS : ULTIMATE_FAR_CACHE_SECONDS;
+      return !known || Date.now() - known.checkedAt >= cacheSeconds * 1000;
+    });
+
+    let batchSize = ULTIMATE_FIRST_BATCH_SIZE;
+    while (due.length > 0) {
+      const batch = due.splice(0, batchSize);
+      batchSize = ULTIMATE_BATCH_SIZE;
+
+      const succeeded = await Promise.all(batch.map(async (date) => {
+        try {
+          const price = await this.readUltimatePrice(date);
+          prices[date] = {
+            price: price ?? prices[date]?.price ?? null,
+            available: price !== null,
+            checkedAt: Date.now(),
+          };
+          return true;
+        } catch (e) {
+          console.error(`[DLP] Error fetching Ultimate price for ${date}: ${e}`);
+          return false;
+        }
+      }));
+
+      CacheLib.set(recordKey, prices, ULTIMATE_MAX_AGE_SECONDS);
+      if (!succeeded.includes(true)) break;
+    }
+
+    return prices;
   }
 
   /** Fetch a single activity's virtual-queue state. */
@@ -1529,6 +1715,48 @@ export class DisneylandParis extends Destination {
     return durations;
   }
 
+  /**
+   * Add the Premier Access Ultimate price to the parks' opening hours. One
+   * pass is valid in both parks, so both get the same price.
+   *
+   * Ultimate is sold at least one day ahead, so today is not fetched but keeps
+   * the last price from before today. `available` is left out for today, unless
+   * it was already sold out, because the API does not tell if it is still sold.
+   */
+  private async addUltimatePrices(
+    scheduleMap: Map<string, EntitySchedule['schedule']>,
+    today: string,
+  ): Promise<void> {
+    // Checked here and not in getUltimatePrices, which would cache the empty
+    // result and keep returning it for an hour after the config is set.
+    if (!this.ultimatePriceUrl || !this.ultimatePriceApiKey) return;
+
+    // A day can have several OPERATING entries. Only the first gets the price.
+    const openDays = ['P1', 'P2'].flatMap((parkId) => {
+      const seen = new Set<string>();
+      return (scheduleMap.get(parkId) ?? []).filter((entry) => {
+        if (entry.type !== 'OPERATING' || entry.date < today || seen.has(entry.date)) return false;
+        seen.add(entry.date);
+        return true;
+      });
+    });
+    if (openDays.length === 0) return;
+
+    const dates = [...new Set(openDays.map((entry) => entry.date))].filter((date) => date > today).sort();
+    const prices = await this.getUltimatePrices(today, dates);
+    for (const entry of openDays) {
+      const known = prices[entry.date];
+      if (!known || known.price === null) continue;
+      entry.purchases = [{
+        type: 'PACKAGE',
+        id: 'premier-access-ultimate',
+        name: 'Disney Premier Access Ultimate',
+        price: {amount: known.price, currency: 'EUR'},
+        ...((entry.date > today || !known.available) && {available: known.available}),
+      }];
+    }
+  }
+
   protected async buildSchedules(): Promise<EntitySchedule[]> {
     const now = new Date();
     const scheduleMap = new Map<string, EntitySchedule['schedule']>();
@@ -1635,6 +1863,8 @@ export class DisneylandParis extends Destination {
         }
       }
     }
+
+    await this.addUltimatePrices(scheduleMap, today);
 
     // Convert map to EntitySchedule array
     const schedules: EntitySchedule[] = [];
