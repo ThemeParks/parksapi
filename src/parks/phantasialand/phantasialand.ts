@@ -13,6 +13,7 @@ import {
   EntitySchedule,
 } from '@themeparks/typelib';
 import {constructDateTime, hostnameFromUrl, formatDate} from '../../datetime.js';
+import {decodeHtmlEntities, stripHtmlTags} from '../../htmlUtils.js';
 import {TagBuilder} from '../../tags/index.js';
 
 /**
@@ -107,6 +108,126 @@ export function signageLocation(rng: () => number = Math.random): {lat: number; 
   const lat = SIGNAGE_BOX.latMin + rng() * (SIGNAGE_BOX.latMax - SIGNAGE_BOX.latMin);
   const lng = SIGNAGE_BOX.lngMin + rng() * (SIGNAGE_BOX.lngMax - SIGNAGE_BOX.lngMin);
   return {lat, lng};
+}
+
+/**
+ * Rides sold with a Quick Pass: product code in the web shop to POI id.
+ *
+ * A code can continue with a dash: in winter Taron is sold as
+ * `taron-daylight` and `taron-after-dark`. F.L.Y. is not listed, it is only
+ * included in the Ultimate pass.
+ */
+export const QUICK_PASS_RIDES: Readonly<Record<string, string>> = {
+  'taron': '16',
+  'black-mamba': '52',
+  'winjas-fear': '59',
+  'winjas-force': '60',
+  'colorado-adventure': '224',
+  'maus-au-chocolat': '4',
+  'mystery-castle': '18',
+  'talocan': '26',
+  'chiapas': '28',
+  'die-3-mausketiere': '8',
+};
+
+/** Product code of the pass for all Quick Pass rides. */
+const QUICK_PASS_ULTIMATE = 'ultimate';
+
+export interface QuickPass {
+  /** Product code in the web shop, e.g. "taron-daylight". */
+  code: string;
+  /** Name as sold, without the part after "|". */
+  name: string;
+  /** Whether the pass can be bought. */
+  available: boolean;
+  /** "Derzeit ausverkauft": sold out for now, not for the rest of the day. */
+  soldOut: boolean;
+  /** Price in cents, or null if unknown. */
+  price: number | null;
+  /** Start of the validity (HH:mm), or null if not given. */
+  validFrom: string | null;
+  /** End of the validity (HH:mm), or null if not given. */
+  validUntil: string | null;
+}
+
+/** POI id of the ride a pass is for, or null if there is none. */
+function quickPassRideId(code: string): string | null {
+  const key = Object.keys(QUICK_PASS_RIDES).find((k) => code === k || code.startsWith(`${k}-`));
+  return key ? QUICK_PASS_RIDES[key] : null;
+}
+
+/** Convert a price in euros ("12.00 ", 12) to cents. */
+function eurosToCents(raw: unknown): number | null {
+  const text = String(raw ?? '').trim();
+  const cents = Math.round(Number(text) * 100);
+  return text !== '' && Number.isFinite(cents) && cents > 0 ? cents : null;
+}
+
+/** Read the time from "bis 16:00 Uhr" or "ab 17 h" as HH:mm. */
+function timeAfter(word: 'ab' | 'bis', text: string): string | null {
+  const match = new RegExp(`\\b${word}\\s+(\\d{1,2})(?::(\\d{2}))?\\s*(?:Uhr|h)\\b`, 'i').exec(text);
+  if (!match || Number(match[1]) > 23 || Number(match[2] ?? 0) > 59) return null;
+  return `${match[1].padStart(2, '0')}:${match[2] ?? '00'}`;
+}
+
+/**
+ * Prices per product code from the analytics data on the page. Unlike the
+ * visible page, it also has the price of passes that are sold out.
+ */
+function parseQuickPassItemList(html: string): Map<string, number | null> {
+  const prices = new Map<string, number | null>();
+  const list = /window\.quickpassViewItemList\s*=\s*(\{.*\});/.exec(html);
+  if (!list) return prices;
+  try {
+    for (const item of JSON.parse(list[1])?.ecommerce?.items ?? []) {
+      const id = /^quickpass-(.+)-\d{8}$/.exec(String(item?.item_id ?? ''));
+      if (id) prices.set(id[1], eurosToCents(item.price));
+    }
+  } catch {
+    // Only affects the price of sold-out passes.
+  }
+  return prices;
+}
+
+/**
+ * Parse the passes from the German Quick Pass page. Returns an empty list if
+ * the shop is closed, or null if the page is not recognised.
+ *
+ * "Erhältlich bis 15:00 Uhr" is the end of the sale, not of the validity, so
+ * the times are only read from the description and the name.
+ */
+export function parseQuickPasses(html: string): QuickPass[] | null {
+  const items = [...html.matchAll(/<li\b[^>]*>/g)].filter((tag) => tag[0].includes('data-js-quickpass-item'));
+  if (items.length === 0) return html.includes('quickpass-alert--closed') ? [] : null;
+
+  const formEnd = html.indexOf('</form>', items[items.length - 1].index);
+  const listPrices = parseQuickPassItemList(html);
+  const textOf = (pattern: RegExp, block: string) =>
+    decodeHtmlEntities(stripHtmlTags(pattern.exec(block)?.[1] ?? '')).replace(/\s+/g, ' ').trim();
+
+  const passes: QuickPass[] = [];
+  items.forEach((item, i) => {
+    const code = /\bid="quickpass-([^"]+)"/.exec(item[0])?.[1];
+    if (!code) return;
+
+    const end = items[i + 1]?.index ?? (formEnd === -1 ? html.length : formEnd);
+    const block = html.slice(item.index + item[0].length, end);
+    const name = textOf(/class="article__name"[^>]*>([\s\S]*?)<\/h3>/, block);
+    const validity = `${textOf(/class="article__infos"[^>]*>([\s\S]*?)<\/div>/, block)} ${name}`;
+    const salePrice = eurosToCents(/data-js-price="([^"]*)"/.exec(block)?.[1]);
+    const available = salePrice !== null && !item[0].includes('quickpass__item--unavailable');
+
+    passes.push({
+      code,
+      name: name.split('|')[0].trim(),
+      available,
+      soldOut: !available && /ausverkauft/i.test(stripHtmlTags(block)),
+      price: salePrice ?? listPrices.get(code) ?? null,
+      validFrom: timeAfter('ab', validity),
+      validUntil: timeAfter('bis', validity),
+    });
+  });
+  return passes;
 }
 
 @destinationController({category: 'Phantasialand'})
@@ -461,6 +582,94 @@ export class Phantasialand extends Destination {
     return null;
   }
 
+  // ===== Quick Pass =====
+
+  /**
+   * Fetch the Quick Pass page of the web shop (German, for 24-hour times)
+   */
+  @http({retries: 1})
+  async fetchQuickPassPage(): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: 'https://shop.phantasialand.de/de/quick-pass',
+      options: {json: false},
+    } as any as HTTPObj;
+  }
+
+  /**
+   * Get the Quick Passes. Empty if the shop is closed, null if they could not
+   * be read.
+   */
+  async getQuickPasses(): Promise<QuickPass[] | null> {
+    try {
+      return await this.loadQuickPasses();
+    } catch (err) {
+      console.warn('[Phantasialand] Quick Passes unavailable:', err);
+      return null;
+    }
+  }
+
+  /** Cached for 1 minute, or 10 minutes if the shop is closed. */
+  @cache({callback: (passes: QuickPass[]) => (passes.length === 0 ? 600 : 60)})
+  async loadQuickPasses(): Promise<QuickPass[]> {
+    const resp = await this.fetchQuickPassPage();
+    const passes = parseQuickPasses(await resp.text());
+    if (!passes) throw new Error('no passes and no closed notice on the Quick Pass page');
+
+    const unknown = passes.filter((p) => p.code !== QUICK_PASS_ULTIMATE && !quickPassRideId(p.code));
+    if (unknown.length > 0) {
+      console.warn(`[Phantasialand] Quick Pass for an unknown ride: ${unknown.map((p) => p.code).join(', ')}`);
+    }
+    return passes;
+  }
+
+  /** Whether the calendar lists the park as closed today */
+  private async isParkClosedToday(): Promise<boolean> {
+    const today = formatDate(new Date(), this.timezone);
+    const calendar = await this.getCalendarJSON().catch(() => []);
+    return calendar.some((event) =>
+      String(event.title ?? '').toLowerCase().includes('closed') && event.days_selected?.includes(today));
+  }
+
+  /**
+   * Add the Quick Passes to the live data. If a ride has more than one, the
+   * first one on sale is used: Taron Daylight, then Taron After Dark.
+   */
+  private async addQuickPasses(liveData: LiveData[]): Promise<void> {
+    const passes = await this.getQuickPasses();
+    if (!passes) return;
+
+    // The shop can be open on days the park is closed.
+    const closedToday = await this.isParkClosedToday();
+    const today = formatDate(new Date(), this.timezone);
+    const at = (time: string | null | undefined) =>
+      time ? constructDateTime(today, time, this.timezone) : null;
+
+    for (const rideId of Object.values(QUICK_PASS_RIDES)) {
+      const ld = liveData.find((entry) => entry.id === rideId);
+      if (!ld) continue;
+
+      const ridePasses = passes
+        .filter((pass) => quickPassRideId(pass.code) === rideId)
+        .sort((a, b) => (a.validFrom ?? '').localeCompare(b.validFrom ?? ''));
+      const onSale = closedToday ? undefined : ridePasses.find((pass) => pass.available);
+      // The shop also shows closed rides as sold out for now.
+      const soldOutForNow = !closedToday && ld.status === 'OPERATING' && ridePasses.some((pass) => pass.soldOut);
+      const price = (onSale ?? ridePasses.find((pass) => pass.price !== null))?.price ?? null;
+
+      ld.queue = {
+        ...ld.queue,
+        PAID_RETURN_TIME: this.buildPaidReturnTimeQueue(
+          onSale ? 'AVAILABLE' : soldOutForNow ? 'TEMP_FULL' : 'FINISHED',
+          at(onSale?.validFrom),
+          at(onSale?.validUntil),
+          'EUR',
+          price,
+        ),
+      };
+    }
+  }
+
   // ===== Data Builder Methods =====
 
   async getDestinations(): Promise<Entity[]> {
@@ -652,6 +861,8 @@ export class Phantasialand extends Destination {
       );
     }
 
+    await this.addQuickPasses(liveData);
+
     return liveData;
   }
 
@@ -704,10 +915,11 @@ export class Phantasialand extends Destination {
       }
     }
 
+    const today = formatDate(new Date(), this.timezone);
+    const todayIdx = scheduleEntries.findIndex((e: any) => e.date === today);
+
     // Apply live override for today's closing time from park-infos API
     if (parkInfos?.close) {
-      const today = formatDate(new Date(), this.timezone);
-      const todayIdx = scheduleEntries.findIndex((e: any) => e.date === today);
       if (todayIdx >= 0) {
         // parkInfos.close is "YYYY-MM-DD HH:mm:ss" in local time
         const closeParts = parkInfos.close.split(' ');
@@ -718,6 +930,20 @@ export class Phantasialand extends Destination {
             scheduleEntries[todayIdx].closingTime = liveClose;
           }
         }
+      }
+    }
+
+    // The Ultimate pass is only sold for today.
+    if (todayIdx >= 0) {
+      const ultimate = (await this.getQuickPasses())?.find((pass) => pass.code === QUICK_PASS_ULTIMATE);
+      if (ultimate && ultimate.price !== null) {
+        scheduleEntries[todayIdx].purchases = [{
+          type: 'PACKAGE',
+          id: `quickpass-${ultimate.code}`,
+          name: ultimate.name,
+          price: {amount: ultimate.price, currency: 'EUR'},
+          available: ultimate.available,
+        }];
       }
     }
 
