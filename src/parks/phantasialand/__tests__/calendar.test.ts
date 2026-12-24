@@ -65,6 +65,7 @@ describe('Phantasialand calendar', () => {
   it('turns the calendar into schedule entries, closed days left out', async () => {
     vi.spyOn(park as any, 'getCalendarJSON').mockResolvedValue(park.parseCalendar(page(CALENDAR)));
     vi.spyOn(park as any, 'getParkInfos').mockResolvedValue(null);
+    vi.spyOn(park, 'getQuickPasses').mockResolvedValue(null);
     const [entry] = await (park as any).buildSchedules();
     expect(entry.schedule.map((day: any) => day.date)).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
     expect(entry.schedule[0].openingTime).toBe('2026-12-30T11:00:00+01:00');
