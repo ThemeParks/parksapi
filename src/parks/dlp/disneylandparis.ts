@@ -131,12 +131,19 @@ const ULTIMATE_PACKAGE_CODE = 'EXAALL8L1';
 
 /**
  * How long a Premier Access Ultimate price is cached. Each date takes its own
- * request, so a shorter time means more requests for every day of scheduleDays.
+ * request, so only the coming ULTIMATE_NEAR_DAYS days, which are the likeliest
+ * to sell out, are refreshed twice a day. Later dates wait two days.
  */
-const ULTIMATE_CACHE_SECONDS = 12 * 60 * 60;
+const ULTIMATE_NEAR_DAYS = 7;
+const ULTIMATE_NEAR_CACHE_SECONDS = 12 * 60 * 60;
+const ULTIMATE_FAR_CACHE_SECONDS = 48 * 60 * 60;
 
-/** Failed Ultimate price requests in a row after which the remaining dates are skipped. */
-const ULTIMATE_MAX_FAILURES = 3;
+/**
+ * How many Ultimate price requests run in parallel. The first batch is small:
+ * during an outage it is the only one sent, and it is sent again every hour.
+ */
+const ULTIMATE_FIRST_BATCH_SIZE = 3;
+const ULTIMATE_BATCH_SIZE = 10;
 
 /** How long the last known Ultimate price stays published while requests fail. */
 const ULTIMATE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
@@ -810,15 +817,17 @@ export class DisneylandParis extends Destination {
 
   /**
    * Get Ultimate prices by date, fetching only the `dates` that have no price
-   * yet or one older than ULTIMATE_CACHE_SECONDS.
+   * yet or one that is due for a refresh (see ULTIMATE_NEAR_DAYS).
    *
    * All prices are stored together instead of in a `@cache` per date. That way
    * a date that sells out, or whose request fails, keeps its last known price.
    *
-   * One failed date does not hold up the others. After ULTIMATE_MAX_FAILURES in
-   * a row the remaining dates are skipped, because an outage or a rejected key
-   * would fail them too. The one hour cache on this method makes sure they are
-   * not tried again before then.
+   * The requests go out in parallel batches, and the prices are stored after
+   * each one, so a restart halfway does not fetch them again. One failed date
+   * does not hold up the others. When a whole batch fails the remaining dates
+   * are skipped, because an outage or a rejected key would fail them too. The
+   * one hour cache on this method makes sure they are not tried again before
+   * then.
    */
   @cache({
     ttlSeconds: 3600,
@@ -832,27 +841,37 @@ export class DisneylandParis extends Destination {
       Object.entries(stored ?? {}).filter(([date, known]) => date >= today && known.checkedAt > oldest),
     );
 
-    let failures = 0;
-    for (const date of dates) {
+    const lastNearDate = shiftDateString(today, ULTIMATE_NEAR_DAYS);
+    const due = dates.filter((date) => {
       const known = prices[date];
-      if (known && Date.now() - known.checkedAt < ULTIMATE_CACHE_SECONDS * 1000) continue;
+      const cacheSeconds = date <= lastNearDate ? ULTIMATE_NEAR_CACHE_SECONDS : ULTIMATE_FAR_CACHE_SECONDS;
+      return !known || Date.now() - known.checkedAt >= cacheSeconds * 1000;
+    });
 
-      try {
-        const price = await this.readUltimatePrice(date);
-        prices[date] = {
-          price: price ?? known?.price ?? null,
-          available: price !== null,
-          checkedAt: Date.now(),
-        };
-        failures = 0;
-      } catch (e) {
-        console.error(`[DLP] Error fetching Ultimate price for ${date}: ${e}`);
-        failures += 1;
-        if (failures >= ULTIMATE_MAX_FAILURES) break;
-      }
+    let batchSize = ULTIMATE_FIRST_BATCH_SIZE;
+    while (due.length > 0) {
+      const batch = due.splice(0, batchSize);
+      batchSize = ULTIMATE_BATCH_SIZE;
+
+      const succeeded = await Promise.all(batch.map(async (date) => {
+        try {
+          const price = await this.readUltimatePrice(date);
+          prices[date] = {
+            price: price ?? prices[date]?.price ?? null,
+            available: price !== null,
+            checkedAt: Date.now(),
+          };
+          return true;
+        } catch (e) {
+          console.error(`[DLP] Error fetching Ultimate price for ${date}: ${e}`);
+          return false;
+        }
+      }));
+
+      CacheLib.set(recordKey, prices, ULTIMATE_MAX_AGE_SECONDS);
+      if (!succeeded.includes(true)) break;
     }
 
-    CacheLib.set(recordKey, prices, ULTIMATE_MAX_AGE_SECONDS);
     return prices;
   }
 

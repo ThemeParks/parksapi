@@ -40,9 +40,18 @@ const CONFIG = {
 let answer: (date: string) => Answer;
 let requested: string[];
 
+/** Requests under way, and the size of each group that was under way together. */
+let open: number;
+let batches: number[];
+
 /** Replaces the request itself: the HTTP queue does not run while the clock is faked. */
 async function respond(date: string): Promise<unknown> {
   requested.push(date);
+  if (open === 0) batches.push(0);
+  open += 1;
+  batches[batches.length - 1] += 1;
+  await new Promise((resolve) => setTimeout(resolve, 1));
+  open -= 1;
   const {status = 200, body} = answer(date);
   if (status !== 200) throw new Error(`HTTP request not OK: ${status}\n  Body: ${JSON.stringify(body)}`);
   return {json: async () => body};
@@ -77,6 +86,8 @@ describe('DLP Premier Access Ultimate prices', () => {
     vi.setSystemTime(new Date(`${TODAY}T10:00:00Z`));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     requested = [];
+    open = 0;
+    batches = [];
     answer = (date) => onSale(date);
   });
 
@@ -141,6 +152,45 @@ describe('DLP Premier Access Ultimate prices', () => {
     expect(requested).toEqual(Array.from({length: 59}, (_, i) => day(i + 1)));
   });
 
+  it('requests the dates in a few parallel batches, after a small first one', async () => {
+    await makePark({...CONFIG, scheduleDays: ''}).getSchedules();
+    expect(batches).toEqual([3, 10, 10, 10, 10, 10, 6]);
+  });
+
+  it('saves the prices after each batch, so an interrupted run does not start over', async () => {
+    const park = makePark({...CONFIG, scheduleDays: '8'});
+    let saved: string[] = [];
+    answer = (date) => {
+      if (date === day(4)) saved = Object.keys(CacheLib.get(`${park.getCacheKeyPrefix()}:dlp:ultimatePrices`) ?? {});
+      return onSale(date);
+    };
+    await park.getSchedules();
+    expect(saved).toEqual([day(1), day(2), day(3)]);
+  });
+
+  it('refreshes the coming week every 12 hours and later dates every 48 hours', async () => {
+    vi.setSystemTime(new Date(`${TODAY}T06:00:00Z`));
+    const park = makePark({...CONFIG, scheduleDays: '12'});
+    await park.getSchedules();
+
+    requested = [];
+    travel(12);
+    await park.getSchedules();
+    expect(requested).toEqual([1, 2, 3, 4, 5, 6, 7].map(day));
+
+    // The next morning day 8 has moved into the coming week, and day 12 is new.
+    requested = [];
+    travel(12);
+    await park.getSchedules();
+    expect(requested).toEqual([2, 3, 4, 5, 6, 7, 8, 12].map(day));
+
+    // Two days after the first run the later dates are due as well.
+    requested = [];
+    travel(24);
+    await park.getSchedules();
+    expect(requested).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 13].map(day));
+  });
+
   it('requests a date again after 12 hours', async () => {
     // Start in the morning, so that 12 hours later it is still the same day in Paris.
     vi.setSystemTime(new Date(`${TODAY}T06:00:00Z`));
@@ -195,7 +245,7 @@ describe('DLP Premier Access Ultimate prices', () => {
     expect(await pricesOf(park)).toMatchObject({[day(2)]: [11000, false], [day(3)]: [14500, true]});
   });
 
-  it('stops after three failures in a row, keeps known prices and continues an hour later', async () => {
+  it('stops when the first three requests fail, keeps known prices and continues an hour later', async () => {
     const park = makePark({...CONFIG, scheduleDays: '8'});
     await park.getSchedules();
 
@@ -213,6 +263,13 @@ describe('DLP Premier Access Ultimate prices', () => {
     travel(1.1);
     expect(await pricesOf(park)).toMatchObject({[day(2)]: [14500, true], [day(8)]: [14500, true]});
     expect(requested).toEqual([2, 3, 4, 5, 6, 7, 8].map(day));
+  });
+
+  it('stops after a later batch in which every request fails', async () => {
+    answer = (date) => (date > day(3) ? FORBIDDEN : onSale(date));
+    const park = makePark({...CONFIG, scheduleDays: ''});
+    expect(await pricesOf(park)).toMatchObject({[day(3)]: [11000, true], [day(4)]: undefined});
+    expect(requested).toHaveLength(13);
   });
 
   it('does not let one failing date hold up the dates after it', async () => {
