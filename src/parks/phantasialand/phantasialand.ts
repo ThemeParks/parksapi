@@ -639,7 +639,7 @@ export class Phantasialand extends Destination {
     const passes = await this.getQuickPasses();
     if (!passes) return;
 
-    // The shop can be open on days the park is closed.
+    // The shop can be open on days the park is closed. The state is null then.
     const closedToday = await this.isParkClosedToday();
     const today = formatDate(new Date(), this.timezone);
     const at = (time: string | null | undefined) =>
@@ -654,18 +654,19 @@ export class Phantasialand extends Destination {
         .sort((a, b) => (a.validFrom ?? '').localeCompare(b.validFrom ?? ''));
       const onSale = closedToday ? undefined : ridePasses.find((pass) => pass.available);
       // The shop also shows closed rides as sold out for now.
-      const soldOutForNow = !closedToday && ld.status === 'OPERATING' && ridePasses.some((pass) => pass.soldOut);
+      const soldOutForNow = ld.status === 'OPERATING' && ridePasses.some((pass) => pass.soldOut);
       const price = (onSale ?? ridePasses.find((pass) => pass.price !== null))?.price ?? null;
 
+      const queue = this.buildPaidReturnTimeQueue(
+        onSale ? 'AVAILABLE' : soldOutForNow ? 'TEMP_FULL' : 'FINISHED',
+        at(onSale?.validFrom),
+        at(onSale?.validUntil),
+        'EUR',
+        price,
+      );
       ld.queue = {
         ...ld.queue,
-        PAID_RETURN_TIME: this.buildPaidReturnTimeQueue(
-          onSale ? 'AVAILABLE' : soldOutForNow ? 'TEMP_FULL' : 'FINISHED',
-          at(onSale?.validFrom),
-          at(onSale?.validUntil),
-          'EUR',
-          price,
-        ),
+        PAID_RETURN_TIME: closedToday ? {...queue, state: null} : queue,
       };
     }
   }

@@ -210,9 +210,9 @@ describe('Phantasialand Quick Passes', () => {
       expect((await paidQueues(stubbedPark(AFTER_LAST_SALE)))['28'].state).toBe('FINISHED');
     });
 
-    test('is finished when the park is closed', async () => {
+    test('has no state when the park is closed', async () => {
       const html = page(item('talocan', 'Quick Pass Talocan', ''));
-      expect((await paidQueues(stubbedPark(html, CLOSED_TODAY)))['26'].state).toBe('FINISHED');
+      expect((await paidQueues(stubbedPark(html, CLOSED_TODAY)))['26'].state).toBeNull();
     });
 
     test('gives way to another pass for the ride that is on sale', async () => {
@@ -286,10 +286,15 @@ describe('Phantasialand Quick Passes', () => {
   });
 
   // The shop can sell passes on days the park is closed.
-  test('publishes no pass as available on a day the park is closed', async () => {
-    const queues = await paidQueues(stubbedPark(AFTERNOON, CLOSED_TODAY));
-    expect(RIDE_IDS.map((id) => queues[id].state)).toEqual(RIDE_IDS.map(() => 'FINISHED'));
-    expect(queues[TARON]).toMatchObject({returnEnd: null, price: {amount: 1200}});
+  test.each([
+    ['open', AFTERNOON, 1200],
+    ['closed', CLOSED, null],
+  ])('publishes no state on a day the park is closed and the shop is %s', async (_, html, amount) => {
+    const queues = await paidQueues(stubbedPark(html, CLOSED_TODAY));
+    expect(RIDE_IDS.map((id) => queues[id].state)).toEqual(RIDE_IDS.map(() => null));
+    expect(queues[TARON]).toEqual({
+      state: null, returnStart: null, returnEnd: null, price: {currency: 'EUR', amount},
+    });
   });
 
   test('follows the shop when the calendar cannot be read', async () => {
