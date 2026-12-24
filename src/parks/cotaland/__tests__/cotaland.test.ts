@@ -29,7 +29,14 @@ import type {HTTPObj} from '../../../http.js';
  * day), and every point reads "Open" with a null wait. The live-data rules
  * below exist because of that.
  *
- * Fixtures are trimmed from the live feeds on 2026-09-30.
+ * The calendar names each day after whatever the park is running. Until
+ * 2026-11-15 every entry was "Park Open"; from 2026-11-20 every entry is named
+ * after the winter programme, "Peppermint in the Park", and weekdays open for
+ * the evening only.
+ *
+ * Fixtures are trimmed from the live feeds on 2026-09-30. The winter calendar
+ * was read on 2026-12-24, for the 119 days the destination asks about from
+ * 2026-12-14.
  */
 
 const TZ = 'America/Chicago';
@@ -39,6 +46,18 @@ const fixture = <T>(name: string): T => JSON.parse(readFileSync(resolve(FIXTURES
 const feed = fixture<CotalandPoiFeed>('pointsOfInterest.json');
 const calendarPages = [fixture<any>('calendar-page1.json'), fixture<any>('calendar-page2.json')];
 const allEvents: CotalandCalendarEvent[] = calendarPages.flatMap(page => page.events);
+const winterCalendar = fixture<any>('calendar-winter.json');
+const winterEvents: CotalandCalendarEvent[] = winterCalendar.events;
+
+/** A calendar that answers, but with nothing that can be published as hours. */
+const unusableCalendar = {
+  total: 2,
+  total_pages: 1,
+  events: [
+    {id: 1, title: 'PARK OPEN', start_date: '2026-10-03 00:00:00', end_date: '2026-10-03 23:59:59', all_day: true, timezone: TZ},
+    {id: 2, title: 'Fireworks Spectacular', start_date: '2026-10-03 20:00:00', end_date: '2026-10-03 20:30:00', timezone: TZ},
+  ],
+};
 
 const byId = (id: string) => feed.data!.find(poi => String(poi.id) === id)!;
 const poi = (overrides: Partial<CotalandPoi>): CotalandPoi => ({
@@ -158,7 +177,29 @@ describe('cotalandScheduleEntries', () => {
     expect(schedule.find(entry => entry.date === '2026-09-30')).toBeUndefined();
   });
 
-  test('an unrecognised title is skipped with a warning', () => {
+  test("a day named after the park's programme is a block of park hours", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const winter = cotalandScheduleEntries(winterEvents, TZ);
+    expect(warn).not.toHaveBeenCalled();
+    expect(winter).toHaveLength(winterEvents.length);
+    expect(winter.every(entry => entry.type === 'OPERATING')).toBe(true);
+    expect(winter[0]).toEqual({
+      date: '2026-12-14',
+      type: 'OPERATING',
+      openingTime: '2026-12-14T17:00:00-06:00',
+      closingTime: '2026-12-14T22:00:00-06:00',
+      description: 'Peppermint in the Park – Military Monday',
+    });
+    expect(winter[5]).toMatchObject({
+      date: '2026-12-19',
+      openingTime: '2026-12-19T13:00:00-06:00',
+      description: 'Peppermint in the Park',
+    });
+    expect(winter[winter.length - 1]).toMatchObject({date: '2027-01-03', closingTime: '2027-01-03T21:00:00-06:00'});
+    warn.mockRestore();
+  });
+
+  test('a short entry that does not open the park is skipped with a warning', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const entries = cotalandScheduleEntries([
       {id: 1, title: 'Fireworks Spectacular', start_date: '2026-10-03 20:00:00', end_date: '2026-10-03 20:30:00', timezone: TZ},
@@ -166,6 +207,32 @@ describe('cotalandScheduleEntries', () => {
     expect(entries).toEqual([]);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('Fireworks Spectacular'));
     warn.mockRestore();
+  });
+
+  test('a short entry that opens the park is still a block of park hours', () => {
+    const [entry] = cotalandScheduleEntries([
+      {id: 1, title: 'Park Open: Passholder Preview', start_date: '2026-10-02 18:00:00', end_date: '2026-10-02 21:00:00', timezone: TZ},
+    ], TZ);
+    expect(entry).toMatchObject({openingTime: '2026-10-02T18:00:00-05:00', closingTime: '2026-10-02T21:00:00-05:00'});
+  });
+
+  test('a long entry that closes the park is skipped with a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const entries = cotalandScheduleEntries([
+      {id: 1, title: 'Park Closed: Private Event', start_date: '2026-10-02 10:00:00', end_date: '2026-10-02 22:00:00', timezone: TZ},
+    ], TZ);
+    expect(entries).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Park Closed: Private Event'));
+    warn.mockRestore();
+  });
+
+  test('an entry is as long as the park\'s clock says, even across the start of daylight saving', () => {
+    // 2027-03-14 in Austin: four hours on the wall clock, three on the clock that day.
+    const entries = cotalandScheduleEntries([
+      {id: 1, title: 'After Hours', start_date: '2027-03-14 01:00:00', end_date: '2027-03-14 05:00:00', timezone: TZ},
+      {id: 2, title: 'After Hours', start_date: '2027-03-21 01:30:00', end_date: '2027-03-21 04:30:00', timezone: TZ},
+    ], TZ);
+    expect(entries.map(entry => entry.date)).toEqual(['2027-03-14']);
   });
 
   test('an all-day entry has no hours to publish and is skipped', () => {
@@ -329,6 +396,69 @@ describe('Cotaland destination', () => {
     const live = await park.getLiveData();
     expect(live.find(ld => ld.id === '6181')).toEqual({id: '6181', status: 'OPERATING'});
     expect(live.every(ld => ld.status === 'OPERATING')).toBe(true);
+  });
+
+  test('schedules: the winter programme, from the day asked about to the end of the season', async () => {
+    // 12:00 CST on 2026-12-14.
+    vi.setSystemTime(new Date('2026-12-14T18:00:00Z'));
+    const {park, calendar} = stubbedPark(feed, [winterCalendar]);
+    const [schedule] = await park.getSchedules();
+    expect(calendar).toHaveBeenCalledTimes(1);
+    expect(calendar.mock.calls[0].slice(0, 2)).toEqual(['2026-12-14', '2027-04-12']);
+    expect(schedule.schedule).toHaveLength(winterEvents.length);
+    expect(schedule.schedule[0]).toMatchObject({date: '2026-12-14', openingTime: '2026-12-14T17:00:00-06:00'});
+    expect(schedule.schedule[schedule.schedule.length - 1]).toMatchObject({date: '2027-01-03', closingTime: '2027-01-03T21:00:00-06:00'});
+  });
+
+  test('live data during the winter programme: OPERATING', async () => {
+    // Saturday 2026-12-19, published 13:00-22:00 CST.
+    vi.setSystemTime(new Date('2026-12-19T21:00:00Z'));
+    const {park} = stubbedPark({...feed, timestamp: '2026-12-19T20:58:00Z'}, [winterCalendar]);
+    const live = await park.getLiveData();
+    expect(live).toHaveLength(51);
+    expect(live.every(ld => ld.status === 'OPERATING')).toBe(true);
+  });
+
+  test('live data follows an evening-only day', async () => {
+    // Wednesday 2026-12-16, published 17:00-22:00 CST.
+    vi.setSystemTime(new Date('2026-12-16T22:30:00Z')); // 16:30, before opening
+    const afternoon = stubbedPark({...feed, timestamp: '2026-12-16T22:28:00Z'}, [winterCalendar]);
+    const before = await afternoon.park.getLiveData();
+    expect(before).toHaveLength(51);
+    expect(before.every(ld => ld.status === 'CLOSED')).toBe(true);
+
+    vi.setSystemTime(new Date('2026-12-16T23:30:00Z')); // 17:30, inside
+    const evening = stubbedPark({...feed, timestamp: '2026-12-16T23:28:00Z'}, [winterCalendar]);
+    const inside = await evening.park.getLiveData();
+    expect(inside).toHaveLength(51);
+    expect(inside.every(ld => ld.status === 'OPERATING')).toBe(true);
+  });
+
+  test('a calendar with entries but no hours fails the schedule read', async () => {
+    vi.setSystemTime(new Date('2026-10-03T18:00:00Z'));
+    const {park} = stubbedPark(feed, [unusableCalendar]);
+    await expect(park.getSchedules()).rejects.toThrow(/2 hours calendar entries, none with hours/);
+  });
+
+  test('live data when no calendar entry carries hours: readings only, no guesses', async () => {
+    vi.setSystemTime(new Date('2026-10-03T18:00:00Z'));
+    const points: CotalandPoiFeed = {
+      timestamp: '2026-10-03T17:58:00Z',
+      data: [poi({id: 6181, waitTime: 20}), poi({id: 6180, name: 'Palindrome', waitTime: null})],
+    };
+    const {park} = stubbedPark(points, [unusableCalendar]);
+    expect(await park.getLiveData()).toEqual([
+      {id: '6181', status: 'OPERATING', queue: {STANDBY: {waitTime: 20}}},
+    ]);
+  });
+
+  test('a calendar with no entries at all is a park with no hours to publish', async () => {
+    vi.setSystemTime(new Date('2026-10-03T18:00:00Z'));
+    const {park} = stubbedPark(feed, [{total: 0, total_pages: 1, events: []}]);
+    const [schedule] = await park.getSchedules();
+    expect(schedule.schedule).toEqual([]);
+    const live = await park.getLiveData();
+    expect(live.every(ld => ld.status === 'CLOSED')).toBe(true);
   });
 
   test('live data from a feed that stopped publishing is withheld', async () => {

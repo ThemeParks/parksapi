@@ -1,0 +1,174 @@
+{
+  "total": 21,
+  "total_pages": 1,
+  "events": [
+    {
+      "id": 17637,
+      "title": "Peppermint in the Park &#8211; Military Monday",
+      "start_date": "2026-12-14 17:00:00",
+      "end_date": "2026-12-14 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17639,
+      "title": "Peppermint in the Park &#8211; First Responders Night",
+      "start_date": "2026-12-15 17:00:00",
+      "end_date": "2026-12-15 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17641,
+      "title": "Peppermint in the Park &#8211; Educator Appreciation",
+      "start_date": "2026-12-16 17:00:00",
+      "end_date": "2026-12-16 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17643,
+      "title": "Peppermint in the Park &#8211; Toy Drive",
+      "start_date": "2026-12-17 17:00:00",
+      "end_date": "2026-12-17 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17646,
+      "title": "Peppermint in the Park &#8211; Santa Paws",
+      "start_date": "2026-12-18 17:00:00",
+      "end_date": "2026-12-18 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17648,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-19 13:00:00",
+      "end_date": "2026-12-19 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17650,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-20 14:00:00",
+      "end_date": "2026-12-20 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17652,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-21 13:00:00",
+      "end_date": "2026-12-21 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17654,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-22 14:00:00",
+      "end_date": "2026-12-22 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17656,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-23 14:00:00",
+      "end_date": "2026-12-23 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17658,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-24 14:00:00",
+      "end_date": "2026-12-24 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17660,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-25 17:00:00",
+      "end_date": "2026-12-25 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17662,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-26 13:00:00",
+      "end_date": "2026-12-26 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17664,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-27 14:00:00",
+      "end_date": "2026-12-27 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17666,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-28 17:00:00",
+      "end_date": "2026-12-28 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17668,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-29 17:00:00",
+      "end_date": "2026-12-29 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17670,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-30 17:00:00",
+      "end_date": "2026-12-30 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17672,
+      "title": "Peppermint in the Park",
+      "start_date": "2026-12-31 17:00:00",
+      "end_date": "2026-12-31 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17674,
+      "title": "Peppermint in the Park",
+      "start_date": "2027-01-01 17:00:00",
+      "end_date": "2027-01-01 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17676,
+      "title": "Peppermint in the Park",
+      "start_date": "2027-01-02 14:00:00",
+      "end_date": "2027-01-02 22:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": 17678,
+      "title": "Peppermint in the Park",
+      "start_date": "2027-01-03 17:00:00",
+      "end_date": "2027-01-03 21:00:00",
+      "all_day": false,
+      "timezone": "America/Chicago"
+    }
+  ]
+}
