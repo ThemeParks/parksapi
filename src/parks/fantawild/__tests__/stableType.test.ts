@@ -226,11 +226,13 @@ describe('FANTAWILD_SHOW_ITEMS', () => {
     expect(fantawildEntityType(row({parkId: 73, id: 99999, itemName: '牛郎织女'}))).toBe('ATTRACTION');
   });
 
-  test('the three added after review are SHOWs on any day', () => {
+  test('the four added after review are SHOWs on any day', () => {
     // 牛郎织女, Silk Road Heritage Jiayuguan (55:855): a rotating film theatre.
     const cowherdJiayuguan = {parkId: 55, id: 855, itemName: '牛郎织女', featureList: ['旋转', '电影/动画', '观赏']};
-    // 熊湾影城, Boonie Bears Park Huai'an (95:2077), and 熊熊影院, Adventure Tai'an (17:1801): cinemas.
-    const cinemas = [{parkId: 95, id: 2077, itemName: '熊湾影城'}, {parkId: 17, id: 1801, itemName: '熊熊影院'}];
+    // Cinemas: 熊湾影城, Boonie Bears Park Huai'an (95:2077); 熊熊影院, Adventure Tai'an (17:1801);
+    // 港湾影城, Boonie Bears Happy Harbor Ningbo (109:1794).
+    const cinemas = [{parkId: 95, id: 2077, itemName: '熊湾影城'}, {parkId: 17, id: 1801, itemName: '熊熊影院'},
+      {parkId: 109, id: 1794, itemName: '港湾影城'}];
     for (const base of [cowherdJiayuguan, ...cinemas]) {
       for (const item of days(base, [['10:00-17:00'], ['11:00', '14:00'], []])) {
         expect(fantawildEntityType(item)).toBe('SHOW');

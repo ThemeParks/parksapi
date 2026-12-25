@@ -32,13 +32,14 @@
  * or `座满即止` ("entry closes when the seats are full"). They are listed so
  * they stay shows if the parks drop the note or a name clean-up removes it.
  *
- * Three were left out of the first pass and added after review:
+ * Four were left out of the first pass and added after review:
  * 牛郎织女 at Silk Road Heritage Jiayuguan (55:855), a rotating film theatre
  * (tags 旋转, 电影/动画, 观赏) that listed start times on one sampled date and
  * an operating window on every other, and is a show at every other park that
  * runs it; and two cinemas that listed one operating window on every sampled
  * date, 熊湾影城 at Boonie Bears Park Huai'an (95:2077), the same cinema that is
- * a show at Yichun (119:1652), and 熊熊影院 at Adventure Tai'an (17:1801).
+ * a show at Yichun (119:1652), 熊熊影院 at Adventure Tai'an (17:1801) and
+ * 港湾影城 at Boonie Bears Happy Harbor Ningbo (109:1794).
  *
  * Not listed, and left as an attraction: 丝路之旅 (Adventure Jiayuguan, 45:70),
  * which listed start times on one sampled date and an operating window on
@@ -131,6 +132,7 @@ export const FANTAWILD_SHOW_ITEMS: ReadonlyArray<readonly [parkId: number, itemI
   [95, 2077], // 熊湾影城
   [97, 1498], // 九州神韵
   [105, 1470], // 生命之光【请提前入场】
+  [109, 1794], // 港湾影城
   [119, 1652], // 熊湾影城
   [129, 2234], // 重返侏罗纪
 ];
