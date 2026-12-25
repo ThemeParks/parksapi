@@ -67,16 +67,19 @@ function extractName(name: string | Record<string, string> | undefined): string 
 }
 
 /**
- * Leading circled map numbers some parks prefix to item names: LEGOLAND Japan
- * started publishing "⑰Driving School" and "㉒Merlin's Challenge" in September
- * 2026, keying names to its park-map legend. The number is not part of the
- * name, and changing it would rename the entity whenever the map is redrawn.
- * Covers ①-⑳ (U+2460-2473), ㉑-㉟ (U+3251-325F) and ㊱-㊿ (U+32B1-32BF).
+ * Leading map numbers some parks prefix to item names: LEGOLAND Japan started
+ * publishing "⑰Driving School" and "㉒Merlin's Challenge" in September 2026,
+ * keying names to its park-map legend. The map draws attractions as numbered
+ * circles and play areas as numbered squares, which the feed types in square
+ * brackets ("[28]DUPLO® Play"). The number is not part of the name, and
+ * keeping it would rename the entity whenever the map is redrawn.
+ * Covers ①-⑳ (U+2460-2473), ㉑-㉟ (U+3251-325F), ㊱-㊿ (U+32B1-32BF) and
+ * [n]. Only digits count inside the brackets, so "[REC]" stays.
  */
-const CIRCLED_NUMBER_PREFIX = /^[\u2460-\u2473\u3251-\u325F\u32B1-\u32BF]+\s*/u;
+const MAP_NUMBER_PREFIX = /^(?:[\u2460-\u2473\u3251-\u325F\u32B1-\u32BF]+|\[\d+\])\s*/u;
 
 export function stripMapNumberPrefix(name: string): string {
-  return name.replace(CIRCLED_NUMBER_PREFIX, '');
+  return name.replace(MAP_NUMBER_PREFIX, '');
 }
 
 /**
