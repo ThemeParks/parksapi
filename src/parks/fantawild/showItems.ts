@@ -32,12 +32,17 @@
  * or `座满即止` ("entry closes when the seats are full"). They are listed so
  * they stay shows if the parks drop the note or a name clean-up removes it.
  *
- * Not listed, and left as attractions: 丝路之旅 (Adventure Jiayuguan, 45:70)
- * and 牛郎织女 (Silk Road Heritage Jiayuguan, 55:855). Each listed start times on
- * one sampled date and an operating window on every other, which is too
- * thin to call either a show. Also not listed: 熊湾影城 at Boonie Bears Park
- * Huai'an (95:2077) and 熊熊影院 at Adventure Tai'an (17:1801), cinemas that
- * listed one operating window on every sampled date.
+ * Three were left out of the first pass and added after review:
+ * 牛郎织女 at Silk Road Heritage Jiayuguan (55:855), a rotating film theatre
+ * (tags 旋转, 电影/动画, 观赏) that listed start times on one sampled date and
+ * an operating window on every other, and is a show at every other park that
+ * runs it; and two cinemas that listed one operating window on every sampled
+ * date, 熊湾影城 at Boonie Bears Park Huai'an (95:2077), the same cinema that is
+ * a show at Yichun (119:1652), and 熊熊影院 at Adventure Tai'an (17:1801).
+ *
+ * Not listed, and left as an attraction: 丝路之旅 (Adventure Jiayuguan, 45:70),
+ * which listed start times on one sampled date and an operating window on
+ * every other, too thin to call a show.
  *
  * A new item a park adds that is a show of this kind publishes as an
  * ATTRACTION until it is added here. A park the library starts collecting
@@ -47,6 +52,7 @@
 export const FANTAWILD_SHOW_ITEMS: ReadonlyArray<readonly [parkId: number, itemId: number]> = [
   [17, 109], // 海螺湾【4D嘉年华】
   [17, 147], // 生命之光【震撼巨幕】
+  [17, 1801], // 熊熊影院
   [19, 45], // 盘丝洞
   [19, 47], // 生命之光
   [21, 161], // 生命之光
@@ -84,6 +90,7 @@ export const FANTAWILD_SHOW_ITEMS: ReadonlyArray<readonly [parkId: number, itemI
   [53, 492], // 梨园游记
   [53, 496], // 纵横华夏（提前入场座满即止）
   [55, 850], // 九州神韵
+  [55, 855], // 牛郎织女
   [57, 601], // 华夏五千年-需提前入场
   [57, 602], // 大闹天宫-需提前入场
   [61, 795], // 九州神韵
@@ -121,6 +128,7 @@ export const FANTAWILD_SHOW_ITEMS: ReadonlyArray<readonly [parkId: number, itemI
   [85, 1314], // 东方欲晓【震撼巨幕】
   [89, 1139], // 生命之光（核心项目）
   [89, 1142], // 巾帼（核心项目）
+  [95, 2077], // 熊湾影城
   [97, 1498], // 九州神韵
   [105, 1470], // 生命之光【请提前入场】
   [119, 1652], // 熊湾影城
