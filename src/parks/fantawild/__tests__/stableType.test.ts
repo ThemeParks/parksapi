@@ -8,8 +8,9 @@
  * to remember), so these items flipped between SHOW and ATTRACTION.
  */
 import {afterEach, describe, expect, test} from 'vitest';
-import {fantawildEntityType, isFantawildWaterPark, stripFantawildOperatingNote, type FantawildItem} from '../fantawild.js';
+import {FANTAWILD_CHAIN_SHOW_TITLES, fantawildEntityType, fantawildNameParts, isFantawildWaterPark, stripFantawildOperatingNote, type FantawildItem} from '../fantawild.js';
 import {FANTAWILD_SHOW_ITEMS} from '../showItems.js';
+import {FANTAWILD_PARKS} from '../fantawild.js';
 import {CacheLib} from '../../../cache.js';
 
 const row = (o: Partial<FantawildItem>): FantawildItem => ({
@@ -221,9 +222,10 @@ describe('FANTAWILD_SHOW_ITEMS', () => {
   });
 
   test('is keyed by park and item id, not by name', () => {
-    // 牛郎织女 is listed at Taiyuan; another item of the same name at the same park is not.
-    expect(fantawildEntityType(row({parkId: 73, id: 1184, itemName: '牛郎织女'}))).toBe('SHOW');
-    expect(fantawildEntityType(row({parkId: 73, id: 99999, itemName: '牛郎织女'}))).toBe('ATTRACTION');
+    // 火烧赤壁 is listed at Jingzhou; another item of the same name at the same park is not. (A chain
+    // production such as 牛郎织女 is a show by its title wherever it runs: see the name rules below.)
+    expect(fantawildEntityType(row({parkId: 63, id: 950, itemName: '火烧赤壁'}))).toBe('SHOW');
+    expect(fantawildEntityType(row({parkId: 63, id: 99999, itemName: '火烧赤壁'}))).toBe('ATTRACTION');
   });
 
   test('the four added after review are SHOWs on any day', () => {
@@ -238,5 +240,51 @@ describe('FANTAWILD_SHOW_ITEMS', () => {
         expect(fantawildEntityType(item)).toBe('SHOW');
       }
     }
+  });
+});
+
+// Items no table entry lists: park 9999 is no park, item ids are made up.
+const unlisted = (itemName: string, o: Partial<FantawildItem> = {}) => row({parkId: 9999, id: 1, itemName, ...o});
+
+describe('fantawildEntityType: cinemas and chain productions by name', () => {
+  test('a cinema or screen-theatre word makes an unlisted item a SHOW on any day', () => {
+    for (const name of ['熊熊影院', '港湾影城', '生态巨幕', '【球幕影院】新片', '环幕飞行馆']) {
+      for (const item of days({parkId: 9999, id: 1, itemName: name}, [['10:00-17:00'], ['11:00', '14:00'], []])) {
+        expect(fantawildEntityType(item), name).toBe('SHOW');
+      }
+    }
+  });
+
+  test('a chain production is a SHOW at a park that has not been listed, in any of the parks\' name styles', () => {
+    for (const name of ['生命之光', '生命之光-需提前入场', '生命之光【请提前入场】', '海螺湾（座满截止）', '【牛郎织女】-爱情神话',
+      '【孟姜女】-长城绝恋', '东方欲晓（生命之光）', '【九州神韵】华夏五千年', '巾帼（核心项目）', '梨园游记⭐⭐⭐']) {
+      expect(fantawildEntityType(unlisted(name)), name).toBe('SHOW');
+    }
+  });
+
+  test('every chain title is a SHOW on its own', () => {
+    for (const title of FANTAWILD_CHAIN_SHOW_TITLES) expect(fantawildEntityType(unlisted(title)), title).toBe('SHOW');
+  });
+
+  test('a title inside a longer word, 4D, and look-alike rides stay ATTRACTIONs', () => {
+    for (const name of ['海螺湾过山车', '生命之光大冒险', '龙王传说【4D轨道】', '魔法城堡【4D轨道】', '飞越极限', '大闹水晶宫',
+      '古宅魅影（鬼屋）', '维苏威火山-受天气影响']) {
+      expect(fantawildEntityType(unlisted(name)), name).toBe('ATTRACTION');
+    }
+  });
+
+  test('a water park\'s screen or production name is still an ATTRACTION', () => {
+    const waterPark = FANTAWILD_PARKS.find(p => isFantawildWaterPark(p.parkId))!;
+    for (const name of ['熊熊影院', '生命之光']) {
+      expect(fantawildEntityType(row({parkId: waterPark.parkId, id: 1, itemName: name})), name).toBe('ATTRACTION');
+    }
+  });
+
+  test('name parts split on every bracket style and dash, and keep notes as parts', () => {
+    expect(fantawildNameParts('【牛郎织女】-爱情神话')).toEqual(['牛郎织女', '爱情神话']);
+    expect(fantawildNameParts('生命之光（座满截止）')).toEqual(['生命之光', '座满截止']);
+    expect(fantawildNameParts('东方欲晓[生命之光]')).toEqual(['东方欲晓', '生命之光']);
+    expect(fantawildNameParts('九州神韵(核心项目）')).toEqual(['九州神韵', '核心项目']);
+    expect(fantawildNameParts('海螺湾过山车')).toEqual(['海螺湾过山车']);
   });
 });
