@@ -221,8 +221,22 @@ describe('FANTAWILD_SHOW_ITEMS', () => {
   });
 
   test('is keyed by park and item id, not by name', () => {
-    // 牛郎织女 is a show at Taiyuan and an attraction at Silk Road Heritage Jiayuguan.
+    // 牛郎织女 is listed at Taiyuan; another item of the same name at the same park is not.
     expect(fantawildEntityType(row({parkId: 73, id: 1184, itemName: '牛郎织女'}))).toBe('SHOW');
-    expect(fantawildEntityType(row({parkId: 55, id: 855, itemName: '牛郎织女', featureList: ['旋转', '电影/动画', '观赏']}))).toBe('ATTRACTION');
+    expect(fantawildEntityType(row({parkId: 73, id: 99999, itemName: '牛郎织女'}))).toBe('ATTRACTION');
+  });
+
+  test('the four added after review are SHOWs on any day', () => {
+    // 牛郎织女, Silk Road Heritage Jiayuguan (55:855): a rotating film theatre.
+    const cowherdJiayuguan = {parkId: 55, id: 855, itemName: '牛郎织女', featureList: ['旋转', '电影/动画', '观赏']};
+    // Cinemas: 熊湾影城, Boonie Bears Park Huai'an (95:2077); 熊熊影院, Adventure Tai'an (17:1801);
+    // 港湾影城, Boonie Bears Happy Harbor Ningbo (109:1794).
+    const cinemas = [{parkId: 95, id: 2077, itemName: '熊湾影城'}, {parkId: 17, id: 1801, itemName: '熊熊影院'},
+      {parkId: 109, id: 1794, itemName: '港湾影城'}];
+    for (const base of [cowherdJiayuguan, ...cinemas]) {
+      for (const item of days(base, [['10:00-17:00'], ['11:00', '14:00'], []])) {
+        expect(fantawildEntityType(item)).toBe('SHOW');
+      }
+    }
   });
 });
