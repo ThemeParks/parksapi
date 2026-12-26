@@ -9,7 +9,7 @@
  * Wait times are in seconds, rounded to the nearest minute as the apps do.
  */
 
-import {Destination, DestinationConstructor} from '../../destination.js';
+import type {DestinationConstructor} from '../../destination.js';
 import config from '../../config.js';
 import {cache} from '../../cache.js';
 import {http, HTTPObj} from '../../http.js';
@@ -17,6 +17,7 @@ import {inject} from '../../injector.js';
 import {destinationController} from '../../destinationRegistry.js';
 import type {Entity, LiveData, EntitySchedule} from '@themeparks/typelib';
 import {constructDateTime, hostnameFromUrl} from '../../datetime.js';
+import {QsmartDestination} from '../../qsmart.js';
 import {createStatusMap} from '../../statusMap.js';
 
 /**
@@ -92,7 +93,7 @@ interface WaitTimeEntry {
 // ── Base class ─────────────────────────────────────────────────
 
 @config
-class WalibiBase extends Destination {
+class WalibiBase extends QsmartDestination {
   @config apiKey: string = '';
   @config baseURL: string = '';
 
@@ -402,6 +403,7 @@ class WalibiBase extends Destination {
       .filter((x): x is LiveData => x !== null);
 
     this.warnOrphanWaitTimes(orphans);
+    await this.addQsmartPrices(live);
     return live;
   }
 
@@ -549,11 +551,24 @@ class WalibiBase extends Destination {
       }
     }
 
-    return [{id: this.parkSlug, schedule} as EntitySchedule];
+    return [{id: this.parkSlug, schedule: await this.addQsmartPasses(schedule)} as EntitySchedule];
   }
 }
 
 // ── Park subclasses ────────────────────────────────────────────
+
+/**
+ * Products in the web shop that are not a fast lane for a ride. There is no
+ * table of ride ids, because the ids in the shop already are the entity ids.
+ */
+const WALIBI_HOLLAND_QSMART_IGNORE = [
+  // Skydiver. Guests pay for the ride itself, so this is not a fast lane price.
+  'e483191a-0da5-490b-a8aa-fc9ec2e46637',
+  // Passes for Skydiver.
+  '125b6a96-bc17-4cb7-9bde-bdf659309e4f', // For 1 Person
+  '49f63af4-e0ee-4c75-9e9b-872b76428aed', // For 2 People
+  'd6047ddd-2504-4afb-9ca1-4034cce1debc', // For 3 People
+];
 
 @destinationController({category: ['Compagnie des Alpes', 'Walibi']})
 export class WalibiHolland extends WalibiBase {
@@ -569,6 +584,7 @@ export class WalibiHolland extends WalibiBase {
     this.timezone = 'Europe/Amsterdam';
     this.parkLat = 52.44014;
     this.parkLng = 5.76749;
+    this.qsmartIgnore = WALIBI_HOLLAND_QSMART_IGNORE;
   }
 }
 
