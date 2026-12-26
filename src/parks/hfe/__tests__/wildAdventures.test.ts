@@ -239,8 +239,8 @@ describe('buildLiveData while the park is shut', () => {
     vi.useFakeTimers({toFake: ['Date']});
     vi.setSystemTime(CLOSED_NOW);
     const live = await new Probe().live();
-    // 34 rows in the feed, 7 of which name no attraction (see the orphan test).
-    expect(live).toHaveLength(27);
+    // 34 rows in the feed, 6 of which name no attraction (see the orphan test).
+    expect(live).toHaveLength(28);
     for (const entry of live) {
       expect(entry.status, String(entry.id)).toBe('CLOSED');
       expect(entry.queue).toBeUndefined();
@@ -274,8 +274,8 @@ describe('buildLiveData while the park is shut', () => {
     vi.setSystemTime(CLOSED_NOW);
     const entities = await new Probe().entities();
     const live = await new Probe().live();
-    const orphanRows = ['Critter Crawl', 'Kite Flyer', 'Century Wheel', 'Turtle Race', 'Frog Hopper(WA)', 'Yo-Yo (BY)', 'Jungle Rumble (BY)'];
-    expect(orphanRows.filter((name) => CLOSED_WAIT.some((w) => w.rideName === name))).toHaveLength(7);
+    const orphanRows = ['Critter Crawl', 'Kite Flyer', 'Turtle Race', 'Frog Hopper(WA)', 'Yo-Yo (BY)', 'Jungle Rumble (BY)'];
+    expect(orphanRows.filter((name) => CLOSED_WAIT.some((w) => w.rideName === name))).toHaveLength(6);
     for (const row of orphanRows) {
       expect(names(entities), row).not.toContain(row);
     }
@@ -297,6 +297,21 @@ describe('buildLiveData while the park is open', () => {
     const americanFlyers = byTitle('American Flyers')!;
     const probe = new Probe({waitTimes: [row('American Flyers', 'OPEN', 25, '25 minutes')]});
     expect(await probe.live()).toEqual([{id: americanFlyers.id, status: 'OPERATING', queue: {STANDBY: {waitTime: 25}}}]);
+  });
+
+  test('the Horizon Wheel takes the wait the feed lists under its old name', async () => {
+    vi.useFakeTimers({toFake: ['Date']});
+    vi.setSystemTime(OPEN_NOW);
+    // The ride was renamed in 2025 and the feed was not. Its record carries no
+    // wait id, so only the alias joins them. The row is a reading from
+    // 2026-12-18, while the park was open.
+    const horizonWheel = byTitle('Horizon Wheel')!;
+    expect(horizonWheel.rideWaitTimeRideId).toBeNull();
+    expect(byTitle('Century Wheel')).toBeUndefined();
+    const reading: WaitRow = {rideId: 3004, rideName: 'Century Wheel', operationStatus: 'OPEN', waitTime: 15, waitTimeDisplay: '15'};
+    expect(CLOSED_WAIT.find((w) => w.rideName === reading.rideName)!.rideId).toBe(reading.rideId);
+    const probe = new Probe({waitTimes: [reading]});
+    expect(await probe.live()).toEqual([{id: horizonWheel.id, status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}}]);
   });
 
   test('an empty status is CLOSED, never operating', async () => {

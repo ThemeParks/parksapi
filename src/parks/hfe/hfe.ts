@@ -1248,8 +1248,12 @@ export class WildAdventures extends HFEBase {
     // The Christmas shows are filed under the events, beside light trails and
     // campfires: there a record is a show only when it carries the category.
     this.extraShowLists = {'4d75beb5-05e8-407f-87f8-265bd6c188b5': 'Shows'};
-    // The wait feed spells this one without the second "a".
-    this.waitTimeNameAliases = {"Pharoah's Fury": "Pharaoh's Fury"};
+    this.waitTimeNameAliases = {
+      // The wait feed spells this one without the second "a".
+      "Pharoah's Fury": "Pharaoh's Fury",
+      // Renamed in 2025; the wait feed still uses the old name.
+      'Century Wheel': 'Horizon Wheel',
+    };
   }
 }
 
