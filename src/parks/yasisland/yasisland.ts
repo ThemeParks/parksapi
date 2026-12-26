@@ -11,14 +11,16 @@ import {TagBuilder} from '../../tags/index.js';
 /**
  * Yas Island, Abu Dhabi.
  *
- * Three upstream feeds, all keyed by a per-park "tenant" code:
+ * Upstream feeds, all keyed by a per-park "tenant" code:
  *
  * - a content feed: every ride on the island, one row each, with the park's
  *   tenant code and (for rides that report a queue) a `rideWaitTimeId`
+ * - two more content feeds, for shows: one lists the shows, the other the
+ *   park's characters, among them its animal presentations
  * - a wait feed per park: a status string and two queue lengths per ride
  * - a timings feed per park: one row per calendar day
  *
- * The content feed is the entity list. The wait feed only decorates it,
+ * The content feeds are the entity list. The wait feed only decorates it,
  * joined on `rideWaitTimeId` within one park.
  */
 
@@ -34,9 +36,9 @@ export type YasPark = {
 };
 
 /**
- * The parks this destination publishes. A park belongs here only when its wait
- * feed carries real readings; a park whose feed has none stays out, because the
- * content feed alone gives entities with no live data behind them.
+ * The parks this destination publishes. A park whose wait feed carries no
+ * readings of its own is here for its entities and hours alone (SeaWorld Abu
+ * Dhabi today), and picks up live data if its rides ever carry a wait id.
  */
 export const YAS_PARKS: readonly YasPark[] = [
   {
@@ -53,6 +55,13 @@ export const YAS_PARKS: readonly YasPark[] = [
     latitude: 24.4911,
     longitude: 54.5993,
   },
+  {
+    tenant: 'SWADB2C',
+    id: 'seaworldabudhabi',
+    name: 'SeaWorld Abu Dhabi',
+    latitude: 24.485668,
+    longitude: 54.618535,
+  },
 ];
 
 const DESTINATION_ID = 'yasisland';
@@ -65,6 +74,11 @@ export type YasContentRide = {
   active?: string | null;
   templateName?: string | null;
   rideWaitTimeId?: string | number | null;
+  /** How the park types the row. SeaWorld types its rides apart from its play structures. */
+  subTypeKey?: string | null;
+  /** A show's window, as "09:00". The same on every show: not a performance time. */
+  startTime?: string | null;
+  endTime?: string | null;
   latitude?: string | number | null;
   longitude?: string | number | null;
   minHeight?: string | number | null;
@@ -195,6 +209,63 @@ function toNumber(raw: unknown): number | null {
   if (typeof raw !== 'string' || raw.trim() === '') return null;
   const n = Number(raw);
   return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * What a content row is published as. The island's parks type nothing but
+ * their rides; SeaWorld also lists play structures and a midway, and types
+ * them apart from its rides.
+ */
+export function yasAttractionType(row: YasContentRide): AttractionTypeEnum {
+  const type = row.subTypeKey;
+  const ride = type == null || !type.startsWith('Swad-') || type === 'Swad-Ride';
+  return ride ? AttractionTypeEnum.RIDE : AttractionTypeEnum.OTHER;
+}
+
+/**
+ * A park's shows: the titled, active rows of the shows feed, and the
+ * presentations among its characters. A habitat or a feeding there is not a
+ * show.
+ */
+export function yasParkShows(shows: YasContentRide[], characters: YasContentRide[], tenant: string): YasContentRide[] {
+  const out: YasContentRide[] = [];
+  const seen = new Set<string>();
+  for (const row of [...shows, ...characters.filter((c) => c.subTypeKey === 'Swad-Presentation')]) {
+    if (!isObject(row) || row.tenantInfo !== tenant || !isShowId(row.id)) continue;
+    if (typeof row.appTitle !== 'string' || !row.appTitle.trim()) continue;
+    if (row.active != null && String(row.active) !== '1') continue;
+    if (seen.has(row.id)) continue;
+    seen.add(row.id);
+    out.push(row);
+  }
+  return out;
+}
+
+function isShowId(id: unknown): id is string {
+  return typeof id === 'string' && !!id;
+}
+
+/** The comparison key of a ride's name: case, spacing and punctuation aside. */
+function nameKey(value: unknown): string {
+  return typeof value === 'string' ? value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '') : '';
+}
+
+/**
+ * Whether a wait feed is the park's own: true when it is empty, or when one
+ * of its rows names a ride of that park.
+ *
+ * It has to be asked. Asked for one tenant, the gateway has answered with
+ * another park's ride list, and wait ids are only unique within a park: a
+ * feed like that must never be joined by id, or one park's queues are
+ * published on another's rides.
+ */
+export function yasFeedIsParkOwn(rides: YasContentRide[], rows: YasWaitRow[]): boolean {
+  const titles = new Set(rides.map((ride) => nameKey(ride.appTitle)));
+  return rows.length === 0 || rows.some((row) => titles.has(nameKey(row.RideName)));
+}
+
+function hasWaitId(ride: YasContentRide): boolean {
+  return ride.rideWaitTimeId != null && String(ride.rideWaitTimeId).trim() !== '';
 }
 
 /**
@@ -340,6 +411,7 @@ export class YasIsland extends Destination {
   @config openLeadMinutes: number = 30;
 
   private warnedStatuses = new Set<string>();
+  private warnedFeeds = new Set<string>();
 
   constructor(options?: DestinationConstructor) {
     super(options);
@@ -369,6 +441,26 @@ export class YasIsland extends Destination {
     } as any as HTTPObj;
   }
 
+  @http({cacheSeconds: 43200})
+  async fetchShows(): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: `${this.apiBase}/bff/search/${this.contentLanguage}/shows`,
+      headers: {'ocp-apim-subscription-key': this.contentKey},
+      options: {json: true},
+    } as any as HTTPObj;
+  }
+
+  @http({cacheSeconds: 43200})
+  async fetchCharacters(): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: `${this.apiBase}/bff/search/${this.contentLanguage}/characters`,
+      headers: {'ocp-apim-subscription-key': this.contentKey},
+      options: {json: true},
+    } as any as HTTPObj;
+  }
+
   @http({cacheSeconds: 43200, healthCheckArgs: ['FWB2C', '{today}', '{date+7}']})
   async fetchTimings(tenant: string, fromDate: string, toDate: string): Promise<HTTPObj> {
     return {
@@ -386,6 +478,24 @@ export class YasIsland extends Destination {
     const resp = await this.fetchRides();
     const data = await resp.json();
     if (!Array.isArray(data)) throw new Error('YasIsland: content feed did not return a list');
+    return data;
+  }
+
+  @cache({ttlSeconds: 43200})
+  async getShows(): Promise<YasContentRide[]> {
+    const resp = await this.fetchShows();
+    const data = await resp.json();
+    // An error body served with HTTP 200 must not be stored as an empty list.
+    if (!Array.isArray(data)) throw new Error('YasIsland: shows feed did not return a list');
+    return data;
+  }
+
+  @cache({ttlSeconds: 43200})
+  async getCharacters(): Promise<YasContentRide[]> {
+    const resp = await this.fetchCharacters();
+    const data = await resp.json();
+    // An error body served with HTTP 200 must not be stored as an empty list.
+    if (!Array.isArray(data)) throw new Error('YasIsland: characters feed did not return a list');
     return data;
   }
 
@@ -428,7 +538,7 @@ export class YasIsland extends Destination {
   }
 
   protected async buildEntityList(): Promise<Entity[]> {
-    const content = await this.getRides();
+    const [content, shows, characters] = await Promise.all([this.getRides(), this.getShows(), this.getCharacters()]);
     const entities: Entity[] = [];
 
     for (const park of YAS_PARKS) {
@@ -450,7 +560,7 @@ export class YasIsland extends Destination {
         destinationId: DESTINATION_ID,
         timezone: this.timezone,
         transform: (entity, row) => {
-          (entity as any).attractionType = AttractionTypeEnum.RIDE;
+          (entity as any).attractionType = yasAttractionType(row);
           const location = yasLocation(row);
           if (location) entity.location = location;
           const tags = [];
@@ -462,6 +572,17 @@ export class YasIsland extends Destination {
           return entity;
         },
       }));
+
+      for (const show of yasParkShows(shows, characters, park.tenant)) {
+        entities.push({
+          id: String(show.id),
+          name: String(show.appTitle).trim(),
+          entityType: 'SHOW',
+          parentId: park.id,
+          destinationId: DESTINATION_ID,
+          timezone: this.timezone,
+        } as Entity);
+      }
     }
 
     return entities;
@@ -473,14 +594,28 @@ export class YasIsland extends Destination {
     const content = await this.getRides();
     const now = new Date();
 
+    // A park whose rides carry no wait id has nothing to join a wait row to,
+    // so its feed is not asked for at all: one park's feed answers with
+    // another park's rides, and there is no sense in polling it.
+    const asked = YAS_PARKS
+      .map((park) => ({park, rides: yasParkRides(content, park.tenant)}))
+      .filter(({rides}) => rides.some(hasWaitId));
+
     // Each park is read on its own, so one park's feed failing does not take
     // the other park's readings down with it. All of them failing is an error.
-    const perPark = await Promise.allSettled(YAS_PARKS.map(async (park) => {
+    const perPark = await Promise.allSettled(asked.map(async ({park, rides}) => {
       const [rows, window] = await Promise.all([
         this.getWaitRows(park.tenant),
         this.getParkWindow(park, now),
       ]);
-      return yasParkLiveData(yasParkRides(content, park.tenant), rows, window, (status) => {
+      if (!yasFeedIsParkOwn(rides, rows)) {
+        if (!this.warnedFeeds.has(park.tenant)) {
+          this.warnedFeeds.add(park.tenant);
+          console.warn(`[YasIsland] ${park.name}: its wait feed names none of its rides, so it is not the park's own. No live data published for it`);
+        }
+        return [];
+      }
+      return yasParkLiveData(rides, rows, window, (status) => {
         if (this.warnedStatuses.has(status)) return;
         this.warnedStatuses.add(status);
         console.warn(`[YasIsland] unknown ride status "${status}" published as CLOSED`);
@@ -506,10 +641,21 @@ export class YasIsland extends Destination {
 
   protected async buildSchedules(): Promise<EntitySchedule[]> {
     const out: EntitySchedule[] = [];
+    let firstFailure: unknown;
+    let failed = 0;
+    // Each park is read on its own, so one park's timings failing does not
+    // take the other parks' hours down with it. All of them failing is an error.
     for (const park of YAS_PARKS) {
-      const schedule = await this.getParkSchedule(park);
-      out.push({id: park.id, schedule} as EntitySchedule);
+      try {
+        const schedule = await this.getParkSchedule(park);
+        out.push({id: park.id, schedule} as EntitySchedule);
+      } catch (err) {
+        if (failed === 0) firstFailure = err;
+        failed++;
+        console.warn(`[YasIsland] ${park.name}: timings fetch failed, no schedule published for it this run: ${(err as Error).message}`);
+      }
     }
+    if (failed === YAS_PARKS.length) throw firstFailure;
     return out;
   }
 }
