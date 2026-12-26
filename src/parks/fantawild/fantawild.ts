@@ -302,10 +302,56 @@ const FIREWORKS_NAME_RE = /烟花|焰火/;
  * Measured over the 1,601 items the parks listed in December 2026: every one
  * of them whose name has any of these is a show. Words that looked likely and
  * are not on the list: 戏 (马戏 circus is a ride theme here: 马戏飞车), 戏曲
- * (opera: one park's 魅力戏曲 is a film exhibit), 秀, 影院 and 4D (4D轨道 is a
- * dark ride).
+ * (opera: one park's 魅力戏曲 is a film exhibit), 秀 and 4D (4D轨道 is a dark
+ * ride). Cinema words are a rule of their own (CINEMA_NAME_RE).
  */
 const SHOW_NAME_RE = /表演|演出|剧|座满/;
+
+/**
+ * Words in an item name that make it a cinema or a screen theatre, so a show:
+ * 影院 and 影城 (cinema), 巨幕 (giant screen), 球幕 (dome screen) and 环幕
+ * (surround screen). Measured over the 1,421 items the non-water parks listed
+ * in December 2026, with four cinemas the parks had published as rides
+ * corrected (FANTAWILD_SHOW_ITEMS): every item whose name has one of these is
+ * a show. 4D is not one of them: 4D轨道 is a dark ride. Applied after the
+ * water-park rule, so a water park's screen is not made a show by its name.
+ */
+const CINEMA_NAME_RE = /影院|影城|巨幕|球幕|环幕/;
+
+/**
+ * Productions the chain runs at many parks under the same title, each a
+ * theatre show wherever it runs: film theatres (生命之光, 海螺湾), dome and
+ * rotating theatres (九州神韵, 牛郎织女, 孟姜女, 华夏五千年) and stage shows
+ * (梨园游记, 巾帼, 东方欲晓). Their stable fields say nothing, so before this
+ * rule each needed its own FANTAWILD_SHOW_ITEMS entry, and a park that started
+ * running one published it as a ride until the table was updated.
+ *
+ * A title is here when FANTAWILD_SHOW_ITEMS lists it at two or more parks and
+ * no item at any park whose name holds it is a ride (December 2026, 1,421
+ * items). Left out: 大闹水晶宫, a show at two parks but a ride-through dark ride
+ * where it has been checked; 熊湾影城, a cinema that CINEMA_NAME_RE covers.
+ *
+ * Matched as a whole part of the name, not as a substring
+ * (fantawildNameParts): `生命之光-需提前入场`, `【牛郎织女】-爱情神话` and
+ * `东方欲晓（生命之光）` match; a ride named `海螺湾过山车` would not.
+ */
+export const FANTAWILD_CHAIN_SHOW_TITLES: ReadonlySet<string> = new Set([
+  '东方欲晓', '九州神韵', '华夏五千年', '孟姜女', '巾帼', '梨园游记', '海螺湾', '牛郎织女', '生命之光',
+]);
+
+/**
+ * The parts of an item name between its brackets and dashes, in any of the
+ * feed's bracket styles: `【牛郎织女】-爱情神话` gives 牛郎织女 and 爱情神话,
+ * `生命之光（座满截止）` gives 生命之光 and 座满截止.
+ */
+export function fantawildNameParts(name: string): string[] {
+  return name.split(/[（()）【】[\]\-—－]+/u).map(p => p.trim()).filter(p => p.length > 0);
+}
+
+/** True when a part of the name is a title in FANTAWILD_CHAIN_SHOW_TITLES. */
+function isChainShowTitle(name: string): boolean {
+  return fantawildNameParts(name).some(part => FANTAWILD_CHAIN_SHOW_TITLES.has(part));
+}
 
 /** Feature tag for a parade. */
 const PARADE_TAG = '巡游';
@@ -362,6 +408,10 @@ const SHOW_ITEM_KEYS: ReadonlySet<string> = new Set(FANTAWILD_SHOW_ITEMS.map(([p
  *    "water show").
  *  - listed in FANTAWILD_SHOW_ITEMS: SHOW (film theatres and the like, whose
  *    stable fields say nothing).
+ *  - a cinema word in the name (CINEMA_NAME_RE) or a chain production's title
+ *    as a part of it (FANTAWILD_CHAIN_SHOW_TITLES): SHOW. These cover most of
+ *    the table, and a park that adds one of them gets the right type before
+ *    anyone lists it.
  *  - a boat-ride tag: ATTRACTION.
  *  - a live-performance tag: SHOW, unless the item is a scare attraction (a
  *    scare maze with live actors), which is an ATTRACTION. A live show beside
@@ -376,6 +426,7 @@ export function fantawildEntityType(item: FantawildItem, parkId: number = item.p
   if (features.includes(PARADE_TAG) || FIREWORKS_NAME_RE.test(name) || SHOW_NAME_RE.test(name)) return 'SHOW';
   if (isFantawildWaterPark(parkId)) return 'ATTRACTION';
   if (SHOW_ITEM_KEYS.has(`${parkId}:${item.id}`)) return 'SHOW';
+  if (CINEMA_NAME_RE.test(name) || isChainShowTitle(name)) return 'SHOW';
   if (features.includes(BOAT_RIDE_TAG)) return 'ATTRACTION';
   if (features.includes(LIVE_PERFORMANCE_TAG)) return isScareAttraction(features, name) ? 'ATTRACTION' : 'SHOW';
   return 'ATTRACTION';
