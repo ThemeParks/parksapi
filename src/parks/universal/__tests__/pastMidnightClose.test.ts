@@ -165,13 +165,13 @@ describe('Universal Orlando New Year\'s Eve hours', () => {
 
   test('the clock gate counts 00:30 on 1 January as open, and 01:30 as closed', async () => {
     const p = park({'10010': [USF_NYE, USF_JAN1]});
-    expect(await p.isParkOperatingNow('10010', new Date('2027-01-01T00:30:00-05:00'))).toBe(true);
-    expect(await p.isParkOperatingNow('10010', new Date('2027-01-01T01:30:00-05:00'))).toBe(false);
+    expect(await p.isParkOperatingNow('uor.usf', new Date('2027-01-01T00:30:00-05:00'))).toBe(true);
+    expect(await p.isParkOperatingNow('uor.usf', new Date('2027-01-01T01:30:00-05:00'))).toBe(false);
   });
 
   test('just after a past-midnight close, the nearest window is the late night, not the next day', async () => {
     const p = park({'10010': [USF_NYE, USF_JAN1]});
-    const day = await p.resolveParkDay('10010', new Date('2027-01-01T01:10:00-05:00'));
+    const day = await p.resolveParkDay('uor.usf', new Date('2027-01-01T01:10:00-05:00'));
     expect(day.operating).toBe(false);
     expect(day.window.closesAt).toBe(ms('2027-01-01T01:00:00-05:00'));
   });
