@@ -13,14 +13,17 @@ import config from './config.js';
 import {formatDate} from './datetime.js';
 import {Destination} from './destination.js';
 import {http, type HTTPObj} from './http.js';
-import {getHttpInstanceId} from './httpProxy.js';
+import {getHttpInstanceId, httpTimeoutMs} from './httpProxy.js';
 import type {EntitySchedule, LiveData, ReturnTimeState} from '@themeparks/typelib';
 
 /** A product as the shop lists it, with only the fields used here. */
 export interface QsmartAddon {
   id: string;
   name: string;
-  /** Basic access that other products build on. It is not sold by itself. */
+  /**
+   * Access that other products build on. It is often free, but some parks also
+   * sell their passes as such a product, so one with a price is still a pass.
+   */
   core: boolean;
   /** Products that are switched off stay in the list. */
   disabled: boolean;
@@ -49,11 +52,16 @@ export interface QsmartProduct {
   price: number;
   /** Ride id in the shop for a single ride, or null for a pass. */
   rideId: string | null;
-  /** State of that ride in the shop. Left out if it is not known. */
-  rideState?: string;
+  /**
+   * State of that ride in the shop. Left out if the shop does not list the
+   * ride, and null if the states could not be read.
+   */
+  rideState?: string | null;
   soldOut: boolean;
   /** Operating day in the park's own time (YYYY-MM-DD). */
   date: string;
+  /** Start of the sale as the shop sets it, or null if it does not set one. */
+  sellFrom: string | null;
   /** Start and end of the sale, as ISO timestamps. */
   saleStart: string;
   saleEnd: string;
@@ -95,6 +103,7 @@ export function parseQsmartProducts(addons: unknown, ignore: readonly string[] =
       rideId,
       soldOut: addon.stock === 0,
       date: reserveFrom.slice(0, 10),
+      sellFrom: sellFrom ?? null,
       saleStart: sellFrom ?? reserveFrom,
       saleEnd: sellTo && Date.parse(sellTo) < Date.parse(reserveTo) ? sellTo : reserveTo,
     });
@@ -125,12 +134,28 @@ const CLOSED_STATES = ['closed', 'closed_indefinitely', 'not_operational'];
  * later that day. It often does, so that is `TEMP_FULL`. Only the end of the
  * sale is `FINISHED`. That is checked first, because a ride can stay open in
  * the shop after closing time.
+ *
+ * Without the ride states a ride that is full cannot be told from one that is
+ * on sale, so nothing is published for it instead of a wrong `AVAILABLE`.
  */
 export function qsmartSaleState(product: QsmartProduct, now: number): ReturnTimeState | null {
-  const {saleEnd, soldOut, rideState = ''} = product;
+  const {saleEnd, soldOut, rideState} = product;
   if (now > Date.parse(saleEnd)) return 'FINISHED';
-  if (soldOut || FULL_STATES.includes(rideState)) return 'TEMP_FULL';
+  if (soldOut) return 'TEMP_FULL';
+  if (rideState === null) return null;
+  if (rideState === undefined) return 'AVAILABLE';
+  if (FULL_STATES.includes(rideState)) return 'TEMP_FULL';
   return CLOSED_STATES.includes(rideState) ? null : 'AVAILABLE';
+}
+
+/**
+ * Whether a pass can be bought now. A pass for the next operating day is
+ * already on sale, unless the shop sets a start for the sale.
+ */
+export function isQsmartPassAvailable(product: QsmartProduct, now: number): boolean {
+  const {sellFrom, saleEnd, soldOut} = product;
+  if (soldOut || now > Date.parse(saleEnd)) return false;
+  return sellFrom === null || now >= Date.parse(sellFrom);
 }
 
 /**
@@ -176,6 +201,12 @@ export function linkQsmartRides(
   return {byEntityId, unknown};
 }
 
+/**
+ * How long to wait for the shop, in milliseconds. The live data waits for it
+ * too, so a shop that does not answer must not hold up the wait times for long.
+ */
+const QSMART_TIMEOUT_MS = 10_000;
+
 /** Base class for a destination with this kind of web shop. */
 @config
 export class QsmartDestination extends Destination {
@@ -196,38 +227,41 @@ export class QsmartDestination extends Destination {
 
   private readonly warnedQsmartRides = new Set<string>();
 
-  @http({retries: 1})
+  // Not retried: a failed read is tried again when the cached result expires.
+  @http({retries: 0})
   async fetchQsmartProducts(site: string): Promise<HTTPObj> {
     return {
       method: 'GET',
       url: new URL('api/api/guest/addons', site).href,
-      options: {json: true},
+      options: {json: true, timeoutMs: Math.min(QSMART_TIMEOUT_MS, httpTimeoutMs())},
     } as any as HTTPObj;
   }
 
-  @http({retries: 1})
+  // Not retried: a failed read is tried again when the cached result expires.
+  @http({retries: 0})
   async fetchQsmartRides(site: string): Promise<HTTPObj> {
     return {
       method: 'GET',
       url: new URL('api/api/guest/rides', site).href,
-      options: {json: true},
+      options: {json: true, timeoutMs: Math.min(QSMART_TIMEOUT_MS, httpTimeoutMs())},
     } as any as HTTPObj;
   }
 
-  /** Get the state of every ride, or none if they cannot be read. */
-  private async loadQsmartRideStates(site: string): Promise<Map<string, string>> {
+  /** Get the state of every ride, or null if they cannot be read. */
+  private async loadQsmartRideStates(site: string): Promise<Map<string, string> | null> {
     try {
       const resp = await this.fetchQsmartRides(site);
       return parseQsmartRideStates(await resp.json());
     } catch (err) {
       console.warn(`[${this.constructor.name}] Qsmart ride states unavailable: ${err}`);
-      return new Map();
+      return null;
     }
   }
 
   /**
    * Get the passes and single rides, or none if they cannot be read. Without
-   * the ride states the prices are still published.
+   * the ride states the passes are still published, see `qsmartSaleState()`
+   * for the rides.
    */
   async loadQsmartProducts(site: string): Promise<QsmartProduct[]> {
     try {
@@ -236,7 +270,8 @@ export class QsmartDestination extends Destination {
         this.loadQsmartRideStates(site),
       ]);
       return parseQsmartProducts(await resp.json(), this.qsmartIgnore).map((product) => {
-        const rideState = product.rideId === null ? undefined : rideStates.get(product.rideId);
+        if (product.rideId === null) return product;
+        const rideState = rideStates === null ? null : rideStates.get(product.rideId);
         return rideState === undefined ? product : {...product, rideState};
       });
     } catch (err) {
@@ -269,8 +304,13 @@ export class QsmartDestination extends Destination {
    * When the park is closed the shop still lists the products of the last or
    * the next operating day. So nothing is published before the sale starts or
    * on another day.
+   *
+   * The shop is not asked while no ride is operating, such as at night and on
+   * days that the park is closed, because no price would be published then.
    */
   protected async addQsmartPrices(liveData: LiveData[]): Promise<void> {
+    if (!liveData.some((entry) => entry.status === 'OPERATING')) return;
+
     const now = Date.now();
     const today = formatDate(new Date(now), this.timezone);
 
@@ -299,6 +339,7 @@ export class QsmartDestination extends Destination {
    * are sold for: today, or the next one.
    */
   protected async addQsmartPasses(schedule: EntitySchedule['schedule']): Promise<EntitySchedule['schedule']> {
+    const now = Date.now();
     const passes = (await this.getQsmartProducts()).filter((product) => product.rideId === null);
 
     return schedule.map((entry) => {
@@ -309,7 +350,7 @@ export class QsmartDestination extends Destination {
           id: `qsmart-${pass.id}`,
           name: pass.name.includes(this.qsmartName) ? pass.name : `${this.qsmartName} ${pass.name}`,
           price: {amount: pass.price, currency: 'EUR' as const},
-          available: !pass.soldOut && Date.now() <= Date.parse(pass.saleEnd),
+          available: isQsmartPassAvailable(pass, now),
         }));
       return purchases.length > 0 ? {...entry, purchases} : entry;
     });

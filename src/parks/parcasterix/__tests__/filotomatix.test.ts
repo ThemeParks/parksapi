@@ -180,9 +180,9 @@ describe('Parc Asterix fast lane prices', () => {
     }
   });
 
-  test.each([[new Error('timeout')], [{message: 'error'}]])('without the ride states (%j) the prices stay', async (rides) => {
+  test.each([[new Error('timeout')], [{message: 'error'}]])('without the ride states (%j) only the passes stay', async (rides) => {
     const park = makePark(ADDONS, undefined, rides);
-    expect((await queueOf(park, TOUTATIS))?.PAID_RETURN_TIME?.state).toBe('AVAILABLE');
+    expect(await queueOf(park, TOUTATIS)).toEqual({STANDBY: {waitTime: 20}});
     expect(await purchasesOf(park)).toContainEqual(expect.arrayContaining([expect.objectContaining({name: 'Filotomatix Or'})]));
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('ride states unavailable'));
   });
