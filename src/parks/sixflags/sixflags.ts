@@ -723,15 +723,18 @@ function parseCoordinates(poi: SixFlagsPOI): {latitude: number; longitude: numbe
  *
  * The `/venue-status/park/{id}` response doesn't expose a park location,
  * so this POI-derived centroid is the only server-provided coordinate.
+ *
+ * `ridesOnly = false` averages every kind of row instead of just rides.
  */
 function parkCentroidFromPOI(
   poi: SixFlagsPOI[],
   parkId: number,
+  ridesOnly = true,
 ): {latitude: number; longitude: number} | null {
   let latSum = 0, lngSum = 0, count = 0;
   for (const p of poi) {
     if (p.parkId !== parkId) continue;
-    if (p.venueId !== 1) continue; // rides only — most consistently geolocated
+    if (ridesOnly && p.venueId !== 1) continue; // rides only — most consistently geolocated
     const coords = parseCoordinates(p);
     if (!coords) continue;
     latSum += coords.latitude;
@@ -740,6 +743,17 @@ function parkCentroidFromPOI(
   }
   if (count === 0) return null;
   return {latitude: latSum / count, longitude: lngSum / count};
+}
+
+/**
+ * Where a water park sits, from its own POI rows: the centre of its rides,
+ * else of whatever else in it has coordinates. Null when nothing has.
+ */
+function waterParkLocationFromPOI(
+  poi: SixFlagsPOI[],
+  parkId: number,
+): {latitude: number; longitude: number} | null {
+  return parkCentroidFromPOI(poi, parkId) ?? parkCentroidFromPOI(poi, parkId, false);
 }
 
 /**
@@ -1568,12 +1582,31 @@ export class SixFlags extends Destination {
         ...(parkLocation ? {location: parkLocation} : {}),
       } as Entity);
 
-      // Water park entities (share parent's destination). The sister water
-      // park's own /poi/park/{id} 404s on the Six Flags API, but the sister
-      // items live inside the main park's POI response keyed by `parkId`.
+      // Water park entities (share parent's destination). Two upstream
+      // patterns exist for their POI rows:
+      //   (a) BUNDLED — POIs appear in the parent's /poi/park/{parentId}
+      //       response keyed by the waterpark's parkId. Standalone
+      //       /poi/park/{wpId} 404s. Examples: HHLA (911) under SFMM (906),
+      //       HHNJ (925) under GADV (905).
+      //   (b) STANDALONE — /poi/park/{wpId} returns the waterpark's POIs
+      //       directly with HTTP 200, and the parent's response does NOT
+      //       include them. Examples: HHAR (913) under SFOT (901), HHOKC
+      //       (944) under SFFC (943).
+      // Check the parent's response first (already in memory) and only
+      // call the standalone endpoint when the parent has no entries —
+      // avoids a guaranteed-404 HTTP request per bundled waterpark per
+      // cache cycle. The park itself and its children are both placed from
+      // these rows: a standalone water park can be a long way from the
+      // theme park, so the parent's location is only the last resort.
+      const waterParkPoi = new Map<number, SixFlagsPOI[]>();
       for (const wp of park.waterParks) {
         const wpTz = await this.getTimezoneForPark(wp.parkId, true);
-        const wpLocation = parkCentroidFromPOI(poiData, wp.parkId) ?? parkLocation;
+        const bundledWpPoi = poiData.filter(poi => poi.parkId === wp.parkId);
+        const wpPoi = bundledWpPoi.length > 0
+          ? bundledWpPoi
+          : await this.getWaterParkPOI(wp.parkId);
+        waterParkPoi.set(wp.parkId, wpPoi);
+        const wpLocation = waterParkLocationFromPOI(wpPoi, wp.parkId) ?? parkLocation;
 
         entities.push({
           id: `sixflags_park_${wp.code}`,
@@ -1605,27 +1638,12 @@ export class SixFlags extends Destination {
         const restaurants = poiData.filter(poi => poi.venueId === RESTAURANT_VENUE_ID && poi.parkId === park.parkId);
         entities.push(...this.mapPOIEntities(restaurants, mainParkId, destinationId, tz, 'RESTAURANT', parkLocation));
 
-        // Water-park children. Two upstream patterns exist:
-        //   (a) BUNDLED — POIs appear in the parent's /poi/park/{parentId}
-        //       response keyed by the waterpark's parkId. Standalone
-        //       /poi/park/{wpId} 404s. Examples: HHLA (925) under SFMM (905),
-        //       HHNJ (911) under SFGADV (906).
-        //   (b) STANDALONE — /poi/park/{wpId} returns the waterpark's POIs
-        //       directly with HTTP 200, and the parent's response does NOT
-        //       include them. Examples: HHA (913) under SFOT (901), HHOKC
-        //       (944) under SFFC (943).
-        // Check the parent's response first (already in memory) and only
-        // call the standalone endpoint when the parent has no entries —
-        // avoids a guaranteed-404 HTTP request per bundled waterpark per
-        // cache cycle.
+        // Water-park children, from the rows collected above.
         for (const wp of park.waterParks) {
           const wpParkEntityId = `sixflags_park_${wp.code}`;
           const wpTz = await this.getTimezoneForPark(wp.parkId, true);
 
-          const bundledWpPoi = poiData.filter(poi => poi.parkId === wp.parkId);
-          const wpPoi = bundledWpPoi.length > 0
-            ? bundledWpPoi
-            : await this.getWaterParkPOI(wp.parkId);
+          const wpPoi = waterParkPoi.get(wp.parkId) ?? [];
 
           // Neither the theme park's list nor the water park's own endpoint
           // had rows for it, so the build is about to fail the per-park check.
@@ -1637,7 +1655,7 @@ export class SixFlags extends Destination {
             CacheLib.clearMatching(this.constructor.name, {contains: `:getPOI:[${park.parkId}]`});
           }
 
-          const wpLocation = parkCentroidFromPOI(wpPoi, wp.parkId) ?? parkLocation;
+          const wpLocation = waterParkLocationFromPOI(wpPoi, wp.parkId) ?? parkLocation;
 
           const wpRides = wpPoi.filter(poi => poi.venueId === RIDE_VENUE_ID);
           entities.push(...this.mapPOIEntities(wpRides, wpParkEntityId, destinationId, wpTz, 'ATTRACTION', wpLocation));

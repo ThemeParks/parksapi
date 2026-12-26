@@ -1083,8 +1083,9 @@ export class SilverDollarCity extends HFEBase {
     this.parkSlug = 'silverdollarcitypark';
     this.destinationName = 'Silver Dollar City';
     this.parkName = 'Silver Dollar City';
-    this.parkLatitude = 36.604152;
-    this.parkLongitude = -93.29991;
+    // The Hospitality House at the park entrance, as placed by the activity feed.
+    this.parkLatitude = 36.667675;
+    this.parkLongitude = -93.339741;
     this.timezone = 'America/Chicago';
     this.attractionCategory = 'Rides & Attractions';
     this.attractionsListId = '6cbebd47-facc-4c26-b1b2-4e0da4de0e6e';
