@@ -40,6 +40,7 @@ Before writing code, identify from the input:
 7. **Language** — does the API support multiple languages? Via query param or header?
 8. **Timezone** — what timezone does the park operate in?
 9. **Entity ID format** — what format are IDs in? Must match JS for backwards compatibility
+10. **Optional sources** — which data comes from another host than the wait times (prices, passes, a second ride state)? See "An optional source is not the live data" below
 
 ## File Structure
 
@@ -148,6 +149,16 @@ async getPOI(): Promise<any[]> {
 - Auth tokens: dynamic via callback
 - Any fixed lifetime can be replaced at runtime by `{CLASSNAME}_{METHODNAME}_CACHESECONDS`, e.g. `MYPARK_FETCHCALENDAR_CACHESECONDS=600`; do not lower a TTL in code for one consumer
 
+**Estimate the requests per day, and put the number in the PR.** For each endpoint, per park:
+
+`calls per refresh × (86400 / cache lifetime in seconds) × (1 + retries)`
+
+Count a call per date, page or sub-park separately. The last factor is the worst case, when every attempt fails. The formula only holds if failures are cached too: a method that throws stores nothing, so it runs again on every refresh.
+
+Example: a price list and a ride list, each cached for 5 minutes, are 2 × 288 = 576 requests a day, and 1,152 if every one fails and is retried once. Asked only while a ride is open, a 10-hour day takes 240.
+
+So skip optional data while nothing would be published from it: return early unless an entry in the live data is `OPERATING`. Decide that from the live data, not from the calendar, and keep polling the wait times themselves, because parks open outside their published hours.
+
 **Cache serialization:** Only JSON-safe types survive caching. Do NOT cache `Set`, `Map`, or `Date` objects — use arrays, `Record<string, true>`, or ISO strings instead.
 
 ### 4. Entity Building
@@ -252,6 +263,45 @@ Two practical notes if you build something like this:
 - **Test the whole freshness band.** If every fixture is the same age, inverting
   the comparison passes the entire suite. Include one comfortably inside the
   window, one outside, and one slightly in the future.
+
+#### An optional source is not the live data
+
+Prices, passes or a second ride state often come from another host. When that
+host is slow or down, the wait times must still go out, on time and correct.
+
+1. **Bound the wait.** `buildLiveData()` returns only when everything it awaits
+   has. A request times out after 30 seconds by default, so one retry makes that
+   about a minute. Leave `retries` at its default of 0 for an optional source and
+   give up after about 10 seconds: set a timeout on the request if `HTTPOptions`
+   (`src/http.ts`) has one, else race the read in `buildLiveData()`.
+   `HTTP_TIMEOUT_MS` is no substitute, it changes every request in the process.
+
+   ```typescript
+   const {prices} = await Promise.race([
+     this.loadPrices(),  // never rejects, see 2
+     new Promise<{prices: null}>((resolve) => setTimeout(() => resolve({prices: null}), 10_000)),
+   ]);
+   ```
+
+2. **Catch the failure where the source is read, and keep it apart from "nothing
+   there".** Return `null` for "could not be read" and `[]` for "nothing on
+   sale". A `catch` that returns `[]` inside a `@cache` method stores the failure
+   as a good answer for the whole TTL.
+
+3. **Cache the failure as a failure.** If it is not cached, every refresh waits
+   for the broken host again. Wrap the result in an object, because the cache
+   does not serve a stored `null`, and choose the TTL with `callback`:
+   `@cache({callback: ({prices}) => (prices === null ? 300 : 60)})`.
+
+4. **Unknown is not available.** Leave the value out when a request it depends on
+   failed. If the price list loads but the ride states do not, a full ride cannot
+   be told from one on sale, so publish no `PAID_RETURN_TIME` for it, not
+   `AVAILABLE`. Watch for a default that turns a missing state into a good one
+   (`state !== 'full'` is true for `undefined`).
+
+`loadQuickPasses()` in `src/parks/phantasialand/phantasialand.ts` does 2 and 3.
+Test each source failing on its own: the wait times are still there, and the
+value that depended on it is not.
 
 ### 6. Schedules
 
