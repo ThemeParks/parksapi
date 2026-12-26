@@ -65,6 +65,11 @@ export type HTTPOptions = {
    * `httpMaxResponseBytes()`)
    */
   maxResponseBytes?: number;
+  /**
+   * Request timeout in milliseconds, for a request that should give up sooner
+   * than the default (see `httpTimeoutMs()`)
+   */
+  timeoutMs?: number;
 };
 
 // Full HTTP object with response methods (for runtime use)
@@ -559,6 +564,7 @@ class HTTPRequestImpl implements HTTPObj {
       cert: this.options?.cert,
       key: this.options?.key,
       maxResponseBytes: this.options?.maxResponseBytes,
+      timeoutMs: this.options?.timeoutMs,
     }, caller);
 
     this.response = response;

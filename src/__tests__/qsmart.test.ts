@@ -11,7 +11,9 @@
 import {readFileSync} from 'node:fs';
 import {afterEach, beforeEach, describe, test, expect, vi} from 'vitest';
 import {CacheLib} from '../cache.js';
-import {linkQsmartRides, qsmartSaleState, type QsmartDestination, type QsmartProduct, type QsmartRideIds} from '../qsmart.js';
+import {stopHttpQueue, waitForHttpQueue} from '../http.js';
+import {setHttpTransport, type HttpRequestOptions} from '../httpProxy.js';
+import {isQsmartPassAvailable, linkQsmartRides, qsmartSaleState, type QsmartDestination, type QsmartProduct, type QsmartRideIds} from '../qsmart.js';
 import {ParcAsterix} from '../parks/parcasterix/parcasterix.js';
 import {
   Bobbejaanland,
@@ -100,6 +102,7 @@ const product = (rideId: string | null, fields: Partial<QsmartProduct> = {}): Qs
   rideId,
   soldOut: false,
   date: '2026-12-24',
+  sellFrom: null,
   saleStart: '2026-12-24T10:00:00+01:00',
   saleEnd: '2026-12-24T19:00:00+01:00',
   ...fields,
@@ -150,6 +153,8 @@ describe('qsmartSaleState', () => {
     ['closed', null],
     ['closed_indefinitely', null],
     ['not_operational', null],
+    // The states could not be read.
+    [null, null],
   ])('ride state %s gives %s, and FINISHED after the sale', (rideState, state) => {
     expect(qsmartSaleState(product('ride', {rideState}), DURING)).toBe(state);
     expect(qsmartSaleState(product('ride', {rideState}), AFTER)).toBe('FINISHED');
@@ -158,6 +163,22 @@ describe('qsmartSaleState', () => {
   test('a stock of zero is full for now, until the end of the sale', () => {
     expect(qsmartSaleState(product('ride', {soldOut: true, rideState: 'open'}), DURING)).toBe('TEMP_FULL');
     expect(qsmartSaleState(product('ride', {soldOut: true, rideState: 'open'}), AFTER)).toBe('FINISHED');
+  });
+});
+
+describe('isQsmartPassAvailable', () => {
+  const at = (time: string) => Date.parse(`2026-12-24T${time}:00+01:00`);
+
+  test('a pass without a start of the sale can be bought before the park opens', () => {
+    expect(isQsmartPassAvailable(product(null), at('08:00'))).toBe(true);
+    expect(isQsmartPassAvailable(product(null), at('19:01'))).toBe(false);
+    expect(isQsmartPassAvailable(product(null, {soldOut: true}), at('13:00'))).toBe(false);
+  });
+
+  test('a pass cannot be bought before the start that the shop sets', () => {
+    const pass = product(null, {sellFrom: '2026-12-24T12:00:00+01:00'});
+    expect(isQsmartPassAvailable(pass, at('11:59'))).toBe(false);
+    expect(isQsmartPassAvailable(pass, at('12:00'))).toBe(true);
   });
 });
 
@@ -297,11 +318,43 @@ describe('prices in the live data and schedules', () => {
     expect((await park.getLiveData())[0].queue).toMatchObject({PAID_RETURN_TIME: {state: 'TEMP_FULL'}});
   });
 
+  test('the shop is not asked for live data while no ride is operating', async () => {
+    const park = walibi(new WalibiHolland(), GOLIATH);
+    vi.spyOn(park, 'getWaitTimes').mockResolvedValue([{id: GOLIATH, status: 'closed'}] as any);
+    const fetch = sell(park, []);
+    expect((await park.getLiveData())[0].status).not.toBe('OPERATING');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(park.fetchQsmartRides).not.toHaveBeenCalled();
+  });
+
   test('a park of the same group without a shop requests nothing', async () => {
     const park = walibi(new Bellewaerde(), GOLIATH);
     const fetch = sell(park, [], '');
     expect((await park.getLiveData())[0].queue).toEqual({STANDBY: {waitTime: 10}});
     expect(((await park.getSchedules())[0].schedule as any)[0].purchases).toBeUndefined();
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('a shop that does not answer', () => {
+  afterEach(() => {
+    setHttpTransport(null);
+    stopHttpQueue();
+    vi.restoreAllMocks();
+  });
+
+  test('is asked once for each list, with a short timeout', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const requests: HttpRequestOptions[] = [];
+    setHttpTransport(async (request) => {
+      requests.push(request);
+      return new Response('', {status: 503});
+    });
+
+    expect(await new WalibiHolland().loadQsmartProducts('https://qsmart.invalid/')).toEqual([]);
+    await waitForHttpQueue();
+    expect(requests.map(({url}) => new URL(url).pathname).sort()).toEqual(['/api/api/guest/addons', '/api/api/guest/rides']);
+    expect(requests.map(({timeoutMs}) => timeoutMs)).toEqual([10_000, 10_000]);
   });
 });
