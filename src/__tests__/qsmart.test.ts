@@ -13,7 +13,7 @@ import {afterEach, beforeEach, describe, test, expect, vi} from 'vitest';
 import {CacheLib} from '../cache.js';
 import {stopHttpQueue, waitForHttpQueue} from '../http.js';
 import {setHttpTransport, type HttpRequestOptions} from '../httpProxy.js';
-import {isQsmartPassAvailable, linkQsmartRides, qsmartSaleState, type QsmartDestination, type QsmartProduct, type QsmartRideIds} from '../qsmart.js';
+import {isQsmartPassAvailable, linkQsmartRides, qsmartCacheLifetime, qsmartSaleState, type QsmartDestination, type QsmartProduct, type QsmartRideIds} from '../qsmart.js';
 import {ParcAsterix} from '../parks/parcasterix/parcasterix.js';
 import {
   Bobbejaanland,
@@ -182,6 +182,30 @@ describe('isQsmartPassAvailable', () => {
   });
 });
 
+describe('qsmartCacheLifetime', () => {
+  const lifetime = (time: string, products = [product('ride')]) =>
+    qsmartCacheLifetime(products, 300, Date.parse(`2026-12-24T${time}:00+01:00`));
+
+  test.each([
+    ['01:00', 1800, 'at night'],
+    ['09:50', 600, 'until the sale starts'],
+    ['10:00', 300, 'during the sale'],
+    ['19:00', 300, 'at the end of the sale'],
+    ['19:01', 1800, 'after the sale'],
+  ])('at %s it is %i seconds, %s', (time, seconds) => {
+    expect(lifetime(time)).toBe(seconds);
+  });
+
+  test('a failed request is tried again soon', () => {
+    expect(lifetime('01:00', [])).toBe(300);
+  });
+
+  test('one product on sale is enough', () => {
+    const late = product('late', {saleEnd: '2026-12-24T23:00:00+01:00'});
+    expect(lifetime('20:00', [product('ride'), late])).toBe(300);
+  });
+});
+
 describe.each(PARKS)('fast lane rides of $park', ({park, destination, linked, ignored, differentNames}) => {
   const {rides, entities, sold, passes} = FIXTURE[park];
   const {qsmartRides: rideIds, qsmartIgnore: ignore} = new destination() as unknown as {
@@ -325,6 +349,27 @@ describe('prices in the live data and schedules', () => {
     expect((await park.getLiveData())[0].status).not.toBe('OPERATING');
     expect(fetch).not.toHaveBeenCalled();
     expect(park.fetchQsmartRides).not.toHaveBeenCalled();
+  });
+
+  test('a ride that the shop does not sell is no reason to ask it', async () => {
+    const park = new ParcAsterix();
+    const fetch = sell(park, []);
+    vi.spyOn(park as any, 'getPolling').mockResolvedValue({
+      latencies: [{drupalId: 'always-open', isOpen: true, latency: null}], schedules: [],
+    });
+    vi.spyOn(park as any, 'getPOIData').mockResolvedValue({poi: [], calendar: [], closedDates: []});
+    expect((await park.getLiveData())[0].status).toBe('OPERATING');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test('schedules alone ask the shop once every 30 minutes', async () => {
+    const park = walibi(new WalibiHolland(), GOLIATH);
+    const fetch = sell(park, [addon({id: 'pass', name: 'Gold', sockets: [{}]})]);
+    for (const [time, requests] of [['12:00', 1], ['12:06', 1], ['12:29', 1], ['12:31', 2]] as const) {
+      vi.setSystemTime(new Date(`${TODAY}T${time}:00Z`));
+      expect(((await park.getSchedules())[0].schedule as any)[0].purchases).toHaveLength(1);
+      expect(fetch).toHaveBeenCalledTimes(requests);
+    }
   });
 
   test('a park of the same group without a shop requests nothing', async () => {

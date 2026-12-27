@@ -207,12 +207,46 @@ export function linkQsmartRides(
  */
 const QSMART_TIMEOUT_MS = 10_000;
 
+/**
+ * How long the products are kept, in seconds, when a wait time or a sold-out
+ * ride does not depend on them: outside the hours of the sale, and for the
+ * passes in the schedule.
+ */
+const QSMART_SLOW_CACHE_SECONDS = 1800;
+
+/**
+ * How long to keep a list of products, in seconds.
+ *
+ * During the sale, and after a failed request (an empty list), that is
+ * `cacheSeconds`. Outside the sale nothing changes that is published, so the
+ * list is kept longer, but never past the start of the next sale.
+ */
+export function qsmartCacheLifetime(
+  products: readonly QsmartProduct[],
+  cacheSeconds: number,
+  now: number,
+): number {
+  if (products.length === 0) return cacheSeconds;
+
+  let lifetime = Math.max(cacheSeconds, QSMART_SLOW_CACHE_SECONDS);
+  for (const {saleStart, saleEnd} of products) {
+    const start = Date.parse(saleStart);
+    if (now > Date.parse(saleEnd)) continue;
+    if (now >= start) return cacheSeconds;
+    lifetime = Math.min(lifetime, Math.ceil((start - now) / 1000));
+  }
+  return lifetime;
+}
+
 /** Base class for a destination with this kind of web shop. */
 @config
 export class QsmartDestination extends Destination {
   /** Address of the shop. Without it nothing is requested or published. */
   @config qsmartBase: string = '';
-  /** How long the prices are kept before they are requested again, in seconds. */
+  /**
+   * How long the prices are kept before they are requested again during the
+   * sale, in seconds. See `qsmartCacheLifetime()` for the rest of the day.
+   */
   @config qsmartCacheSeconds: number = 300;
 
   /** What the park calls its fast lane, put in front of the name of a pass. */
@@ -292,9 +326,33 @@ export class QsmartDestination extends Destination {
     return CacheLib.wrap(
       `${className}:loadQsmartProducts`,
       () => this.loadQsmartProducts(site),
-      this.qsmartCacheSeconds,
+      (products) => qsmartCacheLifetime(products, this.qsmartCacheSeconds, Date.now()),
       () => ({className, methodName: 'loadQsmartProducts', instanceId: getHttpInstanceId(this)}),
     );
+  }
+
+  /**
+   * The passes, kept longer than the prices of the rides. A consumer may build
+   * the schedule far more often than a pass changes, also where it does not
+   * collect the live data of the park.
+   */
+  private async getQsmartPasses(): Promise<QsmartProduct[]> {
+    if (!this.qsmartBase) return [];
+    const className = this.constructor.name;
+    return CacheLib.wrap(
+      `${className}:getQsmartPasses`,
+      async () => (await this.getQsmartProducts()).filter((product) => product.rideId === null),
+      (passes) => (passes.length === 0
+        ? this.qsmartCacheSeconds
+        : Math.max(this.qsmartCacheSeconds, QSMART_SLOW_CACHE_SECONDS)),
+      () => ({className, methodName: 'getQsmartPasses', instanceId: getHttpInstanceId(this)}),
+    );
+  }
+
+  /** Whether a ride that the shop can sell is operating. */
+  private hasOperatingQsmartRide(liveData: readonly LiveData[]): boolean {
+    const entityIds = this.qsmartRides && new Set(Object.values(this.qsmartRides));
+    return liveData.some(({id, status}) => status === 'OPERATING' && (!entityIds || entityIds.has(id)));
   }
 
   /**
@@ -305,11 +363,13 @@ export class QsmartDestination extends Destination {
    * the next operating day. So nothing is published before the sale starts or
    * on another day.
    *
-   * The shop is not asked while no ride is operating, such as at night and on
-   * days that the park is closed, because no price would be published then.
+   * The shop is not asked while no ride that it sells is operating, such as at
+   * night and on days that the park is closed, because no price would be
+   * published then. Other entries do not count: some feeds have a few that are
+   * always open.
    */
   protected async addQsmartPrices(liveData: LiveData[]): Promise<void> {
-    if (!liveData.some((entry) => entry.status === 'OPERATING')) return;
+    if (!this.hasOperatingQsmartRide(liveData)) return;
 
     const now = Date.now();
     const today = formatDate(new Date(now), this.timezone);
@@ -340,7 +400,7 @@ export class QsmartDestination extends Destination {
    */
   protected async addQsmartPasses(schedule: EntitySchedule['schedule']): Promise<EntitySchedule['schedule']> {
     const now = Date.now();
-    const passes = (await this.getQsmartProducts()).filter((product) => product.rideId === null);
+    const passes = await this.getQsmartPasses();
 
     return schedule.map((entry) => {
       const purchases = passes
