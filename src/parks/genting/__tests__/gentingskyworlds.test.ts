@@ -3,15 +3,7 @@ import { GentingSkyworlds } from '../gentingskyworlds.js';
 import { CacheLib, MethodCacheHit, setMethodCacheObserver } from '../../../cache.js';
 import { setHttpTransport, HttpCaller, HttpRequestOptions } from '../../../httpProxy.js';
 
-/**
- * The VQ bearer is fetched from an external token service through
- * `makeHttpRequest()`, so the HTTP transport sees the request and can answer
- * it, which is also how these tests keep off the network. Some services
- * expect the credential in a header other than `Authorization`, so
- * `tokenAuthHeader` makes the header name configurable (default
- * `Authorization`, backward-compat).
- */
-describe('GentingSkyworlds.getAccessToken — the token-service request', () => {
+describe('GentingSkyworlds configuration', () => {
     const ENV_KEYS = [
         'GENTINGSKYWORLDS_TOKENURL',
         'GENTINGSKYWORLDS_TOKENAUTH',
@@ -19,7 +11,7 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
     ];
     let seen: Array<{ request: HttpRequestOptions; caller: HttpCaller }>;
 
-    function tokenService(status = 200) {
+    function respond(status = 200) {
         return async (request: HttpRequestOptions, caller: HttpCaller) => {
             seen.push({ request, caller });
             return new Response(JSON.stringify({ accessToken: 'TOK123', exp: 4102444800000 }), {
@@ -33,7 +25,7 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
         CacheLib.clear();
         for (const k of ENV_KEYS) delete process.env[k];
         seen = [];
-        setHttpTransport(tokenService());
+        setHttpTransport(respond());
     });
 
     afterEach(() => {
@@ -42,8 +34,8 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
         CacheLib.clear();
     });
 
-    test('sends tokenAuth under a custom tokenAuthHeader when configured', async () => {
-        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://token.example/a';
+    test('uses the configured header', async () => {
+        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://config.example/a';
         process.env.GENTINGSKYWORLDS_TOKENAUTH = 'secret-abc';
         process.env.GENTINGSKYWORLDS_TOKENAUTHHEADER = 'x-custom-key';
 
@@ -53,13 +45,13 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
         expect(seen).toHaveLength(1);
         const [{ request }] = seen;
         expect(request.method).toBe('GET');
-        expect(request.url).toBe('https://token.example/a');
+        expect(request.url).toBe('https://config.example/a');
         expect(request.headers!['x-custom-key']).toBe('secret-abc');
         expect(request.headers).not.toHaveProperty('Authorization');
     });
 
-    test('defaults to the Authorization header when tokenAuthHeader is unset (backward compatible)', async () => {
-        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://token.example/b';
+    test('uses the default header', async () => {
+        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://config.example/b';
         process.env.GENTINGSKYWORLDS_TOKENAUTH = 'secret-def';
 
         await new GentingSkyworlds().getAccessToken();
@@ -67,8 +59,8 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
         expect(seen[0].request.headers!['Authorization']).toBe('secret-def');
     });
 
-    test('sends no credential header when tokenAuth is empty', async () => {
-        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://token.example/c';
+    test('omits an empty value', async () => {
+        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://config.example/c';
 
         await new GentingSkyworlds().getAccessToken();
 
@@ -77,8 +69,8 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
         expect(Object.keys(headers!).sort()).toEqual(['Accept', 'accept-encoding', 'user-agent']);
     });
 
-    test('reaches the HTTP transport with its caller, and caches the token', async () => {
-        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://token.example/d';
+    test('reaches the HTTP transport with its caller', async () => {
+        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://config.example/d';
         const park = new GentingSkyworlds();
 
         expect(await park.getAccessToken()).toBe('TOK123');
@@ -88,10 +80,8 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
         expect(seen[0].caller).toMatchObject({ className: 'GentingSkyworlds', methodName: 'getAccessToken' });
     });
 
-    test('reports the cached token to the method cache observer with its caller, not the token or the URL', async () => {
-        // tokenUrl is configuration and can carry a credential, so neither the
-        // key nor the caller an observer is handed may carry it.
-        const tokenUrl = 'https://token.example/url-path-secret/f?api_key=url-secret';
+    test('reports to the method cache observer without configured values', async () => {
+        const tokenUrl = 'https://config.example/url-path-secret/f?api_key=url-secret';
         process.env.GENTINGSKYWORLDS_TOKENURL = tokenUrl;
         const hits: MethodCacheHit[] = [];
         setMethodCacheObserver((hit) => { hits.push(hit); });
@@ -106,7 +96,7 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
             expect(hits[0].caller).toEqual({ className: 'GentingSkyworlds', methodName: 'getAccessToken', instanceId: seen[0].caller.instanceId });
 
             const reported = JSON.stringify(hits[0]);
-            for (const secret of ['TOK123', 'url-secret', 'url-path-secret', 'token.example', tokenUrl]) {
+            for (const secret of ['TOK123', 'url-secret', 'url-path-secret', 'config.example', tokenUrl]) {
                 expect(reported).not.toContain(secret);
             }
         } finally {
@@ -114,8 +104,8 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
         }
     });
 
-    test('keeps the token service URL out of the stored cache key', async () => {
-        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://token.example/g?api_key=url-secret';
+    test('keeps configured values out of the key', async () => {
+        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://config.example/g?api_key=url-secret';
 
         await new GentingSkyworlds().getAccessToken();
 
@@ -124,28 +114,23 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
         expect(keys[0]).toMatch(/^GentingSkyworlds:accessToken:[0-9a-f]{16}$/);
     });
 
-    test('asks again when the token service URL changes, and not when it comes back', async () => {
+    test('follows a configuration change', async () => {
         const park = () => new GentingSkyworlds();
 
-        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://token.example/one';
+        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://config.example/one';
         await park().getAccessToken();
-        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://token.example/two';
+        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://config.example/two';
         await park().getAccessToken();
 
-        // A new URL must not be served the old URL's token.
-        expect(seen.map((s) => s.request.url)).toEqual(['https://token.example/one', 'https://token.example/two']);
+        expect(seen.map((s) => s.request.url)).toEqual(['https://config.example/one', 'https://config.example/two']);
 
-        // Each URL keeps its own entry, so going back to the first is a hit.
-        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://token.example/one';
+        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://config.example/one';
         await park().getAccessToken();
         expect(seen).toHaveLength(2);
     });
 
-    test('still resolves a token when the configured tokenUrl is not a plain string', async () => {
-        // Instance config is typed string | string[] and is not coerced, so a
-        // caller can hand over a URL object or a one-element list. The key used
-        // to be a template string, which accepted both.
-        const href = 'https://token.example/h';
+    test('accepts a value that is not a plain string', async () => {
+        const href = 'https://config.example/h';
         for (const tokenUrl of [new URL(href), [href]]) {
             CacheLib.clear();
             seen = [];
@@ -158,9 +143,9 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
         }
     });
 
-    test('returns an empty string when the token service fails, and asks again next time', async () => {
-        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://token.example/e';
-        setHttpTransport(tokenService(503));
+    test('returns an empty string on failure', async () => {
+        process.env.GENTINGSKYWORLDS_TOKENURL = 'https://config.example/e';
+        setHttpTransport(respond(503));
         const park = new GentingSkyworlds();
 
         expect(await park.getAccessToken()).toBe('');
@@ -169,7 +154,7 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
         expect(seen).toHaveLength(2);
     });
 
-    test('makes no request without a tokenUrl', async () => {
+    test('makes no request when not configured', async () => {
         expect(await new GentingSkyworlds().getAccessToken()).toBe('');
         expect(seen).toHaveLength(0);
     });

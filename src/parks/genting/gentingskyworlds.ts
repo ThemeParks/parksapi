@@ -14,19 +14,7 @@ import type {Entity, LiveData, EntitySchedule} from '@themeparks/typelib';
 /**
  * Genting SkyWorlds Theme Park, Resorts World Genting, Malaysia.
  *
- * All API endpoints (configured via `apiBase`) require a static `X-Auth-Api`
- * header — no user login is needed for the public attractions / wait-time /
- * opening-hour data.
- *
- * Virtual-queue endpoints additionally need a 7-day bearer issued by an
- * OTP-only login flow. Because the OTP cycle cannot run inside this process,
- * the bearer is supplied by an external token service: when `tokenUrl` is
- * configured, this destination performs `GET ${tokenUrl}` (with an optional
- * `${tokenAuthHeader}: ${tokenAuth}` credential header) and expects a JSON document of shape
- *   { accessToken: string, exp: number /* epoch ms *​/, ... }
- * The token is cached in-process for a few hours before being re-fetched —
- * the token service is responsible for keeping `accessToken` rolling well
- * ahead of its expiry.
+ * Endpoints and credentials come from configuration.
  */
 
 interface GentingLatLng {
@@ -95,7 +83,6 @@ interface GentingDesireItineraryResponse {
 
 interface GentingTokenDoc {
   accessToken: string;
-  /** Epoch ms. */
   exp: number;
 }
 
@@ -183,22 +170,13 @@ export class GentingSkyworlds extends Destination {
   @config apiKey: string = '';
   @config timezone: string = 'Asia/Kuala_Lumpur';
 
-  /**
-   * HTTPS URL of an external token service that returns the current Genting
-   * VQ bearer as JSON `{ accessToken, exp }`. Leave empty to disable VQ state
-   * emission (everything else still ships). The service is responsible for
-   * the 7-day OTP reauth cycle; this destination just consumes the token.
-   */
+  /** Optional. Leave empty to ship without virtual queue data. */
   @config tokenUrl: string = '';
 
-  /** Optional credential sent to the token service (under `tokenAuthHeader`). */
+  /** Optional. */
   @config tokenAuth: string = '';
 
-  /**
-   * Header name under which `tokenAuth` is sent on the token-URL GET. Defaults
-   * to `Authorization`; override when the token service expects the credential
-   * in a different header.
-   */
+  /** Optional. */
   @config tokenAuthHeader: string = 'Authorization';
 
   constructor(options?: DestinationConstructor) {
@@ -224,29 +202,13 @@ export class GentingSkyworlds extends Destination {
     }
   }
 
-  // ── Token (refetched periodically from external service) ─────
+  // ── Virtual queue access ─────────────────────────────────────
 
-  /**
-   * Fetch the current VQ bearer from the configured token service. The
-   * request goes through `makeHttpRequest()` so that an HTTP transport sees
-   * it, but stays outside the `@http` queue, so neither the park's
-   * injectors (the proxy among them) nor its rate limit apply to it.
-   * Successful results cache for 3 hours via CacheLib.wrap — the token
-   * service is expected to keep `accessToken` rolling well ahead of its
-   * 7-day expiry. Failures are NOT cached (CacheLib.wrap rethrows on
-   * inner-fn throw and skips the set step), so a transient token-service
-   * blip only suppresses VQ for one HTTP round-trip, not 3 hours.
-   * Returns '' when no `tokenUrl` is configured or when the call fails —
-   * the injector tolerates the empty string and ships everything else.
-   */
+  /** Returns '' when unavailable; everything else still ships. */
   async getAccessToken(): Promise<string> {
     if (!this.tokenUrl) return '';
-    // The key changes with the token service URL, so a new configuration is
-    // never served the old one's token. It carries a hash of the URL, not the
-    // URL: that is configuration, can hold a credential, and a method cache
-    // observer is handed the key of every hit.
-    // String() because instance config is not coerced: the key was a template
-    // string, which took a URL object or a one-element list as well.
+    // Keep configured values out of the key: observers are handed it.
+    // String() because instance config is not coerced.
     const urlHash = createHash('sha256').update(String(this.tokenUrl)).digest('hex').slice(0, 16);
     const cacheKey = `${this.constructor.name}:accessToken:${urlHash}`;
     try {
@@ -257,13 +219,13 @@ export class GentingSkyworlds extends Destination {
           {method: 'GET', url: this.tokenUrl, headers},
           {className: this.constructor.name, methodName: 'getAccessToken', instanceId: getHttpInstanceId(this), retryCount: 0},
         );
-        if (!resp.ok) throw new Error(`token service HTTP ${resp.status}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const doc = await resp.json() as GentingTokenDoc;
-        if (!doc?.accessToken) throw new Error('token service returned no accessToken');
+        if (!doc?.accessToken) throw new Error('unexpected response');
         return doc.accessToken;
       }, 60 * 60 * 3, () => ({className: this.constructor.name, methodName: 'getAccessToken', instanceId: getHttpInstanceId(this)}));
     } catch (err: any) {
-      console.warn(`[GentingSkyworlds] token fetch failed: ${err?.message ?? err}`);
+      console.warn(`[GentingSkyworlds] VQ unavailable: ${err?.message ?? err}`);
       return '';
     }
   }
@@ -302,11 +264,7 @@ export class GentingSkyworlds extends Destination {
     return data?.result ?? {} as any;
   }
 
-  /**
-   * VQ availability per ride. Requires a valid user bearer token. Returns
-   * an empty array (and silently skips VQ data) when no token is configured
-   * or the token has expired.
-   */
+  /** Virtual queue availability per ride. */
   @http({cacheSeconds: 60})
   async fetchDesireItinerary(): Promise<HTTPObj> {
     return {
