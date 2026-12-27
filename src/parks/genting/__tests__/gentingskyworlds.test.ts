@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { GentingSkyworlds } from '../gentingskyworlds.js';
 import { CacheLib, MethodCacheHit, setMethodCacheObserver } from '../../../cache.js';
 import { setHttpTransport, HttpCaller, HttpRequestOptions } from '../../../httpProxy.js';
@@ -172,5 +172,104 @@ describe('GentingSkyworlds.getAccessToken — the token-service request', () => 
     test('makes no request without a tokenUrl', async () => {
         expect(await new GentingSkyworlds().getAccessToken()).toBe('');
         expect(seen).toHaveLength(0);
+    });
+});
+
+/**
+ * Upstream can stop accepting a bearer long before the bearer's own `exp`:
+ * it answers 403 `access_token_expired` / "unable to find user device" about
+ * 24 hours after the login. The token service then publishes a new one, and a
+ * destination that keeps its cached copy ships no virtual queue data until
+ * that copy leaves the cache, up to 3 hours later.
+ */
+describe('GentingSkyworlds.getDesireItinerary: a refused token', () => {
+    const TOKEN_URL = 'https://token.example/refused';
+    const API_BASE = 'https://api.genting.example';
+    const REFUSAL = {error: {code: 'access_token_expired', debug: 'unable to find user device'}};
+    const RIDES = [{id: 'ride-1', fullVqReservation: false}];
+
+    /** What the token service publishes, and which bearer upstream accepts. */
+    let published: string;
+    let accepted: string;
+    let refusalStatus: number;
+    let tokenRequests: number;
+    let bearers: string[];
+
+    const json = (body: unknown, status = 200) =>
+        new Response(JSON.stringify(body), {status, headers: {'content-type': 'application/json'}});
+
+    /** A new destination object, as the 60 s result cache would otherwise answer. */
+    async function poll() {
+        CacheLib.clearMatching('GentingSkyworlds', {contains: 'getDesireItinerary'});
+        CacheLib.clearMatching('GentingSkyworlds', {contains: 'desire-itinerary'});
+        return new GentingSkyworlds({config: {tokenUrl: TOKEN_URL, apiBase: API_BASE, apiKey: 'k'}}).getDesireItinerary();
+    }
+
+    beforeEach(() => {
+        CacheLib.clear();
+        published = accepted = 'TOKEN-A';
+        refusalStatus = 403;
+        tokenRequests = 0;
+        bearers = [];
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        setHttpTransport(async (request: HttpRequestOptions) => {
+            if (request.url === TOKEN_URL) {
+                tokenRequests++;
+                return json({accessToken: published, exp: 4102444800000});
+            }
+            const bearer = String(request.headers!['Authorization']).replace('Bearer ', '');
+            bearers.push(bearer);
+            return bearer === accepted ? json({result: RIDES}) : json(REFUSAL, refusalStatus);
+        });
+    });
+
+    afterEach(() => {
+        setHttpTransport(null);
+        vi.restoreAllMocks();
+        CacheLib.clear();
+    });
+
+    test('is replaced by the newly published one within the same poll', async () => {
+        expect(await poll()).toEqual(RIDES);
+        published = accepted = 'TOKEN-B';
+
+        expect(await poll()).toEqual(RIDES);
+
+        expect(bearers).toEqual(['TOKEN-A', 'TOKEN-A', 'TOKEN-B']);
+        expect(tokenRequests).toBe(2);
+    });
+
+    test('is not sent twice in a poll while nothing newer is published, and recovers once it is', async () => {
+        expect(await poll()).toEqual(RIDES);
+        accepted = 'TOKEN-B';
+
+        expect(await poll()).toEqual([]);
+        expect(await poll()).toEqual([]);
+        expect(bearers).toEqual(['TOKEN-A', 'TOKEN-A', 'TOKEN-A']);
+
+        published = 'TOKEN-B';
+        expect(await poll()).toEqual(RIDES);
+    });
+
+    test('gives up after one retry when the new token is refused as well', async () => {
+        accepted = 'none';
+        expect(await poll()).toEqual([]);
+        published = 'TOKEN-B';
+        bearers = [];
+
+        expect(await poll()).toEqual([]);
+
+        expect(bearers).toEqual(['TOKEN-A', 'TOKEN-B']);
+    });
+
+    test('keeps the cached token on an error that is not a refusal', async () => {
+        expect(await poll()).toEqual(RIDES);
+        accepted = 'none';
+        refusalStatus = 404;
+
+        expect(await poll()).toEqual([]);
+
+        expect(tokenRequests).toBe(1);
     });
 });

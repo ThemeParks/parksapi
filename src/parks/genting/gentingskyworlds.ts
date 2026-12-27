@@ -24,9 +24,9 @@ import type {Entity, LiveData, EntitySchedule} from '@themeparks/typelib';
  * configured, this destination performs `GET ${tokenUrl}` (with an optional
  * `${tokenAuthHeader}: ${tokenAuth}` credential header) and expects a JSON document of shape
  *   { accessToken: string, exp: number /* epoch ms *​/, ... }
- * The token is cached in-process for a few hours before being re-fetched —
- * the token service is responsible for keeping `accessToken` rolling well
- * ahead of its expiry.
+ * The token is cached for a few hours before being re-fetched. Upstream stops
+ * accepting a bearer about 24 hours after its login, whatever its `exp` says,
+ * so a refused token is dropped from the cache and asked for again at once.
  */
 
 interface GentingLatLng {
@@ -177,6 +177,20 @@ function closedDayOpened(
   return up >= MIN_RIDES_UP_TO_OPEN_CLOSED_DAY;
 }
 
+/**
+ * True when `err` is upstream refusing the bearer (401 or 403) rather than any
+ * other failure. The queue wraps the original error as `cause`, so the chain
+ * is walked.
+ */
+function isTokenRefusal(err: unknown): boolean {
+  let e: unknown = err;
+  for (let depth = 0; depth < 5 && e instanceof Error; depth++) {
+    if (/HTTP request not OK: 40[13]\b/.test(e.message)) return true;
+    e = e.cause;
+  }
+  return false;
+}
+
 @destinationController({category: 'Genting'})
 export class GentingSkyworlds extends Destination {
   @config apiBase: string = '';
@@ -226,21 +240,8 @@ export class GentingSkyworlds extends Destination {
 
   // ── Token (refetched periodically from external service) ─────
 
-  /**
-   * Fetch the current VQ bearer from the configured token service. The
-   * request goes through `makeHttpRequest()` so that an HTTP transport sees
-   * it, but stays outside the `@http` queue, so neither the park's
-   * injectors (the proxy among them) nor its rate limit apply to it.
-   * Successful results cache for 3 hours via CacheLib.wrap — the token
-   * service is expected to keep `accessToken` rolling well ahead of its
-   * 7-day expiry. Failures are NOT cached (CacheLib.wrap rethrows on
-   * inner-fn throw and skips the set step), so a transient token-service
-   * blip only suppresses VQ for one HTTP round-trip, not 3 hours.
-   * Returns '' when no `tokenUrl` is configured or when the call fails —
-   * the injector tolerates the empty string and ships everything else.
-   */
-  async getAccessToken(): Promise<string> {
-    if (!this.tokenUrl) return '';
+  /** Cache key of the bearer. */
+  private tokenCacheKey(): string {
     // The key changes with the token service URL, so a new configuration is
     // never served the old one's token. It carries a hash of the URL, not the
     // URL: that is configuration, can hold a credential, and a method cache
@@ -248,7 +249,25 @@ export class GentingSkyworlds extends Destination {
     // String() because instance config is not coerced: the key was a template
     // string, which took a URL object or a one-element list as well.
     const urlHash = createHash('sha256').update(String(this.tokenUrl)).digest('hex').slice(0, 16);
-    const cacheKey = `${this.constructor.name}:accessToken:${urlHash}`;
+    return `${this.constructor.name}:accessToken:${urlHash}`;
+  }
+
+  /**
+   * Fetch the current VQ bearer from the configured token service. The
+   * request goes through `makeHttpRequest()` so that an HTTP transport sees
+   * it, but stays outside the `@http` queue, so neither the park's
+   * injectors (the proxy among them) nor its rate limit apply to it.
+   * Successful results cache for 3 hours via CacheLib.wrap. Upstream can stop
+   * accepting a bearer days before its `exp`, so `getDesireItinerary()` drops
+   * the cached one when it is refused. Failures are NOT cached (CacheLib.wrap
+   * rethrows on inner-fn throw and skips the set step), so a transient
+   * token-service blip only suppresses VQ for one HTTP round-trip, not 3 hours.
+   * Returns '' when no `tokenUrl` is configured or when the call fails —
+   * the injector tolerates the empty string and ships everything else.
+   */
+  async getAccessToken(): Promise<string> {
+    if (!this.tokenUrl) return '';
+    const cacheKey = this.tokenCacheKey();
     try {
       return await CacheLib.wrap(cacheKey, async () => {
         const headers: Record<string, string> = {'Accept': 'application/json'};
@@ -305,7 +324,7 @@ export class GentingSkyworlds extends Destination {
   /**
    * VQ availability per ride. Requires a valid user bearer token. Returns
    * an empty array (and silently skips VQ data) when no token is configured
-   * or the token has expired.
+   * or the token service has none that upstream accepts.
    */
   @http({cacheSeconds: 60})
   async fetchDesireItinerary(): Promise<HTTPObj> {
@@ -318,16 +337,36 @@ export class GentingSkyworlds extends Destination {
 
   @cache({ttlSeconds: 60})
   async getDesireItinerary(): Promise<GentingDesireItineraryEntry[]> {
-    if (!(await this.getAccessToken())) return [];
+    const token = await this.getAccessToken();
+    if (!token) return [];
     try {
-      const resp = await this.fetchDesireItinerary();
-      const data = await resp.json() as GentingDesireItineraryResponse;
-      return data?.result ?? [];
+      return await this.requestDesireItinerary();
     } catch (err: any) {
+      let failure = err;
+      if (isTokenRefusal(err)) {
+        // The token service may already publish a newer bearer than the cached
+        // one. Ask it now, and retry once if so: the same bearer would only be
+        // refused again.
+        CacheLib.delete(this.tokenCacheKey());
+        const fresh = await this.getAccessToken();
+        if (fresh && fresh !== token) {
+          try {
+            return await this.requestDesireItinerary();
+          } catch (retryErr: any) {
+            failure = retryErr;
+          }
+        }
+      }
       // Token rejected / device unbound / network error → ship without VQ.
-      console.warn(`[GentingSkyworlds] VQ fetch failed: ${err?.message ?? err}`);
+      console.warn(`[GentingSkyworlds] VQ fetch failed: ${failure?.message ?? failure}`);
       return [];
     }
+  }
+
+  private async requestDesireItinerary(): Promise<GentingDesireItineraryEntry[]> {
+    const resp = await this.fetchDesireItinerary();
+    const data = await resp.json() as GentingDesireItineraryResponse;
+    return data?.result ?? [];
   }
 
   // ── Helpers ──────────────────────────────────────────────────
