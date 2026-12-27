@@ -318,16 +318,30 @@ export class GentingSkyworlds extends Destination {
 
   @cache({ttlSeconds: 60})
   async getDesireItinerary(): Promise<GentingDesireItineraryEntry[]> {
-    if (!(await this.getAccessToken())) return [];
+    const before = await this.getAccessToken();
+    if (!before) return [];
     try {
-      const resp = await this.fetchDesireItinerary();
-      const data = await resp.json() as GentingDesireItineraryResponse;
-      return data?.result ?? [];
+      return await this.requestDesireItinerary();
     } catch (err: any) {
-      // Token rejected / device unbound / network error → ship without VQ.
-      console.warn(`[GentingSkyworlds] VQ fetch failed: ${err?.message ?? err}`);
+      let failure = err;
+      CacheLib.clearMatching(this.constructor.name, {contains: ':accessToken:'});
+      const after = await this.getAccessToken();
+      if (after && after !== before) {
+        try {
+          return await this.requestDesireItinerary();
+        } catch (retryErr: any) {
+          failure = retryErr;
+        }
+      }
+      console.warn(`[GentingSkyworlds] VQ fetch failed: ${failure?.message ?? failure}`);
       return [];
     }
+  }
+
+  private async requestDesireItinerary(): Promise<GentingDesireItineraryEntry[]> {
+    const resp = await this.fetchDesireItinerary();
+    const data = await resp.json() as GentingDesireItineraryResponse;
+    return data?.result ?? [];
   }
 
   // ── Helpers ──────────────────────────────────────────────────
