@@ -25,7 +25,10 @@ export interface QsmartAddon {
    * sell their passes as such a product, so one with a price is still a pass.
    */
   core: boolean;
-  /** Products that are switched off stay in the list. */
+  /**
+   * Products that are switched off stay in the list. A shop also does this for
+   * a while to a ride that is busy, see `isPaused()`.
+   */
   disabled: boolean;
   /** Number left to sell, or null if there is no limit. */
   stock: number | null;
@@ -58,6 +61,8 @@ export interface QsmartProduct {
    */
   rideState?: string | null;
   soldOut: boolean;
+  /** The sale of this ride is switched off for now, see `isPaused()`. */
+  paused: boolean;
   /** Operating day in the park's own time (YYYY-MM-DD). */
   date: string;
   /** Start of the sale as the shop sets it, or null if it does not set one. */
@@ -72,9 +77,19 @@ const cleanName = (name: unknown) =>
   String(name ?? '').replace(/[\u200B-\u200F\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
 
 /**
+ * Whether a single ride that is switched off is only off for now. The shop then
+ * keeps its stock, while a ride that is not sold that day has none (null).
+ *
+ * On 2026-12-27 Parc Astérix did this to three open rides, for 12 minutes up to
+ * the rest of the day, while its shop still listed them as open or full.
+ */
+const isPaused = (addon: QsmartAddon) => addon.disabled && typeof addon.stock === 'number';
+
+/**
  * Read the passes and single rides that have a price. Products that are
- * switched off, free or not tied to an operating day are left out, and so are
- * those in `ignore`: a ride id for every product of a ride, or a product id.
+ * switched off (other than a ride that is paused), free or not tied to an
+ * operating day are left out, and so are those in `ignore`: a ride id for every
+ * product of a ride, or a product id.
  *
  * Throws if the response is not a product list, because an empty list means
  * that nothing is sold.
@@ -85,12 +100,14 @@ export function parseQsmartProducts(addons: unknown, ignore: readonly string[] =
   const products: QsmartProduct[] = [];
   for (const addon of addons as QsmartAddon[]) {
     const price = Math.round(Number(addon.prices?.default) * 100);
-    if (addon.disabled || !Number.isFinite(price) || price <= 0) continue;
+    if (!Number.isFinite(price) || price <= 0) continue;
     if (!addon.reserveFrom || !addon.reserveTo) continue;
 
     const isPass = (addon.sockets ?? []).length > 0;
     const isSingleRide = !isPass && !addon.core && addon.reservations?.length === 1;
     if (!isPass && !isSingleRide) continue;
+    const paused = isSingleRide && isPaused(addon);
+    if (addon.disabled && !paused) continue;
 
     const rideId = isSingleRide ? addon.reservations[0].attractionId : null;
     if (ignore.includes(addon.id) || (rideId !== null && ignore.includes(rideId))) continue;
@@ -102,6 +119,7 @@ export function parseQsmartProducts(addons: unknown, ignore: readonly string[] =
       price,
       rideId,
       soldOut: addon.stock === 0,
+      paused,
       date: reserveFrom.slice(0, 10),
       sellFrom: sellFrom ?? null,
       saleStart: sellFrom ?? reserveFrom,
@@ -130,18 +148,19 @@ const CLOSED_STATES = ['closed', 'closed_indefinitely', 'not_operational'];
  * The state of a single ride product whose sale has started, or null if it
  * should not be published.
  *
- * The shop does not tell whether something that is sold out or full comes back
- * later that day. It often does, so that is `TEMP_FULL`. Only the end of the
- * sale is `FINISHED`. That is checked first, because a ride can stay open in
- * the shop after closing time.
+ * The shop does not tell whether something that is sold out, full or paused
+ * comes back later that day. It often does, so that is `TEMP_FULL`. Only the
+ * end of the sale is `FINISHED`. That is checked first, because a ride can stay
+ * open in the shop after closing time.
  *
  * Without the ride states a ride that is full cannot be told from one that is
  * on sale, so nothing is published for it instead of a wrong `AVAILABLE`.
  */
 export function qsmartSaleState(product: QsmartProduct, now: number): ReturnTimeState | null {
-  const {saleEnd, soldOut, rideState} = product;
+  const {saleEnd, soldOut, paused, rideState} = product;
   if (now > Date.parse(saleEnd)) return 'FINISHED';
   if (soldOut) return 'TEMP_FULL';
+  if (paused) return CLOSED_STATES.includes(rideState ?? '') ? null : 'TEMP_FULL';
   if (rideState === null) return null;
   if (rideState === undefined) return 'AVAILABLE';
   if (FULL_STATES.includes(rideState)) return 'TEMP_FULL';

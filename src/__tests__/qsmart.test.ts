@@ -13,7 +13,7 @@ import {afterEach, beforeEach, describe, test, expect, vi} from 'vitest';
 import {CacheLib} from '../cache.js';
 import {stopHttpQueue, waitForHttpQueue} from '../http.js';
 import {setHttpTransport, type HttpRequestOptions} from '../httpProxy.js';
-import {isQsmartPassAvailable, linkQsmartRides, qsmartCacheLifetime, qsmartSaleState, type QsmartDestination, type QsmartProduct, type QsmartRideIds} from '../qsmart.js';
+import {isQsmartPassAvailable, linkQsmartRides, parseQsmartProducts, qsmartCacheLifetime, qsmartSaleState, type QsmartDestination, type QsmartProduct, type QsmartRideIds} from '../qsmart.js';
 import {ParcAsterix} from '../parks/parcasterix/parcasterix.js';
 import {
   Bobbejaanland,
@@ -101,6 +101,7 @@ const product = (rideId: string | null, fields: Partial<QsmartProduct> = {}): Qs
   price: 600,
   rideId,
   soldOut: false,
+  paused: false,
   date: '2026-12-24',
   sellFrom: null,
   saleStart: '2026-12-24T10:00:00+01:00',
@@ -163,6 +164,47 @@ describe('qsmartSaleState', () => {
   test('a stock of zero is full for now, until the end of the sale', () => {
     expect(qsmartSaleState(product('ride', {soldOut: true, rideState: 'open'}), DURING)).toBe('TEMP_FULL');
     expect(qsmartSaleState(product('ride', {soldOut: true, rideState: 'open'}), AFTER)).toBe('FINISHED');
+  });
+});
+
+describe('a single ride that is switched off for a while', () => {
+  // Toutatis on 2026-12-27, read at 18:28, 18:34 and 18:46. The ride was open all the time.
+  const toutatis = (fields: object) => ({
+    id: 'b5901945-348b-4a1f-a8b8-529e574f96c2', name: 'Toutatis Unité', core: false, prices: {default: 12},
+    sockets: [], reservations: [{attractionId: '619ce78a-ca1e-41c3-a7d2-510b7f08e15d'}], sellFrom: null, sellTo: null,
+    reserveFrom: '2026-12-27T10:00:00.0000000+01:00', reserveTo: '2026-12-27T20:00:00.0000000+01:00',
+    ...fields,
+  });
+  const stateOf = (addon: object, time: string, rideState?: string | null) =>
+    parseQsmartProducts([addon]).map((p) =>
+      qsmartSaleState({...p, rideState}, Date.parse(`2026-12-27T${time}:00+01:00`)));
+
+  test('is full for now and keeps its price', () => {
+    expect(stateOf(toutatis({disabled: false, stock: 21}), '18:28', 'open')).toEqual(['AVAILABLE']);
+    expect(stateOf(toutatis({disabled: true, stock: 16}), '18:34', 'open')).toEqual(['TEMP_FULL']);
+    expect(stateOf(toutatis({disabled: false, stock: 7}), '18:46', 'open')).toEqual(['AVAILABLE']);
+    expect(parseQsmartProducts([toutatis({disabled: true, stock: 16})])[0].price).toBe(1200);
+  });
+
+  test.each([
+    ['18:34', 'full', 'TEMP_FULL'],
+    ['18:34', 'full_and_closed', 'TEMP_FULL'],
+    ['18:34', null, 'TEMP_FULL'],
+    ['18:34', undefined, 'TEMP_FULL'],
+    ['18:34', 'closed', null],
+    ['18:34', 'not_operational', null],
+    ['20:01', 'open', 'FINISHED'],
+  ])('at %s with ride state %s it is %s', (time, rideState, state) => {
+    expect(stateOf(toutatis({disabled: true, stock: 16}), time, rideState)).toEqual([state]);
+  });
+
+  // Menhir Express, closed for the winter, is listed like this.
+  test('without a stock the ride is not sold that day', () => {
+    expect(parseQsmartProducts([toutatis({disabled: true, stock: null})])).toEqual([]);
+  });
+
+  test('a pass that is switched off is not sold', () => {
+    expect(parseQsmartProducts([toutatis({disabled: true, stock: 16, sockets: [{}], reservations: []})])).toEqual([]);
   });
 });
 
