@@ -159,8 +159,8 @@ const CLOSED_STATES = ['closed', 'closed_indefinitely', 'not_operational'];
 export function qsmartSaleState(product: QsmartProduct, now: number): ReturnTimeState | null {
   const {saleEnd, soldOut, paused, rideState} = product;
   if (now > Date.parse(saleEnd)) return 'FINISHED';
-  if (soldOut) return 'TEMP_FULL';
   if (paused) return CLOSED_STATES.includes(rideState ?? '') ? null : 'TEMP_FULL';
+  if (soldOut) return 'TEMP_FULL';
   if (rideState === null) return null;
   if (rideState === undefined) return 'AVAILABLE';
   if (FULL_STATES.includes(rideState)) return 'TEMP_FULL';

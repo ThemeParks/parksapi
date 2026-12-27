@@ -198,6 +198,11 @@ describe('a single ride that is switched off for a while', () => {
     expect(stateOf(toutatis({disabled: true, stock: 16}), time, rideState)).toEqual([state]);
   });
 
+  test('without any stock left it is still not published while the shop has the ride closed', () => {
+    expect(stateOf(toutatis({disabled: true, stock: 0}), '18:34', 'closed')).toEqual([null]);
+    expect(stateOf(toutatis({disabled: true, stock: 0}), '18:34', 'open')).toEqual(['TEMP_FULL']);
+  });
+
   // Menhir Express, closed for the winter, is listed like this.
   test('without a stock the ride is not sold that day', () => {
     expect(parseQsmartProducts([toutatis({disabled: true, stock: null})])).toEqual([]);
