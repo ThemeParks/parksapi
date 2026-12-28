@@ -68,6 +68,24 @@ const DEFAULT_LNG = 114.1748;
 /** The website reports "no restriction" as max height 300cm / min height 0cm. */
 const HEIGHT_NO_LIMIT_CM = 300;
 
+/**
+ * Walkthroughs, play areas and booked programmes that the queue endpoint lists
+ * but never gives a figure, on open days or closed ones, keyed by normalised
+ * pFlowId. For these a null figure says nothing about whether they are open.
+ *
+ * A list, because nothing on a card or an endpoint row separates them from a
+ * ride that is shut: many animal exhibits do report "0 mins", and a ride that
+ * is down for the day reads null all day too. An attraction closed for
+ * renovation must not be added here: it is closed, and publishes CLOSED.
+ */
+const NEVER_REPORTS_QUEUE: ReadonlySet<string> = new Set([
+  'castleofredd', // Castle of Redd
+  'de', // Dolphin Explorations
+  'ecoherbaltrail', // Eco-Herbal Trail
+  'jungleofgiants', // Jungle of Giants
+  'whiskersherb', // Whiskers Herbal Valley
+]);
+
 /** Map category slugs that contain entity pixel positions */
 const MAP_CATEGORIES = ['attractions', 'animals', 'dining', 'transportations', 'shows', 'shops'] as const;
 
@@ -553,10 +571,9 @@ export function groupShowsBySlug(
  * "is there a figure" to decide open or closed and never publish the number as
  * a wait time.
  *
- * Returns null for missing/unparseable text — the website uses an explicit
- * `null` queueTime for attractions with no queue mechanic (walkthroughs,
- * animal exhibits), which we can't distinguish from "currently closed"
- * without a live signal, so both cases fall through to null here.
+ * Returns null for missing/unparseable text. The website uses an explicit
+ * `null` queueTime both for a closed ride and for an attraction with no queue
+ * mechanic; reportsQueue() tells the two apart.
  */
 export function parseQueueMinutes(text: string | null | undefined): number | null {
   if (text == null) return null;
@@ -604,6 +621,18 @@ export function queueTextFor(
   const key = normalisePFlowId(item.pFlowId);
   const fromEndpoint = key && Object.prototype.hasOwnProperty.call(queueTimes, key) ? queueTimes[key]?.text?.trim() : '';
   return fromEndpoint || item.queueTime?.text || null;
+}
+
+/**
+ * Whether a missing queue figure means this attraction is shut.
+ *
+ * True for anything that shows a figure while it runs. False for a card with
+ * no pFlowId, which no endpoint row can ever match, and for the attractions in
+ * NEVER_REPORTS_QUEUE.
+ */
+export function reportsQueue(item: {pFlowId?: string | null}): boolean {
+  const key = normalisePFlowId(item.pFlowId);
+  return key !== '' && !NEVER_REPORTS_QUEUE.has(key);
 }
 
 /**
@@ -1342,11 +1371,11 @@ export class OceanParkHongKong extends Destination {
       // in coarse steps (mostly 0 and 5) and does not track the
       // line, so it is read only for whether a figure is present and is never
       // published as a wait time. Any figure, 0 included, means the
-      // attraction is running. No figure (null) means either "no queue
-      // mechanic" or "currently closed" and we can't tell which, so it falls
-      // through to CLOSED rather than fabricating an OPERATING status with no
-      // evidence behind it.
+      // attraction is running. No figure means closed only for an attraction
+      // that shows one while it runs. For the rest the site never says whether
+      // they are open, so they publish no status rather than a guess.
       const hasQueueReading = parseQueueMinutes(queueTextFor(item, queueTimes!)) !== null;
+      if (!hasQueueReading && !reportsQueue(item)) continue;
 
       liveData.push({
         id: `attraction_${item.nodeId}`,
