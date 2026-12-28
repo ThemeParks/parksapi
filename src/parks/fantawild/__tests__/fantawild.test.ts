@@ -536,10 +536,10 @@ describe('Fantawild.getStableRoster', () => {
     expect(r[0].waitTime).toBe(5);
   });
 
-  test('EMPTY FRESH preserves cache — handles slow-API timeouts and closed-today parks', async () => {
+  test('EMPTY FRESH preserves cache — handles closed-today parks', async () => {
     const seed = makeDest([{id: 30}, {id: 31}, {id: 32}]);
     await (seed as any).getStableRoster(PE, 'Asia/Shanghai');
-    // Simulate getItems catching a timeout and returning []
+    // The API answers a park closed for the day with an empty list
     const dropped = makeDest([]);
     const r = await (dropped as any).getStableRoster(PE, 'Asia/Shanghai');
     expect(r.map((i: any) => i.id).sort()).toEqual([30, 31, 32]);
