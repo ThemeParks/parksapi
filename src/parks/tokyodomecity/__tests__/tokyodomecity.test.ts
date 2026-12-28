@@ -270,12 +270,6 @@ describe('live data', () => {
     await expect(park.getLiveData()).rejects.toThrow(/none of the 8 wait fragments/);
   });
 
-  test('the calendar is only read when a stop has to be judged against it', async () => {
-    const {park, fetchCalendar} = stubbedPark({fragments: {[BIG_O]: WAIT_30}});
-    await park.getLiveData();
-    expect(fetchCalendar).not.toHaveBeenCalled();
-  });
-
   test('a calendar that does not answer holds the wait times up for ten seconds at most, and is not asked again each run', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.useFakeTimers({toFake: ['Date', 'setTimeout', 'clearTimeout']});
@@ -349,6 +343,198 @@ describe('live data', () => {
     CacheLib.clearAll();
     const blankMonth = stubbedPark({calendars: {'2026-12': unpublished}, fragments: {[WONDER_DROP]: RAIN}});
     expect(byId(await blankMonth.park.getLiveData()).get(WONDER_DROP)).toMatchObject({status: 'DOWN'});
+  });
+});
+
+describe('how often the site is asked', () => {
+  const MINUTE = 60_000;
+  const tokyo = (time: string, date = '2026-12-04') => new Date(`${date}T${time}:00+09:00`);
+
+  /** The index with all 22 attractions the park has: the fixture's eight, and copies of its first card. */
+  const fullIndex = (() => {
+    const start = indexJa.indexOf('<li class="m-layout-card__item">');
+    const card = indexJa.slice(start, indexJa.indexOf('</li>', start) + 5);
+    const copies = Array.from({length: 14}, (_, i) => card.replaceAll('/api/attraction/44/', `/api/attraction/${1001 + i}/`));
+    return indexJa + copies.join('');
+  })();
+
+  /** Live data once a minute from `from` up to, not including, `to`. */
+  async function everyMinute(park: TokyoDomeCity, from: Date, to: Date, each?: (live: Map<string, any>, now: number) => void) {
+    for (let t = from.getTime(); t < to.getTime(); t += MINUTE) {
+      vi.setSystemTime(t);
+      const live = byId(await park.getLiveData());
+      each?.(live, t);
+    }
+  }
+
+  type Site = Record<string, string | Error | ((now: number) => string | Error)>;
+
+  /** A park whose fragments follow the clock: closed outside 11:00-19:00, a 30 minute wait inside, unless `site` says otherwise. */
+  function park22(site: Site = {}, calendars: Pages['calendars'] = {'2026-12': december}) {
+    const stub = stubbedPark({indexJa: fullIndex, calendars});
+    stub.fetchFragment.mockImplementation(async (id: string) => {
+      const now = Date.now();
+      const hour = (new Date(now).getUTCHours() + 9) % 24;
+      const own = site[id];
+      const answer = (typeof own === 'function' ? own(now) : own) ?? (hour >= 11 && hour < 19 ? WAIT_30 : CLOSED_FOR_THE_DAY);
+      if (answer instanceof Error) throw answer;
+      return {text: async () => answer} as any;
+    });
+    const asked = (id: string) => stub.fetchFragment.mock.calls.filter(([i]) => i === id).length;
+    return {...stub, asked};
+  }
+
+  const quietAndStopped: Site = {
+    [WATER_SYMPHONY]: NO_READING,
+    [MAGICAL_MIST]: NO_READING,
+    [POWER_TOWER]: CANCELLED_ALL_DAY,
+  };
+
+  test('a day open 11:00-19:00 costs at most 2,400 fragment requests, and no reading is ever more than five minutes behind', async () => {
+    const {park, fetchFragment, fetchIndex, fetchCalendar} = park22(quietAndStopped);
+    await everyMinute(park, tokyo('20:00', '2026-12-03'), tokyo('00:00'));
+    [fetchFragment, fetchIndex, fetchCalendar].forEach((f) => f.mockClear());
+
+    const statusAt = new Map<string, string>();
+    await everyMinute(park, tokyo('00:00'), tokyo('00:00', '2026-12-05'), (live, t) => {
+      statusAt.set(new Date(t + 9 * 3600_000).toISOString().slice(11, 16), live.get(BIG_O)?.status);
+      expect(live.size).toBe(20);
+    });
+    expect(fetchFragment.mock.calls.length).toBeLessThanOrEqual(2400);
+    expect(fetchFragment.mock.calls.length).toBeGreaterThan(2000);
+    expect(fetchIndex.mock.calls.length + fetchCalendar.mock.calls.length).toBeLessThanOrEqual(8);
+    expect(statusAt.get('10:59')).toBe('CLOSED');
+    expect(statusAt.get('11:05')).toBe('OPERATING');
+    expect(statusAt.get('18:59')).toBe('OPERATING');
+    expect(statusAt.get('19:05')).toBe('CLOSED');
+  }, 60_000);
+
+  test('a day with no hours in the calendar costs at most 1,100', async () => {
+    const cell = /(<td[^>]*data-date="2026-12-09"[^>]*>)[\s\S]*?<\/td>/;
+    const closedDay = december.replace(cell, '$1<div class="m-table-calendar__cellHead">9</div></td>');
+    expect(closedDay).not.toBe(december);
+    const {park, fetchFragment} = park22({}, {'2026-12': closedDay});
+    fetchFragment.mockImplementation(async () => ({text: async () => CLOSED_FOR_THE_DAY}) as any);
+    await everyMinute(park, tokyo('00:00', '2026-12-09'), tokyo('00:00', '2026-12-10'));
+    expect(fetchFragment.mock.calls.length).toBeLessThanOrEqual(1100);
+  }, 60_000);
+
+  test('a day on which every fragment fails costs no more than a working one', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const {park, fetchFragment} = park22();
+    fetchFragment.mockImplementation(async () => { throw new Error('HTTP request not OK: 502'); });
+    for (let t = tokyo('12:00').getTime(); t < tokyo('13:00').getTime(); t += MINUTE) {
+      vi.setSystemTime(t);
+      await expect(park.getLiveData()).rejects.toThrow(/none of the 22 wait fragments/);
+    }
+    expect(fetchFragment).toHaveBeenCalledTimes(22 * 12);
+  });
+
+  test('outside the published hours everything is closed without a request, except what never gives a reading', async () => {
+    const {park, fetchFragment} = park22(quietAndStopped);
+    await everyMinute(park, tokyo('19:55'), tokyo('20:02'));
+    fetchFragment.mockClear();
+    await everyMinute(park, tokyo('20:02'), tokyo('10:30', '2026-12-05'), (live, t) => {
+      if (t >= tokyo('09:30', '2026-12-05').getTime()) return; // the 5th opens at 10:00
+      expect(fetchFragment).not.toHaveBeenCalled();
+      expect(live.size).toBe(20);
+      expect([...live.values()].every((l) => l.status === 'CLOSED')).toBe(true);
+      expect(live.has(WATER_SYMPHONY)).toBe(false);
+    });
+    expect(fetchFragment).toHaveBeenCalled();
+  }, 60_000);
+
+  test('a first run in the middle of the night asks each fragment once', async () => {
+    const {park, fetchFragment} = park22(quietAndStopped);
+    await everyMinute(park, tokyo('02:00'), tokyo('03:00'), (live) => expect(live.size).toBe(20));
+    expect(fetchFragment).toHaveBeenCalledTimes(22);
+  });
+
+  test('a queue that outlasts the published close is followed until the site ends it', async () => {
+    const end = tokyo('22:00').getTime();
+    const {park, asked} = park22({[BIG_O]: (now) => (now < end ? WAIT_30 : CLOSED_FOR_THE_DAY)});
+    await everyMinute(park, tokyo('18:50'), tokyo('22:00'), (live) => {
+      expect(live.get(BIG_O)).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 30}}});
+    });
+    await everyMinute(park, tokyo('22:00'), tokyo('22:06'));
+    const before = asked(BIG_O);
+    await everyMinute(park, tokyo('22:06'), tokyo('23:30'), (live) => expect(live.get(BIG_O)).toMatchObject({status: 'CLOSED'}));
+    expect(asked(BIG_O)).toBe(before);
+  });
+
+  test('a night open until 01:00 is followed past midnight', async () => {
+    const late = december.replace(/(<td[^>]*data-date="2026-12-04">[\s\S]*?)11:00～19:00/, '$111:00～25:00');
+    expect(late).not.toBe(december);
+    const back = tokyo('00:30', '2026-12-05').getTime();
+    const {park} = park22({[BIG_O]: (now) => (now < back ? RAIN : WAIT_30)}, {'2026-12': late});
+    await everyMinute(park, tokyo('23:30'), tokyo('00:30', '2026-12-05'), (live) => expect(live.get(BIG_O)).toMatchObject({status: 'DOWN'}));
+    await everyMinute(park, tokyo('00:30', '2026-12-05'), tokyo('00:36', '2026-12-05'));
+    expect(byId(await park.getLiveData()).get(BIG_O)).toMatchObject({status: 'OPERATING'});
+  });
+
+  test('without a calendar the fragments are asked slowly and nothing is closed on a guess', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const {park, asked} = park22(
+      {[THUNDER_DOLPHIN]: CLOSED_FOR_THE_DAY, [WONDER_DROP]: RAIN},
+      {'2026-12': new Error('HTTP request not OK: 500')},
+    );
+    await everyMinute(park, tokyo('14:00'), tokyo('16:00'), (live) => {
+      expect(live.get(BIG_O)).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 30}}});
+      expect(live.get(WONDER_DROP)).toMatchObject({status: 'DOWN'});
+    });
+    expect(asked(THUNDER_DOLPHIN)).toBe(4); // every half hour
+    expect(asked(BIG_O)).toBe(24); // a running queue stays on five minutes
+  });
+
+  test('just after midnight, unreadable hours of the day before are no proof that the park is shut', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const {park} = park22({[WONDER_DROP]: RAIN}, {'2026-12': new Error('HTTP request not OK: 500'), '2027-01': january});
+    vi.setSystemTime(tokyo('00:30', '2027-01-01'));
+    expect(byId(await park.getLiveData()).get(WONDER_DROP)).toMatchObject({status: 'DOWN'});
+    // Past today's opening the day before no longer matters.
+    vi.setSystemTime(tokyo('23:30', '2027-01-01'));
+    expect(byId(await park.getLiveData()).get(WONDER_DROP)).toMatchObject({status: 'CLOSED'});
+  });
+
+  test.each([
+    ['fails', new Error('HTTP request not OK: 502')],
+    ['is not a wait fragment', '<html><body>ただいまメンテナンス中です</body></html>'],
+  ])('a fragment that %s gives no reading for five minutes, then is asked again', async (_label, bad) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const back = tokyo('14:06').getTime();
+    const {park, asked} = park22({[BIG_O]: (now) => (now >= tokyo('14:05').getTime() && now < back ? bad : WAIT_30)});
+    await everyMinute(park, tokyo('14:00'), tokyo('14:05'), (live) => expect(live.get(BIG_O)).toMatchObject({status: 'OPERATING'}));
+    await everyMinute(park, tokyo('14:05'), tokyo('14:10'), (live) => {
+      expect(live.has(BIG_O)).toBe(false);
+      expect(live.get(THUNDER_DOLPHIN)).toMatchObject({status: 'OPERATING'});
+    });
+    expect(asked(BIG_O)).toBe(2);
+    await everyMinute(park, tokyo('14:10'), tokyo('14:12'), (live) => expect(live.get(BIG_O)).toMatchObject({status: 'OPERATING'}));
+  });
+
+  test('a ride cancelled for the whole day is asked every half hour, so it is back within that if it opens after all', async () => {
+    const back = tokyo('15:10').getTime();
+    const {park, asked} = park22({[POWER_TOWER]: (now) => (now < back ? CANCELLED_ALL_DAY : WAIT_30)});
+    await everyMinute(park, tokyo('14:00'), tokyo('15:00'));
+    expect(asked(POWER_TOWER)).toBe(2);
+    await everyMinute(park, tokyo('15:00'), tokyo('15:41'));
+    expect(byId(await park.getLiveData()).get(POWER_TOWER)).toMatchObject({status: 'OPERATING'});
+  });
+
+  test('yesterday\'s cancellation, still on the page at opening, does not slow the ride down', async () => {
+    const back = tokyo('11:20').getTime();
+    const {park} = park22({[POWER_TOWER]: (now) => (now < back ? CANCELLED_ALL_DAY : WAIT_30)});
+    await everyMinute(park, tokyo('10:00'), tokyo('11:26'));
+    expect(byId(await park.getLiveData()).get(POWER_TOWER)).toMatchObject({status: 'OPERATING'});
+  });
+
+  test('a ride that shows a dash for a moment stays on five minutes and is closed at night', async () => {
+    const [from, to] = [tokyo('14:10').getTime(), tokyo('14:15').getTime()];
+    const {park} = park22({[BIG_O]: (now) => ((now >= from && now < to) || now >= tokyo('19:00').getTime() ? NO_READING : WAIT_30)});
+    await everyMinute(park, tokyo('14:00'), tokyo('14:16'));
+    expect(byId(await park.getLiveData()).get(BIG_O)).toMatchObject({status: 'OPERATING'});
+    await everyMinute(park, tokyo('18:50'), tokyo('20:10'));
+    expect(byId(await park.getLiveData()).get(BIG_O)).toMatchObject({status: 'CLOSED'});
   });
 });
 
