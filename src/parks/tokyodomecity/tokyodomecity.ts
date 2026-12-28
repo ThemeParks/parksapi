@@ -1,19 +1,22 @@
 import {Destination, DestinationConstructor} from '../../destination.js';
 import {cache} from '../../cache.js';
 import {http, HTTPObj} from '../../http.js';
+import {bypassHttpCache} from '../../httpCacheBypass.js';
 import config from '../../config.js';
 import {destinationController} from '../../destinationRegistry.js';
 import {Entity, LiveData, EntitySchedule, ScheduleTypeEnum} from '@themeparks/typelib';
-import {constructDateTime, formatDate} from '../../datetime.js';
+import {constructDateTime, formatDate, rollPastMidnightClose, shiftDateString} from '../../datetime.js';
 import {TagBuilder} from '../../tags/index.js';
 import {decodeHtmlEntities, stripHtmlTags} from '../../htmlUtils.js';
-import {createStatusMap} from '../../statusMap.js';
 
 const DESTINATION_ID = 'tokyodomecity';
 const PARK_ID = 'tokyodomecity-park';
 const PARK_NAME = 'Tokyo Dome City Attractions';
 const PARK_NAME_JA = '東京ドームシティ アトラクションズ';
 const PARK_LOCATION = {latitude: 35.7052, longitude: 139.7535};
+
+/** How long the live data waits for the calendar, which it can do without. */
+const CALENDAR_WAIT_MS = 10_000;
 
 /** One attraction card from the attraction index page. */
 export interface TdcAttraction {
@@ -45,19 +48,26 @@ export interface TdcWaitStatus {
  * - `営業時間外` outside opening hours
  * - `受付終了` no longer admitting guests today
  * - `終日中止` cancelled for the whole day
- * - `休止中` not running, no reason given
+ * - `休止中` not running
  * - `雨天休止` / `強風休止` stopped for rain / strong wind
  * - `システム調整` system adjustment
  * - `定期点検` scheduled inspection
+ *
+ * The park publishes its planned stoppages, and `休止中` and `定期点検` match it:
+ * both were shown on the night before a morning inspection that ended at 10:30 or
+ * 12:00, on rides that had run that day. They are planned closures of a few
+ * hours, so CLOSED, neither a breakdown nor a refurbishment.
  */
-const mapStatusWord = createStatusMap(
-  {
-    CLOSED: ['営業時間外', '受付終了', '終日中止', '休止中'],
-    DOWN: ['雨天休止', '強風休止', 'システム調整'],
-    REFURBISHMENT: ['定期点検'],
-  },
-  {parkName: 'TokyoDomeCity', defaultStatus: 'CLOSED'},
-);
+const STATUS_WORDS: ReadonlyMap<string, TdcWaitStatus['status']> = new Map([
+  ['営業時間外', 'CLOSED'],
+  ['受付終了', 'CLOSED'],
+  ['終日中止', 'CLOSED'],
+  ['休止中', 'CLOSED'],
+  ['雨天休止', 'DOWN'],
+  ['強風休止', 'DOWN'],
+  ['システム調整', 'DOWN'],
+  ['定期点検', 'CLOSED'],
+]);
 
 /** Plain text of an HTML snippet: no tags or comments, entities decoded, whitespace collapsed. */
 function plainText(html: string): string {
@@ -114,8 +124,12 @@ export function parseHeightLimits(restrictions: string): {min?: number; max?: nu
  *
  * An empty fragment or a lone dash says nothing about the attraction, so it
  * returns null and the caller publishes no reading rather than a guessed one.
+ *
+ * Wording that is not in the table is `unknown`. It is not read as closed: it
+ * may be a new way to say open, or an error page served in place of the
+ * fragment.
  */
-export function parseWaitFragment(html: string): TdcWaitStatus | null {
+export function parseWaitFragment(html: string): TdcWaitStatus | null | 'unknown' {
   const text = plainText(html).replace(/\s+/g, '');
   // A lone dash is what the free, unqueued attractions (the fountain show, the
   // mist garden) carry around the clock: no reading, not a closure.
@@ -127,7 +141,9 @@ export function parseWaitFragment(html: string): TdcWaitStatus | null {
     return Number.isFinite(minutes) ? {status: 'OPERATING', waitTime: minutes} : {status: 'OPERATING'};
   }
 
-  return {status: mapStatusWord(text) as LiveData['status']};
+  // An ending can carry its time: "17:30受付終了".
+  const status = STATUS_WORDS.get(text.replace(/^\d{1,2}:\d{2}(?=受付終了$)/, ''));
+  return status ? {status} : 'unknown';
 }
 
 /**
@@ -220,15 +236,22 @@ export class TokyoDomeCity extends Destination {
 
   // ===== Cached, parsed data =====
 
-  @cache({ttlSeconds: 43200})
+  // Each read rejects when its page does not say what it should, and a
+  // rejected @cache call is not stored, so the next run asks again. The pages
+  // kept for hours skip the HTTP cache, which would hand back the same bad copy.
+
+  /** Kept for twelve hours, or ten minutes while the English names are missing. */
+  @cache({callback: (attractions: TdcAttraction[]) => (attractions.some((a) => a.nameEn) ? 43200 : 600)})
   async getAttractions(): Promise<TdcAttraction[]> {
-    const resp = await this.fetchAttractionIndex('');
+    const resp = await bypassHttpCache(() => this.fetchAttractionIndex(''));
     const attractions = parseAttractionIndex(await resp.text());
+    if (attractions.length === 0) throw new Error('Tokyo Dome City attraction index lists no attractions');
 
     // The English index is the same page with the same ids, so names are
     // joined on id. Losing it costs the translation, never the attraction.
     try {
-      const translated = parseAttractionIndex(await (await this.fetchAttractionIndex('en')).text());
+      const page = await bypassHttpCache(() => this.fetchAttractionIndex('en'));
+      const translated = parseAttractionIndex(await page.text());
       const names = new Map(translated.map((a) => [a.id, a.name]));
       for (const attraction of attractions) {
         const nameEn = names.get(attraction.id);
@@ -249,11 +272,28 @@ export class TokyoDomeCity extends Destination {
 
   @cache({ttlSeconds: 43200})
   async getCalendarMonth(month: string): Promise<TdcCalendarDay[]> {
-    const resp = await this.fetchCalendar(`${month}-01`);
+    const html = await (await bypassHttpCache(() => this.fetchCalendar(`${month}-01`))).text();
+    if (!/<td[^>]*\bdata-date="/.test(html)) throw new Error(`Tokyo Dome City hours page has no calendar for ${month}`);
     // A month the site has not published yet comes back as a grid of bare
     // day numbers, which parse to nothing. The filter is for a site that
     // ignores the month and answers with the current one.
-    return parseCalendar(await resp.text()).filter((day) => day.date.startsWith(`${month}-`));
+    return parseCalendar(html).filter((day) => day.date.startsWith(`${month}-`));
+  }
+
+  /**
+   * The hours of one day for the live data, which can do without them: `known`
+   * is false when the calendar could not be read. That is kept for five minutes,
+   * so a calendar that does not answer is not waited for on every run.
+   */
+  @cache({callback: ({known}: {known: boolean}) => (known ? 60 : 300)})
+  async loadLiveDay(date: string): Promise<{known: boolean; day?: TdcCalendarDay}> {
+    try {
+      const days = await this.getCalendarMonth(date.slice(0, 7));
+      return {known: true, day: days.find((d) => d.date === date)};
+    } catch (err) {
+      console.warn(`[TokyoDomeCity] No hours for ${date} for the live data: ${(err as Error).message}`);
+      return {known: false};
+    }
   }
 
   // ===== Entities =====
@@ -314,51 +354,81 @@ export class TokyoDomeCity extends Destination {
     // its reading for this round, never the others.
     const fragments = await Promise.allSettled(attractions.map((a) => this.getWaitFragment(a.id)));
 
-    const outsideHours = await this.isOutsidePublishedHours(new Date());
-
-    const out: LiveData[] = [];
+    const readings = new Map<string, TdcWaitStatus>();
+    let understood = 0;
     fragments.forEach((fragment, i) => {
       const id = attractions[i].id;
       if (fragment.status === 'rejected') {
         console.warn(`[TokyoDomeCity] No wait fragment for ${id}: ${(fragment.reason as Error)?.message ?? fragment.reason}`);
         return;
       }
-
       const parsed = parseWaitFragment(fragment.value);
-      if (!parsed) return;
-
-      // A weather or system stop is left on the fragment overnight. Outside
-      // the published hours that is a closed attraction, not a broken one.
-      // Only this one status is touched: a wait time or any other word is
-      // published as the site gave it, whatever the calendar says.
-      const status = parsed.status === 'DOWN' && outsideHours ? 'CLOSED' : parsed.status;
-
-      const ld: LiveData = {id, status} as LiveData;
-      if (parsed.status === 'OPERATING' && parsed.waitTime !== undefined) {
-        ld.queue = {STANDBY: {waitTime: parsed.waitTime}};
+      if (parsed === 'unknown') {
+        console.warn(`[TokyoDomeCity] Unknown wait wording "${plainText(fragment.value).slice(0, 80)}" for ${id}, publishing nothing for it`);
+        return;
       }
-      out.push(ld);
+      understood += 1;
+      if (parsed) readings.set(id, parsed);
     });
-    return out;
+    // An empty answer would pass for a good one.
+    if (understood === 0) {
+      throw new Error(`Tokyo Dome City: none of the ${attractions.length} wait fragments could be read`);
+    }
+
+    // A weather or system stop is left on the fragment overnight. Outside the
+    // published hours that is a closed attraction, not a broken one. Only this
+    // one status is touched: a wait time or any other word is published as the
+    // site gave it, whatever the calendar says.
+    const anyDown = [...readings.values()].some((reading) => reading.status === 'DOWN');
+    const outsideHours = anyDown && await this.isOutsidePublishedHours(new Date());
+
+    return [...readings].map(([id, reading]) => {
+      const ld: LiveData = {id, status: reading.status === 'DOWN' && outsideHours ? 'CLOSED' : reading.status} as LiveData;
+      if (reading.status === 'OPERATING' && reading.waitTime !== undefined) {
+        ld.queue = {STANDBY: {waitTime: reading.waitTime}};
+      }
+      return ld;
+    });
   }
 
   /**
-   * True only when today's hours are published and `now` is outside them.
-   * A day with no published hours, or a calendar that cannot be read, is not
-   * evidence of anything and answers false.
+   * A day's opening and closing times, or null when the close equals the
+   * opening. Hours of 24 and over ("25:00") are the next morning, and so is a
+   * close written before the opening ("00:00").
+   */
+  private dayWindow(day: TdcCalendarDay): {openingTime: string; closingTime: string} | null {
+    if (day.open === day.close) return null;
+    const openingTime = constructDateTime(day.date, day.open, this.timezone);
+    const closingTime = constructDateTime(day.date, day.close, this.timezone);
+    return {openingTime, closingTime: rollPastMidnightClose(openingTime, closingTime, this.timezone) ?? closingTime};
+  }
+
+  /**
+   * True only when today's hours are published, `now` is outside them, and
+   * yesterday's do not run past midnight into now. A day with no published
+   * hours, or a calendar that cannot be read in time, is not evidence of
+   * anything and answers false.
    */
   private async isOutsidePublishedHours(now: Date): Promise<boolean> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const today = formatDate(now, this.timezone);
-      const days = await this.getCalendarMonth(today.slice(0, 7));
-      const day = days.find((d) => d.date === today);
-      if (!day) return false;
-      const open = Date.parse(constructDateTime(day.date, day.open, this.timezone));
-      const close = Date.parse(constructDateTime(day.date, day.close, this.timezone));
-      if (!Number.isFinite(open) || !Number.isFinite(close)) return false;
-      return now.getTime() < open || now.getTime() > close;
+      const days = await Promise.race([
+        Promise.all([this.loadLiveDay(today), this.loadLiveDay(shiftDateString(today, -1))]),
+        new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), CALENDAR_WAIT_MS);
+        }),
+      ]);
+      if (!days) return false;
+
+      const [todays, yesterdays] = days.map(({day}) => (day ? this.dayWindow(day) : null));
+      if (!todays) return false;
+      return [todays, yesterdays].every((window) =>
+        !window || now.getTime() < Date.parse(window.openingTime) || now.getTime() > Date.parse(window.closingTime));
     } catch {
       return false;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -375,23 +445,22 @@ export class TokyoDomeCity extends Destination {
 
     const schedule: NonNullable<EntitySchedule['schedule']> = [];
     const seen = new Set<string>();
+    let lastError: unknown;
+    let failed = 0;
     for (let i = 0; i < months; i++) {
       const key = `${year}-${String(month).padStart(2, '0')}`;
       const days = await this.getCalendarMonth(key).catch((err) => {
         console.warn(`[TokyoDomeCity] No calendar for ${key}: ${(err as Error).message}`);
+        lastError = err;
+        failed += 1;
         return [] as TdcCalendarDay[];
       });
       for (const day of days) {
         if (seen.has(day.date)) continue;
         // One unreadable day costs that day, never the whole calendar.
         try {
-          schedule.push({
-            date: day.date,
-            type: ScheduleTypeEnum.OPERATING,
-            openingTime: constructDateTime(day.date, day.open, this.timezone),
-            // Hours 24 and over ("25:00") are the next morning.
-            closingTime: constructDateTime(day.date, day.close, this.timezone),
-          });
+          const window = this.dayWindow(day);
+          if (window) schedule.push({date: day.date, type: ScheduleTypeEnum.OPERATING, ...window});
           seen.add(day.date);
         } catch (err) {
           console.warn(`[TokyoDomeCity] Skipping schedule day ${day.date} (${day.open} - ${day.close}): ${(err as Error).message}`);
@@ -403,6 +472,10 @@ export class TokyoDomeCity extends Destination {
         year += 1;
       }
     }
+
+    // One month missing is a gap. All of them missing is a failure, not a park
+    // with no opening days.
+    if (failed === months) throw lastError;
 
     return [{id: PARK_ID, schedule} as EntitySchedule];
   }

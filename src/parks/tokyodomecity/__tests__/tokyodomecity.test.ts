@@ -23,9 +23,9 @@ const december = fixture('calendar-2026-12.html');
 const january = fixture('calendar-2027-01.html');
 const unpublished = fixture('calendar-2027-03.html');
 
-// Wait fragments. The first five were served by the site as written here. The
-// site was closed when this was built, so the wait-time ones are rebuilt from
-// the wording the site's own pages carry for an open attraction.
+// Wait fragments, as the site served them: the closed ones after hours, the
+// wait times and the band on an open evening (28 December 2026). The rain stop
+// is written from the site's own wording.
 const CLOSED_FOR_THE_DAY = '<strong>営業時間外</strong>';
 const NOT_RUNNING = '<strong>休止中</strong>';
 const CANCELLED_ALL_DAY = '<strong>終日中止</strong>';
@@ -135,6 +135,24 @@ describe('entities', () => {
     expect(entities.get(THUNDER_DOLPHIN)!.name).toEqual({ja: 'サンダードルフィン', en: 'Thunder Dolphin'});
   });
 
+  test('a failed English index is asked for again after ten minutes, not twelve hours', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const pages: Pages = {indexEn: new Error('HTTP request not OK: 503')};
+    const {park} = stubbedPark(pages);
+    await park.getEntities();
+    pages.indexEn = indexEn;
+    vi.setSystemTime(new Date(Date.now() + 11 * 60_000));
+    expect(byId(await park.getEntities()).get(BIG_O)!.name).toEqual({ja: 'ビッグ・オー', en: 'Big-O'});
+  });
+
+  test('an index with no attraction cards is a failure and is not kept', async () => {
+    const pages: Pages = {indexJa: '<html><body>maintenance</body></html>'};
+    const {park} = stubbedPark(pages);
+    await expect(park.getEntities()).rejects.toThrow(/lists no attractions/);
+    pages.indexJa = indexJa;
+    expect(await park.getEntities()).toHaveLength(10);
+  });
+
   test('losing the English index costs the translation, not the attractions', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const {park} = stubbedPark({indexEn: new Error('HTTP request not OK: 503')});
@@ -165,7 +183,8 @@ describe('wait fragments', () => {
     [RAIN, {status: 'DOWN'}],
     ['<strong>強風休止</strong>', {status: 'DOWN'}],
     ['<strong>システム調整</strong>', {status: 'DOWN'}],
-    ['<strong>定期点検</strong>', {status: 'REFURBISHMENT'}],
+    // A planned inspection of a few hours, shown from the evening before.
+    ['<strong>定期点検</strong>', {status: 'CLOSED'}],
   ])('%s', (html, expected) => {
     expect(parseWaitFragment(html)).toEqual(expected);
   });
@@ -176,14 +195,13 @@ describe('wait fragments', () => {
     expect(parseWaitFragment('<strong> </strong>')).toBeNull();
   });
 
-  test('a word the site has not used before is closed, and says so once', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(parseWaitFragment('<strong>貸切営業</strong>')).toEqual({status: 'CLOSED'});
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('貸切営業'));
+  test('wording the site has not used before is not turned into a status', () => {
+    expect(parseWaitFragment('<strong>貸切営業</strong>')).toBe('unknown');
+    expect(parseWaitFragment('<strong>営業中</strong>')).toBe('unknown');
+    expect(parseWaitFragment('<html><body>ただいまメンテナンス中です</body></html>')).toBe('unknown');
   });
 
   test('a wait time is never read out of a status word that carries a clock time', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(parseWaitFragment('<strong>17:30受付終了</strong>')).toEqual({status: 'CLOSED'});
   });
 });
@@ -228,6 +246,69 @@ describe('live data', () => {
     expect(live.get(THUNDER_DOLPHIN)).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 30}}});
     expect(live.size).toBe(7);
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/No wait fragment for 44/));
+  });
+
+  test('an attraction with unknown wording publishes nothing, and the log names it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const {park} = stubbedPark({fragments: {[BIG_O]: '<strong>貸切営業</strong>'}});
+    const live = byId(await park.getLiveData());
+    expect(live.has(BIG_O)).toBe(false);
+    expect(live.size).toBe(7);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/貸切営業.*44/));
+  });
+
+  test.each([
+    ['failing', new Error('HTTP request not OK: 502')],
+    ['answering with a page that is not a wait fragment', '<html><body>ただいまメンテナンス中です</body></html>'],
+  ])('every fragment %s is a failure, not a closed or empty park', async (_label, answer) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const {park, fetchFragment} = stubbedPark();
+    fetchFragment.mockImplementation(async () => {
+      if (answer instanceof Error) throw answer;
+      return {text: async () => answer} as any;
+    });
+    await expect(park.getLiveData()).rejects.toThrow(/none of the 8 wait fragments/);
+  });
+
+  test('the calendar is only read when a stop has to be judged against it', async () => {
+    const {park, fetchCalendar} = stubbedPark({fragments: {[BIG_O]: WAIT_30}});
+    await park.getLiveData();
+    expect(fetchCalendar).not.toHaveBeenCalled();
+  });
+
+  test('a calendar that does not answer holds the wait times up for ten seconds at most, and is not asked again each run', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.useFakeTimers({toFake: ['Date', 'setTimeout', 'clearTimeout']});
+    vi.setSystemTime(new Date('2026-12-04T05:00:00Z'));
+    const {park, fetchCalendar} = stubbedPark({fragments: {[BIG_O]: WAIT_30, [WONDER_DROP]: RAIN}});
+    let fail!: (err: Error) => void;
+    fetchCalendar.mockImplementation(() => new Promise((_resolve, reject) => { fail = reject; }));
+
+    const live = park.getLiveData();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(byId(await live).get(BIG_O)).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 30}}});
+
+    fail(new Error('timeout'));
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(byId(await park.getLiveData()).get(WONDER_DROP)).toMatchObject({status: 'DOWN'});
+    expect(fetchCalendar).toHaveBeenCalledTimes(1);
+  });
+
+  test('after midnight on a late night a stop is still judged on the hours of the day before', async () => {
+    vi.setSystemTime(new Date('2026-12-31T15:30:00Z')); // 00:30 on 1 January in Tokyo
+    const late = december.replace(/(data-date="2026-12-31">[\s\S]*?)10:00～19:00/, '$110:00～25:00');
+    expect(late).not.toBe(december);
+    const {park} = stubbedPark({calendars: {'2026-12': late, '2027-01': january}, fragments: {[WONDER_DROP]: RAIN}});
+    expect(byId(await park.getLiveData()).get(WONDER_DROP)).toMatchObject({status: 'DOWN'});
+  });
+
+  test('a close written as 00:00 is midnight that night', async () => {
+    const midnight = december.replace(/(<td[^>]*data-date="2026-12-04">[\s\S]*?)11:00～19:00/, '$111:00～00:00');
+    expect(midnight).not.toBe(december);
+    const {park} = stubbedPark({calendars: {'2026-12': midnight}, fragments: {[WONDER_DROP]: RAIN}});
+    expect(byId(await park.getLiveData()).get(WONDER_DROP)).toMatchObject({status: 'DOWN'});
+    const day = (await park.getSchedules())[0].schedule!.find((d) => d.date === '2026-12-04')!;
+    expect(day.closingTime).toBe('2026-12-05T00:00:00+09:00');
   });
 
   test('a weather stop left on the fragment after closing is closed, not down', async () => {
@@ -348,5 +429,27 @@ describe('schedules', () => {
     const [schedule] = await park.getSchedules();
     expect(schedule.schedule).toHaveLength(31);
     expect(schedule.schedule![0].date).toBe('2027-01-01');
+  });
+
+  test('no month readable is a failure, not an empty schedule', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const gone = new Error('HTTP request not OK: 500');
+    const {park} = stubbedPark({calendars: {'2026-12': gone, '2027-01': gone, '2027-02': gone}});
+    await expect(park.getSchedules()).rejects.toThrow(/500/);
+  });
+
+  test('a page with no calendar on it is a failure and is not kept', async () => {
+    const pages: Pages = {calendars: {'2026-12': '<html><body>maintenance</body></html>'}};
+    const {park} = stubbedPark(pages);
+    await expect(park.getCalendarMonth('2026-12')).rejects.toThrow(/no calendar/);
+    pages.calendars!['2026-12'] = december;
+    expect(await park.getCalendarMonth('2026-12')).toHaveLength(31);
+  });
+
+  test('a day whose close equals its opening has no hours and is left out', async () => {
+    const zero = december.replace(/(<td[^>]*data-date="2026-12-04">[\s\S]*?)11:00～19:00/, '$111:00～11:00');
+    const dates = (await stubbedPark({calendars: {'2026-12': zero}}).park.getSchedules())[0].schedule!.map((d) => d.date);
+    expect(dates).toHaveLength(30);
+    expect(dates).not.toContain('2026-12-04');
   });
 });
