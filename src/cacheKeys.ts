@@ -81,6 +81,11 @@ export const PERSISTENT_KEY_FRAGMENTS = Object.freeze([
   // spaces missing; without this record a flush during such a spell publishes
   // the short list, deleting those attractions until a full answer returns.
   'futuroscope:poi:lastGood',
+
+  // Yomiuriland attractions the wait page has listed since the list in code was
+  // written. Losing it leaves such an attraction with its last queue for good:
+  // off the page's list again, nothing is published for it.
+  'yomiuriland:listedSlugs',
 ] as const);
 
 /**

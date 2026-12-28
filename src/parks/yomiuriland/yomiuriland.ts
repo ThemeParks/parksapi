@@ -1,16 +1,43 @@
 import {Destination, DestinationConstructor} from '../../destination.js';
-import {cache} from '../../cache.js';
+import {cache, CacheLib} from '../../cache.js';
 import {http, HTTPObj} from '../../http.js';
+import {bypassHttpCache} from '../../httpCacheBypass.js';
 import config from '../../config.js';
 import {destinationController} from '../../destinationRegistry.js';
 import {Entity, LiveData, EntitySchedule, ScheduleTypeEnum} from '@themeparks/typelib';
-import {constructDateTime, formatDate, formatInTimezone} from '../../datetime.js';
+import {constructDateTime, formatDate, formatInTimezone, rollPastMidnightClose, shiftDateString} from '../../datetime.js';
 import {decodeHtmlEntities, stripHtmlTags} from '../../htmlUtils.js';
 
 const DESTINATION_ID = 'yomiuriland';
 const PARK_ID = 'yomiuriland-park';
 const PARK_NAME = {en: 'Yomiuriland', ja: 'よみうりランド'};
 const PARK_LOCATION = {latitude: 35.6249, longitude: 139.5172};
+
+/**
+ * Attractions the wait page has been seen to list by name, with a queue or a
+ * stoppage, so it is known to follow them.
+ *
+ * The page says of everything it does not list that the wait is under 15
+ * minutes, but it says nothing different about an attraction it does not follow
+ * at all. The twelve in the index that are not here (the small play areas and
+ * game corners, such as `playpark`, `shateki` and `sweetscup`) were missing
+ * even from the page of 28 December 2026, a peak day with 33 rows. For those
+ * "not listed" is no evidence of being open, so nothing is published. One that
+ * is listed later is remembered from then on (see `trackedSlugs`).
+ */
+const LISTED_SLUGS: readonly string[] = [
+  'bandit', 'bunbun', 'bungee', 'cartfamily', 'carthighway', 'dinorunner', 'fight', 'frog', 'gondola',
+  'gurugurudrive', 'hashibiro-go', 'hero', 'houston', 'hyuu', 'kurukurucompass', 'lipovitan', 'merry', 'obake',
+  'panorama-driving', 'pteranodon', 'seachicken-go', 'sky-go-land', 'skypat', 'skyriver', 'spinrunway',
+  'splashufo', 'starship', 'swinger', 'ufo_sauce_shooting', 'wandit', 'wanroom',
+];
+
+/** Slugs seen listed that are not in LISTED_SLUGS. The key is kept through a cache flush (src/cacheKeys.ts). */
+const LISTED_KEY = 'yomiuriland:listedSlugs';
+const LISTED_SECONDS = 60 * 60 * 24 * 365;
+
+/** How long the live data waits for the calendar, which it can do without. */
+const CALENDAR_WAIT_MS = 10_000;
 
 /** One attraction from the attraction index page. */
 export interface YlAttraction {
@@ -135,13 +162,18 @@ export function parseWaitPage(html: string): YlWaitPage {
     let m: RegExpExecArray | null;
     while ((m = rowRe.exec(block)) !== null) {
       const body = m[2];
+      const href = body.match(/<a[^>]*\bhref="([^"]*)"/)?.[1] ?? '';
+      // The craft workshops in the factory buildings are listed here too, linked
+      // to the workshop section of their building's page. They are not in the
+      // attraction index.
+      if (/#WS$/.test(href)) continue;
       const name = plainText(body.match(/<div[^>]*class="name"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '');
       const text = plainText(body.match(/<div[^>]*class="status"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '');
       if (!name) continue;
       rows.push({
         kind: m[1] as YlWaitRow['kind'],
         name,
-        slug: slugOf(body.match(/<a[^>]*\bhref="([^"]*)"/)?.[1] ?? ''),
+        slug: slugOf(href),
         text,
       });
     }
@@ -474,24 +506,50 @@ export class Yomiuriland extends Destination {
 
   // ===== Cached, parsed data =====
 
+  // Each read rejects when its page does not say what it should, and a
+  // rejected @cache call is not stored, so the next run asks again. The pages
+  // kept for hours skip the HTTP cache, which would hand back the same bad copy.
+
   @cache({ttlSeconds: 43200})
   async getAttractions(): Promise<YlAttraction[]> {
-    const resp = await this.fetchAttractionIndex();
-    return parseAttractionIndex(await resp.text());
+    const resp = await bypassHttpCache(() => this.fetchAttractionIndex());
+    const attractions = parseAttractionIndex(await resp.text());
+    if (attractions.length === 0) throw new Error('Yomiuriland attraction index lists no attractions');
+    return attractions;
   }
 
   @cache({ttlSeconds: 60})
   async getWaitPage(): Promise<YlWaitPage> {
     const resp = await this.fetchWaitPage();
-    return parseWaitPage(await resp.text());
+    const page = parseWaitPage(await resp.text());
+    if (page.state === null) throw new Error('Yomiuriland wait page is in no known state');
+    return page;
   }
 
   @cache({ttlSeconds: 10800})
   async getCalendar(): Promise<YlCalendarDay[]> {
-    const page = await (await this.fetchCalendarPage()).text();
+    const page = await (await bypassHttpCache(() => this.fetchCalendarPage())).text();
     const path = page.match(/["'](\/_nuxt\/static\/\d+\/information\/payload\.js)["']/)?.[1];
     if (!path) throw new Error('Yomiuriland calendar page names no data file');
-    return parseCalendarPayload(await (await this.fetchCalendarPayload(path)).text());
+    const days = parseCalendarPayload(await (await bypassHttpCache(() => this.fetchCalendarPayload(path))).text());
+    if (days.length === 0) throw new Error('Yomiuriland calendar data file has no days in it');
+    return days;
+  }
+
+  /**
+   * The calendar for the live data, which can do without it: null when it could
+   * not be read. The failure is kept for five minutes, so a calendar that does
+   * not answer is not waited for on every run. Wrapped in an object because the
+   * cache does not serve a stored null.
+   */
+  @cache({callback: ({days}: {days: YlCalendarDay[] | null}) => (days === null ? 300 : 60)})
+  async loadLiveCalendar(): Promise<{days: YlCalendarDay[] | null}> {
+    try {
+      return {days: await this.getCalendar()};
+    } catch (err) {
+      console.warn(`[Yomiuriland] No calendar for the live data: ${(err as Error).message}`);
+      return {days: null};
+    }
   }
 
   // ===== Entities =====
@@ -564,42 +622,84 @@ export class Yomiuriland extends Destination {
   }
 
   /**
+   * A day's opening and closing times, or null when it has none: a closed day,
+   * or a close equal to the opening. Hours of 24 and over ("25:00") are the next
+   * morning, and so is a close written before the opening ("00:00").
+   */
+  private dayWindow(day: YlCalendarDay): {openingTime: string; closingTime: string} | null {
+    if (day.closed || day.open === day.close) return null;
+    const openingTime = constructDateTime(day.date, day.open, this.timezone);
+    const closingTime = constructDateTime(day.date, day.close, this.timezone);
+    return {openingTime, closingTime: rollPastMidnightClose(openingTime, closingTime, this.timezone) ?? closingTime};
+  }
+
+  /**
    * True only when the calendar positively says the park is shut at `now`:
-   * today is marked closed, or today has hours and `now` is outside them. A
-   * day the calendar does not carry, or a calendar that cannot be read, is not
-   * evidence of anything and answers false.
+   * today is marked closed or has hours that `now` is outside of, and
+   * yesterday's hours do not run past midnight into now. A day the calendar does
+   * not carry, or a calendar that cannot be read in time, is not evidence of
+   * anything and answers false.
    */
   private async calendarSaysClosed(now: Date): Promise<boolean> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
+      const {days} = await Promise.race([
+        this.loadLiveCalendar(),
+        new Promise<{days: null}>((resolve) => {
+          timer = setTimeout(() => resolve({days: null}), CALENDAR_WAIT_MS);
+        }),
+      ]);
+      if (!days) return false;
+
       const today = formatDate(now, this.timezone);
-      const day = (await this.getCalendar()).find((d) => d.date === today);
+      const day = days.find((d) => d.date === today);
       if (!day) return false;
-      if (day.closed) return true;
-      const open = Date.parse(constructDateTime(day.date, day.open, this.timezone));
-      const close = Date.parse(constructDateTime(day.date, day.close, this.timezone));
-      if (!Number.isFinite(open) || !Number.isFinite(close)) return false;
-      return now.getTime() < open || now.getTime() > close;
+      const yesterday = days.find((d) => d.date === shiftDateString(today, -1));
+
+      const inside = (d: YlCalendarDay | undefined): boolean => {
+        const window = d && this.dayWindow(d);
+        return !!window && now.getTime() >= Date.parse(window.openingTime) && now.getTime() <= Date.parse(window.closingTime);
+      };
+      if (inside(day) || inside(yesterday)) return false;
+      return day.closed || this.dayWindow(day) !== null;
     } catch {
       return false;
+    } finally {
+      clearTimeout(timer);
     }
+  }
+
+  /**
+   * The attractions the wait page is known to follow: the ones seen when this
+   * was written, and any it has listed since. Without the second part an
+   * attraction listed for the first time would keep that queue for good once it
+   * dropped off the list again.
+   */
+  private trackedSlugs(listedNow: Iterable<string>): Set<string> {
+    const known = new Set(LISTED_SLUGS);
+    const stored = CacheLib.get(LISTED_KEY);
+    const later = new Set<string>(Array.isArray(stored) ? stored : []);
+    const before = later.size;
+    for (const slug of listedNow) if (!known.has(slug)) later.add(slug);
+    if (later.size > before) CacheLib.set(LISTED_KEY, [...later], LISTED_SECONDS);
+    for (const slug of later) known.add(slug);
+    return known;
   }
 
   protected async buildLiveData(): Promise<LiveData[]> {
     const [attractions, page] = await Promise.all([this.getAttractions(), this.getWaitPage()]);
     const now = new Date();
 
-    if (page.state === null) {
-      // A page in none of its known states says nothing that can be trusted.
-      console.warn('[Yomiuriland] Wait page is in no known state, publishing no live data');
-      return [];
-    }
-
     if (page.state !== 'open') {
-      return attractions.map((a) => ({id: a.slug, status: 'CLOSED'} as LiveData));
+      // Not the ones the page does not follow: with nothing to publish for them
+      // by day, a CLOSED from the night before would stand all day.
+      const tracked = this.trackedSlugs([]);
+      return attractions.filter((a) => tracked.has(a.slug)).map((a) => ({id: a.slug, status: 'CLOSED'} as LiveData));
     }
 
     const nowHHMM = formatInTimezone(now, this.timezone, 'iso').slice(11, 16);
     const rows = this.joinRows(attractions, page.rows);
+    const tracked = this.trackedSlugs(rows.keys());
     // The page has been seen still in its open state, with the previous
     // day's rows, in the small hours. A row is still a reading and is
     // published as it stands: a calendar never overrides a reported queue.
@@ -627,8 +727,9 @@ export class Yomiuriland extends Destination {
       // which is a sentence about the whole park, not a reading for this ride.
       // It is taken as "open, queue length not given" and never turned into a
       // number. When the calendar says the park is shut the sentence is not
-      // believed. Without the sentence nothing is published for the attraction.
-      if (page.othersUnder15) out.push({id: attraction.slug, status: shut ? 'CLOSED' : 'OPERATING'} as LiveData);
+      // believed. Without the sentence, or for an attraction the page has never
+      // listed, nothing is published.
+      if (page.othersUnder15 && tracked.has(attraction.slug)) out.push({id: attraction.slug, status: shut ? 'CLOSED' : 'OPERATING'} as LiveData);
     }
     return out;
   }
@@ -636,10 +737,9 @@ export class Yomiuriland extends Destination {
   // ===== Schedules =====
 
   protected async buildSchedules(): Promise<EntitySchedule[]> {
-    const days = await this.getCalendar().catch((err) => {
-      console.warn(`[Yomiuriland] No calendar: ${(err as Error).message}`);
-      return [] as YlCalendarDay[];
-    });
+    // The only source of the hours: when it cannot be read this rejects, rather
+    // than publish an empty schedule.
+    const days = await this.getCalendar();
 
     // The data file also carries the months just gone. Only the park's own
     // "today" onwards is published.
@@ -650,13 +750,8 @@ export class Yomiuriland extends Destination {
       if (day.closed || day.date < today) continue;
       // One unreadable day costs that day, never the whole calendar.
       try {
-        schedule.push({
-          date: day.date,
-          type: ScheduleTypeEnum.OPERATING,
-          openingTime: constructDateTime(day.date, day.open, this.timezone),
-          // Hours 24 and over ("25:00") are the next morning.
-          closingTime: constructDateTime(day.date, day.close, this.timezone),
-        });
+        const window = this.dayWindow(day);
+        if (window) schedule.push({date: day.date, type: ScheduleTypeEnum.OPERATING, ...window});
       } catch (err) {
         console.warn(`[Yomiuriland] Skipping schedule day ${day.date} (${day.open} - ${day.close}): ${(err as Error).message}`);
       }

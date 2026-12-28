@@ -53,7 +53,7 @@ function stubbedPark(pages: Pages = {}) {
 const byId = <T extends {id: string}>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
 
 beforeEach(() => {
-  CacheLib.clearAll();
+  CacheLib.clearAll({includePersistent: true}); // the rides seen listed survive a plain clear
   vi.useFakeTimers({toFake: ['Date']});
   vi.setSystemTime(new Date('2026-12-04T05:00:00Z')); // 14:00 in Tokyo, park open 10:00-20:30
 });
@@ -84,6 +84,13 @@ describe('attraction index', () => {
       destinationId: 'yomiuriland',
       timezone: 'Asia/Tokyo',
     });
+  });
+
+  test('an index with no attractions on it is a failure and is not kept', async () => {
+    const {park} = stubbedPark({index: '<html><body>maintenance</body></html>'});
+    await expect(park.getEntities()).rejects.toThrow(/no attractions/);
+    park.fetchAttractionIndex = (async () => ({text: async () => index})) as any;
+    expect(await park.getEntities()).toHaveLength(45);
   });
 
   test('missing settings are errors that name the setting', async () => {
@@ -171,7 +178,7 @@ describe('live data', () => {
     const {park} = stubbedPark({wait: waitOpen});
     const live = byId(await park.getLiveData());
 
-    expect(live.size).toBe(43);
+    expect(live.size).toBe(31);
     expect(live.get('bandit')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
     expect(live.get('carthighway')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 60}}});
     expect(live.get('splashufo')).toMatchObject({status: 'CLOSED'}); // 終日運休
@@ -238,7 +245,7 @@ describe('live data', () => {
     const {park} = stubbedPark({wait: odd});
     const live = byId(await park.getLiveData());
     expect(live.has('bandit')).toBe(false);
-    expect(live.size).toBe(42);
+    expect(live.size).toBe(30);
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/Unknown wait status "貸切" for bandit/));
   });
 
@@ -246,18 +253,101 @@ describe('live data', () => {
     ['before opening', waitBeforeOpen],
     ['after closing', waitEnded],
     ['on a closed day', waitClosedDay],
-  ])('%s every attraction is closed', async (_label, wait) => {
+  ])('%s every attraction the page tracks is closed', async (_label, wait) => {
     const {park} = stubbedPark({wait});
     const live = await park.getLiveData();
-    expect(live).toHaveLength(43);
+    expect(live).toHaveLength(31);
     expect(live.every((l) => l.status === 'CLOSED' && !l.queue)).toBe(true);
   });
 
-  test('a page in no known state publishes nothing', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  test('a page in no known state is a failure, not an empty answer, and is not kept', async () => {
     const {park} = stubbedPark({wait: '<html><body>Service Temporarily Unavailable</body></html>'});
-    expect(await park.getLiveData()).toEqual([]);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/no known state/));
+    await expect(park.getLiveData()).rejects.toThrow(/no known state/);
+    park.fetchWaitPage = (async () => ({text: async () => waitEnded})) as any;
+    expect(await park.getLiveData()).toHaveLength(31);
+  });
+
+  describe('attractions the page has never listed', () => {
+    // Small play areas and games. The page's "everything else is under 15
+    // minutes" cannot be told apart from "not on this page at all" for them.
+    const NEVER_LISTED = ['myracing', 'customgarage', 'spindrive', 'tamagoro', 'gogotorokko', 'nobottower',
+      'myknit', 'playpark', 'shateki', 'sweetscup', 'keshippy', 'rescure'];
+
+    test.each([
+      ['open', waitOpen], ['before opening', waitBeforeOpen], ['after closing', waitEnded], ['on a closed day', waitClosedDay],
+    ])('publish nothing: %s', async (_label, wait) => {
+      const {park} = stubbedPark({wait});
+      const live = byId(await park.getLiveData());
+      for (const slug of NEVER_LISTED) expect(live.has(slug)).toBe(false);
+      // A CLOSED overnight and nothing by day would read closed all day.
+      expect(live.has('merry')).toBe(true);
+    });
+
+    test('they are still entities', async () => {
+      const entities = byId(await stubbedPark().park.getEntities());
+      for (const slug of NEVER_LISTED) expect(entities.has(slug)).toBe(true);
+    });
+
+    test('once one is listed it is followed from then on, also after a cache flush', async () => {
+      const listed = waitOpen.replace('/attraction/bandit.html', '/attraction/sweetscup/').replace('>バンデット<', '>スイーツカップ<');
+      expect(listed).not.toBe(waitOpen);
+      const first = stubbedPark({wait: listed});
+      expect(byId(await first.park.getLiveData()).get('sweetscup')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
+
+      // Off the list again: were nothing published now, the 45 minutes would stand for good.
+      CacheLib.clearAll();
+      const quiet = byId(await stubbedPark({wait: waitOpen}).park.getLiveData());
+      expect(quiet.get('sweetscup')).toMatchObject({status: 'OPERATING'});
+      expect(quiet.get('sweetscup')!.queue).toBeUndefined();
+      expect(quiet.has('keshippy')).toBe(false);
+
+      CacheLib.clearAll();
+      expect(byId(await stubbedPark({wait: waitEnded}).park.getLiveData()).get('sweetscup')).toMatchObject({status: 'CLOSED'});
+    });
+  });
+
+  test('the workshops the page lists beside the attractions are left out without a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const workshop = (page: string, name: string) => `<li class="suspend goodjobaarea"><a href="http://park.invalid/gj/${page}.html#WS" target="_top">`
+      + `<div class="text"><div class="name">${name}</div><div class="status">整理券発券終了</div></div></a></li>`;
+    const withWorkshops = waitOpen.replace('<li class="suspend', `${workshop('food', 'マイU.F.O.ファクトリー')}${workshop('fashion', 'ファッションラボ')}<li class="suspend`);
+    expect(withWorkshops).not.toBe(waitOpen);
+    expect(parseWaitPage(withWorkshops).rows).toEqual(parseWaitPage(waitOpen).rows);
+    const {park} = stubbedPark({wait: withWorkshops});
+    expect(await park.getLiveData()).toHaveLength(31);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('a calendar that does not answer holds the wait times up for ten seconds at most, and is not asked again each run', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.useFakeTimers({toFake: ['Date', 'setTimeout', 'clearTimeout']});
+    vi.setSystemTime(new Date('2026-12-04T05:00:00Z'));
+    const {park} = stubbedPark({wait: waitOpen});
+    let fail!: (err: Error) => void;
+    const fetchCalendar = vi.fn(() => new Promise<HTTPObj>((_resolve, reject) => { fail = reject; }));
+    park.fetchCalendarPage = fetchCalendar as any;
+
+    const live = park.getLiveData();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(byId(await live).get('bandit')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
+
+    fail(new Error('timeout'));
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(await park.getLiveData()).toHaveLength(31);
+    expect(fetchCalendar).toHaveBeenCalledTimes(1);
+  });
+
+  test('past midnight on a late night the park is open on the hours of the day before', async () => {
+    const late = payload.replace('"20:30"', '"25:00"');
+    vi.setSystemTime(new Date('2026-12-04T15:30:00Z')); // 00:30 on the 5th in Tokyo
+    const open = stubbedPark({wait: waitOpen, payload: late});
+    expect(byId(await open.park.getLiveData()).get('merry')).toMatchObject({status: 'OPERATING'});
+  });
+
+  test('a close written as 00:00 is midnight that night, not the start of the day', async () => {
+    const midnight = payload.replace('"20:30"', '"00:00"');
+    const {park} = stubbedPark({wait: waitOpen, payload: midnight});
+    expect(byId(await park.getLiveData()).get('merry')).toMatchObject({status: 'OPERATING'});
   });
 
   test('an open page with no "under 15 minutes" sentence says nothing about unlisted attractions', async () => {
@@ -273,7 +363,7 @@ describe('live data', () => {
     vi.setSystemTime(new Date('2026-12-04T18:00:00Z')); // 03:00 on the 5th in Tokyo, park opens at 10:00
     const {park} = stubbedPark({wait: waitOpen});
     const live = byId(await park.getLiveData());
-    expect(live.size).toBe(43);
+    expect(live.size).toBe(31);
     // A calendar never overrides a queue the page reports.
     expect(live.get('bandit')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
     expect(live.get('splashufo')).toMatchObject({status: 'CLOSED'});
@@ -390,14 +480,19 @@ describe('schedules', () => {
     expect(day.closingTime).toBe('2026-12-05T01:00:00+09:00');
   });
 
-  test('a calendar page that names no data file, or a file that cannot be fetched, is an empty schedule', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const noFile = stubbedPark({calendarPage: '<html></html>'});
-    expect((await noFile.park.getSchedules())[0].schedule).toEqual([]);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/names no data file/));
+  test('a calendar that cannot be read is a failure, not an empty schedule', async () => {
+    await expect(stubbedPark({calendarPage: '<html></html>'}).park.getSchedules()).rejects.toThrow(/names no data file/);
+    await expect(stubbedPark({payload: new Error('HTTP request not OK: 404')}).park.getSchedules()).rejects.toThrow(/404/);
+    const {park} = stubbedPark({payload: '__NUXT_JSONP__("/p", {})'});
+    await expect(park.getSchedules()).rejects.toThrow(/no days/);
+    park.fetchCalendarPayload = (async () => ({text: async () => payload})) as any;
+    expect((await park.getSchedules())[0].schedule!.length).toBeGreaterThan(0);
+  });
 
-    CacheLib.clearAll();
-    const gone = stubbedPark({payload: new Error('HTTP request not OK: 404')});
-    expect((await gone.park.getSchedules())[0].schedule).toEqual([]);
+  test('a day whose close equals its opening has no hours and is left out', async () => {
+    const zero = payload.replace('"20:30"', '"10:00"');
+    const dates = (await stubbedPark({payload: zero}).park.getSchedules())[0].schedule!.map((d) => d.date);
+    expect(dates).not.toContain('2026-12-04');
+    expect(dates).toContain('2026-12-31'); // opens at 09:30
   });
 });
