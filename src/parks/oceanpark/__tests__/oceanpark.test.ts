@@ -941,6 +941,7 @@ const mkAttraction = (overrides: Partial<any> = {}) => ({
   attractionTypes: [{id: 'thrill-rides', label: 'Thrill Rides'}],
   height: {min: 0, max: 300},
   queueTime: {text: ' 10  mins'},
+  pFlowId: 'arctic_blast',
   ...overrides,
 });
 
@@ -1560,7 +1561,7 @@ describe('buildLiveData', () => {
     expect(await statusFor(' 5  mins')).toBe('OPERATING');
   });
 
-  test('an explicit null queueTime (no queue mechanic / no signal) is CLOSED with no queue', async () => {
+  test('a ride with an explicit null queueTime is CLOSED with no queue', async () => {
     const probe = new Probe({attractions: [mkAttraction({queueTime: null})]});
     const live = await probe.liveData();
     const entry = live.find((l) => l.id === 'attraction_node-1');
@@ -2079,9 +2080,33 @@ describe('queue figures from the queue endpoint', () => {
     expect((await probe.liveData())[0].status).toBe('CLOSED');
   });
 
-  test('a card with an empty pFlowId never matches an endpoint row', async () => {
-    const probe = new Probe({attractions: [card({pFlowId: ''})], queueTimes: {'': {text: '5 mins'}}});
-    expect((await probe.liveData())[0].status).toBe('CLOSED');
+  test.each([[''], ['  '], [null], [undefined]])('a card with no pFlowId (%j) never matches an endpoint row, and publishes no status', async (pFlowId) => {
+    const probe = new Probe({attractions: [card({pFlowId})], queueTimes: {'': {text: '5 mins'}}});
+    expect(await probe.liveData()).toEqual([]);
+  });
+
+  test.each([['castleofredd'], ['de'], ['ecoherbaltrail'], ['jungleofgiants'], ['whiskersherb'], [' WhiskersHerb ']])(
+    'an attraction that never reports a queue (%j) publishes no status without a figure',
+    async (pFlowId) => {
+      const key = pFlowId.trim().toLowerCase();
+      const probe = new Probe({attractions: [card({pFlowId})], queueTimes: {[key]: null}});
+      expect(await probe.liveData()).toEqual([]);
+    },
+  );
+
+  test('an attraction with no status is still in the entity list', async () => {
+    const probe = new Probe({attractions: [card({pFlowId: 'castleofredd'})]});
+    expect((await probe.entities()).some((e) => e.id === 'attraction_node-1')).toBe(true);
+  });
+
+  test('should one of them ever report a figure, it is OPERATING', async () => {
+    const probe = new Probe({attractions: [card({pFlowId: 'castleofredd'})], queueTimes: {castleofredd: {text: '0 mins'}}});
+    expect((await probe.liveData())[0].status).toBe('OPERATING');
+  });
+
+  test('North Pole Encounter, shut for renovation, stays CLOSED', async () => {
+    const probe = new Probe({attractions: [card({pFlowId: 'north_pole'})], queueTimes: {north_pole: null}});
+    expect(await probe.liveData()).toEqual([{id: 'attraction_node-1', status: 'CLOSED'}]);
   });
 
   test('the page figure still counts when the endpoint has none', async () => {
@@ -2160,10 +2185,11 @@ describe('a capture taken with the park open', () => {
     expect(cards.filter((c) => c.queueTime != null)).toEqual([]);
   });
 
-  test('read from the page alone, every ride is CLOSED while the park is open', async () => {
+  test('read from the page alone, every ride reads CLOSED while the park is open', async () => {
     const probe = new Probe({attractions: cards, queueTimes: {}});
     const live = await probe.liveData();
-    expect(live).toHaveLength(43);
+    // The other 7 of the 43 never report a queue, so they publish nothing.
+    expect(live).toHaveLength(36);
     expect(live.filter((l) => l.status !== 'CLOSED')).toEqual([]);
   });
 
@@ -2173,7 +2199,7 @@ describe('a capture taken with the park open', () => {
     const byStatus = (status: string) => live.filter((l) => l.status === status).length;
     // 31 endpoint rows carry a figure; one of them serves two cards.
     expect(byStatus('OPERATING')).toBe(32);
-    expect(byStatus('CLOSED')).toBe(11);
+    expect(byStatus('CLOSED')).toBe(4);
     expect(live.every((l) => Object.keys(l).sort().join() === 'id,status')).toBe(true);
   });
 
@@ -2181,11 +2207,19 @@ describe('a capture taken with the park open', () => {
     const probe = new Probe({attractions: cards, queueTimes: indexQueueTimes(queueBody)!});
     const live = await probe.liveData();
     const statusOf = (label: string) =>
-      live.find((l) => l.id === `attraction_${cards.find((c) => c.nodeUrl.label === label).nodeId}`).status;
+      live.find((l) => l.id === `attraction_${cards.find((c) => c.nodeUrl.label === label).nodeId}`)?.status;
     expect(statusOf('Arctic Blast')).toBe('OPERATING');
+    // Rides that show a figure on other days, and one shut for renovation.
+    for (const label of ['Flying Swing', 'Ocean Park Tower', 'Toto the Loco', 'North Pole Encounter']) {
+      expect(statusOf(label)).toBe('CLOSED');
+    }
     // No pFlowId on the card, so no endpoint row can ever match it.
-    expect(statusOf('Old Hong Kong')).toBe('CLOSED');
-    expect(statusOf('Panda Village')).toBe('CLOSED');
+    expect(statusOf('Old Hong Kong')).toBeUndefined();
+    expect(statusOf('Panda Village')).toBeUndefined();
+    // A row that is null on every open day.
+    for (const label of ['Castle of Redd', 'Dolphin Explorations', 'Eco-Herbal Trail', 'HiPP presents Jungle of Giants', 'Whiskers Herbal Valley']) {
+      expect(statusOf(label)).toBeUndefined();
+    }
   });
 
   test('the real endpoint body goes through getQueueTimes unchanged in meaning', async () => {
