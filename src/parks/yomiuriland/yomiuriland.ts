@@ -28,17 +28,27 @@ const NOT_ATTRACTIONS: ReadonlySet<string> = new Set(['playpark', 'shateki']);
  *
  * The page says of everything it does not list that the wait is under 15
  * minutes, but it says nothing different about an attraction it does not follow
- * at all. The ten attractions that are not here (small ones, such as `myknit`
- * and `sweetscup`) were missing even from the page of 28 December 2026, a peak
- * day with 33 rows. For those "not listed" is no evidence of being open, so
- * nothing is published. One that is listed later is remembered from then on
- * (see `trackedSlugs`).
+ * at all. For the seven attractions that are not here "not listed" is no
+ * evidence of being open, so nothing is published. One that is listed later is
+ * remembered from then on (see `trackedSlugs`), but only in the cache of the
+ * process that saw it.
+ *
+ * The small ones are listed only on a busy day. `customgarage`, `nobottower`
+ * and `rescure` were missing from the page of 28 December 2026, a peak day with
+ * 33 rows. On the evening of 29 December the page listed each with a queue and
+ * then with the time its reception ended (`20:15受付終了`), so it does report
+ * them when they stop.
+ *
+ * `gogotorokko`, `sweetscup`, `keshippy` and `spindrive` had a queue listed that
+ * evening too, but no ending was seen for them before the page closed for the
+ * night, so they stay out. `myracing`, `tamagoro` and `myknit` had neither.
  */
 const LISTED_SLUGS: readonly string[] = [
   'bandit', 'bunbun', 'bungee', 'cartfamily', 'carthighway', 'dinorunner', 'fight', 'frog', 'gondola',
   'gurugurudrive', 'hashibiro-go', 'hero', 'houston', 'hyuu', 'kurukurucompass', 'lipovitan', 'merry', 'obake',
   'panorama-driving', 'pteranodon', 'seachicken-go', 'sky-go-land', 'skypat', 'skyriver', 'spinrunway',
   'splashufo', 'starship', 'swinger', 'ufo_sauce_shooting', 'wandit', 'wanroom',
+  'customgarage', 'nobottower', 'rescure',
 ];
 
 /** Slugs seen listed that are not in LISTED_SLUGS. The key is kept through a cache flush (src/cacheKeys.ts). */
@@ -192,6 +202,13 @@ export function parseWaitPage(html: string): YlWaitPage {
 }
 
 /**
+ * An ending that names the one part it is about: `ペアシートのみ受付終了` is
+ * "reception ended for the pair seats only", with or without a time. Only this
+ * wording counts. `本日のみ` ("today only") names a day, not a part.
+ */
+const PARTIAL_ENDING = /(?:\d{1,2}:\d{2})?[^分:、。,・()]+(?<!本日|今日|当日)のみ(?:\d{1,2}:\d{2})?(?:整理券|時間指定券)?(?:受付|発券|配布|販売)終了/;
+
+/**
  * Turn one row's status text into a status.
  *
  * - `45分` is a wait in minutes.
@@ -204,12 +221,20 @@ export function parseWaitPage(html: string): YlWaitPage {
  * - `17:55受付終了` carries the time reception ends. Until that time the
  *   attraction is still taking guests, so the clock decides: before it,
  *   OPERATING with no queue length; from it on, CLOSED.
+ * - `ペアシートのみ受付終了` ends one part only. The rest of the text decides,
+ *   a wait or a full ending; with nothing else there the attraction is open
+ *   with no queue length given.
  *
  * @param nowHHMM park-local time as "HH:MM", for the timed endings
  */
 export function parseRowStatus(row: Pick<YlWaitRow, 'kind' | 'text'>, nowHHMM: string): YlRowStatus | null {
   const text = row.text.normalize('NFKC').replace(/\s+/g, '');
   if (!text) return null;
+
+  if (PARTIAL_ENDING.test(text)) {
+    const rest = text.replace(PARTIAL_ENDING, '').replace(/^[、。,・()]+|[、。,・()]+$/g, '');
+    return rest ? parseRowStatus({kind: row.kind, text: rest}, nowHHMM) : {status: 'OPERATING'};
+  }
 
   const wait = text.match(/^(?:約)?(\d+)分(?:待ち)?$/);
   if (wait) {

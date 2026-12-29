@@ -178,6 +178,36 @@ describe('row status', () => {
     expect(at('9:30受付終了', '10:00')).toEqual({status: 'CLOSED'});
   });
 
+  // Seen on the page on 29 December 2026: the pair seats stopped, the ride did not.
+  test.each([
+    ['ペアシートのみ受付終了', {status: 'OPERATING'}],
+    ['ペアシートのみ 受付終了 ', {status: 'OPERATING'}],
+    ['20:00ペアシートのみ受付終了', {status: 'OPERATING'}],
+    ['ペアシートのみ20:00受付終了', {status: 'OPERATING'}],
+    ['VRコースのみ整理券発券終了', {status: 'OPERATING'}],
+    ['2人乗りのみ受付終了', {status: 'OPERATING'}],
+    ['30分 ペアシートのみ受付終了', {status: 'OPERATING', waitTime: 30}],
+    ['30分（ペアシートのみ受付終了）', {status: 'OPERATING', waitTime: 30}],
+    ['ペアシートのみ受付終了 30分', {status: 'OPERATING', waitTime: 30}],
+  ])('an ending for one part only leaves the attraction open: %s', (text, expected) => {
+    expect(at(text, '20:22')).toEqual(expected);
+  });
+
+  test.each([
+    '受付終了', '20:15受付終了', '整理券発券終了', '時間指定券販売終了',
+    // "Today only" is about the day, not about a part of the attraction.
+    '本日のみ受付終了', '本日のみ運休', '平日のみ営業 受付終了',
+    // The whole attraction ends after one part did.
+    'ペアシートのみ受付終了、20:15受付終了', 'ペアシートのみ受付終了 終日運休',
+  ])('an ending for the whole attraction is still closed: %s', (text) => {
+    expect(at(text, '20:22')).toEqual({status: 'CLOSED'});
+  });
+
+  test('a part that stopped does not make unknown text readable', () => {
+    expect(at('ペアシートのみ受付終了 貸切')).toBeNull();
+    expect(at('ペアシートのみ')).toBeNull();
+  });
+
   test('text that is neither a wait nor a known word is no status', () => {
     expect(at('')).toBeNull();
     expect(at('貸切')).toBeNull();
@@ -190,7 +220,7 @@ describe('live data', () => {
     const {park} = stubbedPark({wait: waitOpen});
     const live = byId(await park.getLiveData());
 
-    expect(live.size).toBe(31);
+    expect(live.size).toBe(34);
     expect(live.get('bandit')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
     expect(live.get('carthighway')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 60}}});
     expect(live.get('splashufo')).toMatchObject({status: 'CLOSED'}); // 終日運休
@@ -257,7 +287,7 @@ describe('live data', () => {
     const {park} = stubbedPark({wait: odd});
     const live = byId(await park.getLiveData());
     expect(live.has('bandit')).toBe(false);
-    expect(live.size).toBe(30);
+    expect(live.size).toBe(33);
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/Unknown wait status "貸切" for bandit/));
   });
 
@@ -268,53 +298,95 @@ describe('live data', () => {
   ])('%s every attraction the page tracks is closed', async (_label, wait) => {
     const {park} = stubbedPark({wait});
     const live = await park.getLiveData();
-    expect(live).toHaveLength(31);
+    expect(live).toHaveLength(34);
     expect(live.every((l) => l.status === 'CLOSED' && !l.queue)).toBe(true);
+  });
+
+  test('a row that stops only the pair seats leaves the ride open, and its full ending closes it', async () => {
+    const swinger = /(<div class="name">ミルキーウェイ<\/div>\s*<div class="status">)[^<]*/;
+    expect(waitOpen).toMatch(swinger);
+    const on = async (text: string, now: string) => {
+      vi.setSystemTime(new Date(now));
+      return byId(await stubbedPark({wait: waitOpen.replace(swinger, `$1${text}`)}).park.getLiveData()).get('swinger')!;
+    };
+    const partial = await on('ペアシートのみ受付終了', '2026-12-29T11:22:00Z'); // 20:22 in Tokyo
+    expect(partial).toMatchObject({status: 'OPERATING'});
+    expect(partial.queue).toBeUndefined();
+    CacheLib.clearAll();
+    expect(await on('20:25受付終了', '2026-12-29T11:30:00Z')).toMatchObject({status: 'CLOSED'});
   });
 
   test('a page in no known state is a failure, not an empty answer, and is not kept', async () => {
     const {park} = stubbedPark({wait: '<html><body>Service Temporarily Unavailable</body></html>'});
     await expect(park.getLiveData()).rejects.toThrow(/no known state/);
     park.fetchWaitPage = (async () => ({text: async () => waitEnded})) as any;
-    expect(await park.getLiveData()).toHaveLength(31);
+    expect(await park.getLiveData()).toHaveLength(34);
   });
 
-  describe('attractions the page has never listed', () => {
+  describe('small attractions the page lists only on a busy day', () => {
+    // Each was listed with a queue, then with an ending, on the evening of 29 December 2026.
+    const SMALL = ['customgarage', 'nobottower', 'rescure'];
+
+    test('not listed while the park is open: open, no number, with nothing remembered from an earlier page', async () => {
+      const live = byId(await stubbedPark({wait: waitOpen}).park.getLiveData());
+      for (const slug of SMALL) {
+        expect(live.get(slug), slug).toMatchObject({status: 'OPERATING'});
+        expect(live.get(slug)!.queue, slug).toBeUndefined();
+      }
+    });
+
+    test('listed with an ending that has passed, on an open page: closed', async () => {
+      vi.setSystemTime(new Date('2026-12-29T11:22:00Z')); // 20:22 in Tokyo
+      const row = '<li class="suspend goodjobaarea"><a href="/attraction/customgarage/"><div class="name">カスタムガレージ</div><div class="status">20:15受付終了</div></a></li>';
+      const wait = waitOpen.replace('<li class="suspend', `${row}<li class="suspend`);
+      const live = byId(await stubbedPark({wait}).park.getLiveData());
+      expect(live.get('customgarage')).toMatchObject({status: 'CLOSED'});
+      expect(live.get('nobottower')).toMatchObject({status: 'OPERATING'});
+    });
+
+    test.each([
+      ['before opening', waitBeforeOpen], ['after closing', waitEnded], ['on a closed day', waitClosedDay],
+    ])('closed %s', async (_label, wait) => {
+      const live = byId(await stubbedPark({wait}).park.getLiveData());
+      for (const slug of SMALL) expect(live.get(slug), slug).toMatchObject({status: 'CLOSED'});
+    });
+  });
+
+  describe('attractions the page is not known to report when they stop', () => {
     // Small attractions. The page's "everything else is under 15
     // minutes" cannot be told apart from "not on this page at all" for them.
-    const NEVER_LISTED = ['myracing', 'customgarage', 'spindrive', 'tamagoro', 'gogotorokko', 'nobottower',
-      'myknit', 'sweetscup', 'keshippy', 'rescure'];
+    const UNTRACKED = ['myracing', 'tamagoro', 'myknit', 'gogotorokko', 'sweetscup', 'keshippy', 'spindrive'];
 
     test.each([
       ['open', waitOpen], ['before opening', waitBeforeOpen], ['after closing', waitEnded], ['on a closed day', waitClosedDay],
     ])('publish nothing: %s', async (_label, wait) => {
       const {park} = stubbedPark({wait});
       const live = byId(await park.getLiveData());
-      for (const slug of NEVER_LISTED) expect(live.has(slug)).toBe(false);
+      for (const slug of UNTRACKED) expect(live.has(slug)).toBe(false);
       // A CLOSED overnight and nothing by day would read closed all day.
       expect(live.has('merry')).toBe(true);
     });
 
     test('they are still entities', async () => {
       const entities = byId(await stubbedPark().park.getEntities());
-      for (const slug of NEVER_LISTED) expect(entities.has(slug)).toBe(true);
+      for (const slug of UNTRACKED) expect(entities.has(slug)).toBe(true);
     });
 
     test('once one is listed it is followed from then on, also after a cache flush', async () => {
-      const listed = waitOpen.replace('/attraction/bandit.html', '/attraction/sweetscup/').replace('>バンデット<', '>スイーツカップ<');
+      const listed = waitOpen.replace('/attraction/bandit.html', '/attraction/myknit/').replace('>バンデット<', '>マイニット<');
       expect(listed).not.toBe(waitOpen);
       const first = stubbedPark({wait: listed});
-      expect(byId(await first.park.getLiveData()).get('sweetscup')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
+      expect(byId(await first.park.getLiveData()).get('myknit')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
 
       // Off the list again: were nothing published now, the 45 minutes would stand for good.
       CacheLib.clearAll();
       const quiet = byId(await stubbedPark({wait: waitOpen}).park.getLiveData());
-      expect(quiet.get('sweetscup')).toMatchObject({status: 'OPERATING'});
-      expect(quiet.get('sweetscup')!.queue).toBeUndefined();
-      expect(quiet.has('keshippy')).toBe(false);
+      expect(quiet.get('myknit')).toMatchObject({status: 'OPERATING'});
+      expect(quiet.get('myknit')!.queue).toBeUndefined();
+      expect(quiet.has('myracing')).toBe(false);
 
       CacheLib.clearAll();
-      expect(byId(await stubbedPark({wait: waitEnded}).park.getLiveData()).get('sweetscup')).toMatchObject({status: 'CLOSED'});
+      expect(byId(await stubbedPark({wait: waitEnded}).park.getLiveData()).get('myknit')).toMatchObject({status: 'CLOSED'});
     });
   });
 
@@ -324,7 +396,7 @@ describe('live data', () => {
     const listed = waitOpen.replace('<li class="suspend', `${row('playpark', 'プレイパーク')}${row('shateki', 'SHATEKI')}<li class="suspend`);
     expect(parseWaitPage(listed).rows).toHaveLength(18);
     const live = byId(await stubbedPark({wait: listed}).park.getLiveData());
-    expect(live.size).toBe(31);
+    expect(live.size).toBe(34);
     expect(live.has('playpark')).toBe(false);
     expect(live.has('shateki')).toBe(false);
     expect(warn).not.toHaveBeenCalled();
@@ -338,7 +410,7 @@ describe('live data', () => {
     expect(withWorkshops).not.toBe(waitOpen);
     expect(parseWaitPage(withWorkshops).rows).toEqual(parseWaitPage(waitOpen).rows);
     const {park} = stubbedPark({wait: withWorkshops});
-    expect(await park.getLiveData()).toHaveLength(31);
+    expect(await park.getLiveData()).toHaveLength(34);
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -357,7 +429,7 @@ describe('live data', () => {
 
     fail(new Error('timeout'));
     await vi.advanceTimersByTimeAsync(61_000);
-    expect(await park.getLiveData()).toHaveLength(31);
+    expect(await park.getLiveData()).toHaveLength(34);
     expect(fetchCalendar).toHaveBeenCalledTimes(1);
   });
 
@@ -387,7 +459,7 @@ describe('live data', () => {
     vi.setSystemTime(new Date('2026-12-04T18:00:00Z')); // 03:00 on the 5th in Tokyo, park opens at 10:00
     const {park} = stubbedPark({wait: waitOpen});
     const live = byId(await park.getLiveData());
-    expect(live.size).toBe(31);
+    expect(live.size).toBe(34);
     // A calendar never overrides a queue the page reports.
     expect(live.get('bandit')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
     expect(live.get('splashufo')).toMatchObject({status: 'CLOSED'});
