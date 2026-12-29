@@ -1,0 +1,5918 @@
+[
+ {
+  "id": "bdf24eb0-09ce-487b-8cd3-f815e535adf0",
+  "title": "African Bull Frog",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Amphibians"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f9c65fc8-2c85-4234-8ca0-da812978a326",
+  "title": "African Crested Porcupine",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71887049154461",
+  "longitudeForDirections": "-83.3239062856219",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "be8d617f-4a30-427a-b655-0e7174d3fd02",
+  "title": "African Grey Parrot",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Birds"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7192039",
+  "longitudeForDirections": "-83.3211460",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "35cb390e-0ec2-40e2-adfb-1fe55e6c870e",
+  "title": "African Pygmy Goat",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720797968748403",
+  "longitudeForDirections": "-83.32158043804347",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "85dbd5ca-0cc6-4ae9-b12e-5474e3dadb4f",
+  "title": "African Red-Billed Hornbills",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f92ced4f-879c-48dd-83a8-42c835352192",
+  "title": "Albino Garter Snake",
+  "activityCategories": [
+   "Animals",
+   "Waters Edge Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Reptiles"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718973539499558",
+  "longitudeForDirections": "-83.32025753878155",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f3a2d7f1-19bb-4a9d-aa6f-c881c3558d3c",
+  "title": "Alligator Snapping Turtle",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7193085",
+  "longitudeForDirections": "-83.3205153",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "81ed4e32-f0d5-436c-9a1c-52181e1801fc",
+  "title": "Alpaca",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720443527098766",
+  "longitudeForDirections": "-83.32469723795383",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "107b361d-42c9-4636-89d1-6ff0f1833171",
+  "title": "American Alligator",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Reptiles"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7194622",
+  "longitudeForDirections": "-83.3218259",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6f31d44c-0ec7-43fc-add3-c9e5e934bf9c",
+  "title": "Asian Water Buffalo",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71940565",
+  "longitudeForDirections": "-83.32480745",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "fad130fb-28b7-4346-91d1-172cf5216630",
+  "title": "Ball Python",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Reptiles"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719006397854628",
+  "longitudeForDirections": "-83.32027899645254",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "b1bc0b54-673f-4bc0-bc54-2e2f65bb5008",
+  "title": "Bearded Dragon",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "0a43ad2e-deba-49a1-b4ef-440f502f20cc",
+  "title": "Bengal Tiger",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72072205",
+  "longitudeForDirections": "-83.32400209",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "37221285-adf6-4d15-96ce-8d906f696121",
+  "title": "Black Bear",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7190187073298",
+  "longitudeForDirections": "-83.32032692399089",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "2b5e8a77-a800-44c7-a06e-78c9fac8ef38",
+  "title": "Black Buck",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71931385276399",
+  "longitudeForDirections": "-83.32481281972248",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "af563c7c-a77b-455f-909d-eadbb1ca2ee7",
+  "title": "Bleeding Heart Doves",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720165592893448",
+  "longitudeForDirections": "-83.32416915831229",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "a65a2a6f-9bbf-4b38-8b0c-073c2d8ab1b2",
+  "title": "Blood Python",
+  "activityCategories": [
+   "Animals",
+   "Waters Edge Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7195201",
+  "longitudeForDirections": "-83.3229629",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "68e688e9-96a6-4f22-8cd1-358b1ac2ac41",
+  "title": "Blue & Gold Macaw",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Birds"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71784",
+  "longitudeForDirections": "-83.322128",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "1951fd5d-4902-4079-ba5f-90d80ffca780",
+  "title": "Blue Tongue Skink",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6a1ff9e3-13f0-44f0-80fc-71b73398544e",
+  "title": "California King Snake",
+  "activityCategories": [
+   "Animals",
+   "Waters Edge Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "d946aae6-3859-4552-b88b-0d4ad5841675",
+  "title": "Canada Goose",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7199049",
+  "longitudeForDirections": "-83.3247596",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f0ea9654-d47a-4c38-bbbe-010ca31e2b3d",
+  "title": "Capybara",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720461347205596",
+  "longitudeForDirections": "-83.32472835727688",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "9042994b-6c62-40c9-912b-11aca7cb3fb8",
+  "title": "Caracal",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7188278",
+  "longitudeForDirections": "-83.3235868",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "7fefe013-33bc-4890-8c9f-3a58b650ffe6",
+  "title": "Carpet Python",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718940681133294",
+  "longitudeForDirections": "-83.3202769847959",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "09cb47a5-9731-49e8-ad36-7cabeb809b36",
+  "title": "Chickens",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "ff18ff43-ad1f-458b-9c38-4389990382b3",
+  "title": "Coatimundi",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720007421264263",
+  "longitudeForDirections": "-83.32121403799064",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "0cb317a6-9398-4832-9453-dc8d002becb4",
+  "title": "Colombian Rainbow Boa",
+  "activityCategories": [
+   "Animals",
+   "Waters Edge Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Reptiles"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7189671961297",
+  "longitudeForDirections": "-83.32031986577655",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "b0c3c80b-7468-4394-8fce-3c527623c363",
+  "title": "Common Snapping Turtle",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": " 30.719245387489284",
+  "longitudeForDirections": "-83.32050780679927",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "3d95bd33-e098-4ebf-ac4f-1c87061c2e87",
+  "title": "Corn Snake",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "fdd7b3db-1b34-4550-a830-00104c6615d9",
+  "title": "Curly Hair Tarantula",
+  "activityCategories": [
+   "Waters Edge Animals",
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "e3154171-d6e9-4677-ab3d-aedc3a312c25",
+  "title": "Diamond Doves",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c308ff6d-b8c6-4535-a646-b77ffcd4d1a4",
+  "title": "Donkeys",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "94e915a0-300f-406f-8da4-d865d2574f63",
+  "title": "Fallow Deer",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7198331",
+  "longitudeForDirections": "-83.3207678",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "d035dd23-a8a3-495d-b49c-d3dee578b868",
+  "title": "Fennec Fox",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720005884809645",
+  "longitudeForDirections": "-83.32106958402825",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "ddbbcdea-219f-4887-858a-112c5dbfeb95",
+  "title": "Feral Hog",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71947868774879",
+  "longitudeForDirections": "-83.32063655759568",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "8246ef8c-4401-46dc-bdf3-5eb6075a3d6d",
+  "title": "Flamingo",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7199229",
+  "longitudeForDirections": "-83.32473355",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "b068a963-81c2-47a2-9f58-35d4329fe1ea",
+  "title": "Gemsbok",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72094488",
+  "longitudeForDirections": "-83.32519026",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "9cf01889-9342-4a61-a29b-49ecace191fb",
+  "title": "Giraffe",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72032222",
+  "longitudeForDirections": "-83.32472458",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "fa6771aa-78d4-4fac-8290-c324e169a8fb",
+  "title": "Golden Pheasant",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Birds"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720141417958445",
+  "longitudeForDirections": "-83.32421206455575",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "10ec6b1f-ee72-4efc-ba5b-a7bb054075fa",
+  "title": "Greater One-Horned Rhino",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72112818",
+  "longitudeForDirections": "-83.32450539",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "0ba2f3ab-0997-40d1-9476-360ef1f31f3f",
+  "title": "Greater Rhea",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Birds"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72040633",
+  "longitudeForDirections": "-83.32472164",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6e32cee1-4928-4b50-82e8-a0f6427658ce",
+  "title": "Green Monkey",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719680509335586",
+  "longitudeForDirections": "-83.32056931931079",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "7cc69dae-133a-41b7-bf27-2a47b7c721f5",
+  "title": "Green Turaco",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720155012501895",
+  "longitudeForDirections": "-83.32420670558298",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c6cfe893-5bfa-4f72-aadc-1e3befbcee03",
+  "title": "Guinea Pig",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "a4beefc2-2d46-4357-9840-ef96069bc88e",
+  "title": "Indian Crested Porcupine",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719157457951045",
+  "longitudeForDirections": "-83.32037969472928",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "d6ea9548-afea-4ae8-9c4b-87de9b68c90d",
+  "title": "Keel-Billed Toucan",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Birds"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7179691730235",
+  "longitudeForDirections": "-83.32281052658176",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f3b054c8-2893-4249-ba70-bf5bbc13cb54",
+  "title": "Leopard Tortoise",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Reptiles"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71852345",
+  "longitudeForDirections": "-83.32345096",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6cccebe3-2c1b-41ef-a017-12c6361c55ba",
+  "title": "Lion",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72001489",
+  "longitudeForDirections": "-83.32435866",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "0950bf20-69e6-41b4-b670-ae67b3951eb3",
+  "title": "Llama",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72039687",
+  "longitudeForDirections": "-83.3246548",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "b2f34d42-b399-4e9b-bf15-112ab6b237bd",
+  "title": "Mexican Red Knee Tarantula",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5f3841a4-b75c-44b2-ab39-f0b04944f1e5",
+  "title": "Military Macaws",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719855",
+  "longitudeForDirections": "-83.3208157",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "87018854-3cc6-477a-8c57-b157fd636750",
+  "title": "Ostrich",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Birds"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72057972",
+  "longitudeForDirections": "-83.32557991",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "1587d99e-3907-4ed0-904c-cf16797e063f",
+  "title": "Parakeet",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Birds"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71978477",
+  "longitudeForDirections": "-83.3213071",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c83cb7ff-dae1-4f30-ab87-2d88d9fbae64",
+  "title": "Pueblan Milk Snake",
+  "activityCategories": [
+   "Animals",
+   "Waters Edge Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Reptiles"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "fab5610a-9c94-4505-8a57-7ea1088422fa",
+  "title": "Rabbits",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "535cbda0-5847-4caa-9d1a-b599d51aadf2",
+  "title": "Raccoon",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7198957",
+  "longitudeForDirections": "-83.3213663",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c113cf10-dfb8-4abe-8f07-2a4eae88b23a",
+  "title": "Red-Footed Tortoise",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Reptiles"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7194287",
+  "longitudeForDirections": "-83.3204215",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "80330eeb-c5d8-40c4-ad2f-41a78dea13b8",
+  "title": "Red Ruffed Lemur",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7202952",
+  "longitudeForDirections": "-83.3243093",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "33ad3335-7e77-4e74-b953-d30191923e91",
+  "title": "Red-Tailed Hawk",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Birds"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719825309847643",
+  "longitudeForDirections": "-83.3205018964526",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5d5eba8b-adcc-4a2a-8491-662584ff998a",
+  "title": "Red-tailed Boa",
+  "activityCategories": [
+   "Animals",
+   "Waters Edge Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Reptiles"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7195273",
+  "longitudeForDirections": "-83.3230544",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "0ba234d8-64a5-4a68-9560-8ab8d99a4e2c",
+  "title": "Ring-Tailed Lemur",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72000979696989",
+  "longitudeForDirections": "-83.32133312790836",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5ca57133-e393-4374-bc71-5195d4eca661",
+  "title": "Russian Tortoise",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "eaf89dec-1074-4dc0-98d4-4852fd5d280d",
+  "title": "Sandhill Cranes",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Birds"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719533587759187",
+  "longitudeForDirections": "-83.32077469156683",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "3c2fc183-9276-441a-8241-e64bcb52be95",
+  "title": "Scarlet Ibis",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71991001",
+  "longitudeForDirections": "-83.32470504",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "2d69edb1-8a7b-44ad-9355-78f235a02a83",
+  "title": "Scarlet Macaw",
+  "activityCategories": [
+   "Animals",
+   "Waters Edge Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Birds"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7207249",
+  "longitudeForDirections": "-83.3198139",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f2341720-67d2-4cad-9f4a-0330769c6049",
+  "title": "Scimitar-Horned Oryx",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72134462",
+  "longitudeForDirections": "-83.32433755",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "7406bd90-51bc-453a-9fef-d7a3aace9489",
+  "title": "Serval Cat",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72020039695121",
+  "longitudeForDirections": "-83.32435633608443",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6cd282ca-1c55-416d-a185-7a17d1d4bf34",
+  "title": "Sheep",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "ed8d3bce-2cee-4dd3-a565-81fb3d767af6",
+  "title": "Slider Turtles",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71927229968608",
+  "longitudeForDirections": "-83.32052661865113",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f5a8a948-d7f6-4d81-bc58-0f98abba02d9",
+  "title": "Spider Monkey",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718805339501063",
+  "longitudeForDirections": "-83.32390951447984",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "bc8a18ca-7a7f-4f73-9a53-025c8e845fa4",
+  "title": "Squirrel Monkey",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71979114",
+  "longitudeForDirections": "-83.32231046",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "05c86659-f62d-47d4-8905-07be76be35fd",
+  "title": "Striped Skunks",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719222082946043",
+  "longitudeForDirections": "-83.321302762577",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "3f85bac1-4516-47ac-9f46-37c572addd1b",
+  "title": "Sulcata Tortoise",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Reptiles"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720071852023345",
+  "longitudeForDirections": "-83.3209967606209",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "26cf7b32-85de-416f-9e22-2bf7dc61f6d1",
+  "title": "Sulphur-Crested Cockatoo",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "680342fc-8b7a-465e-adbf-348d4b2da644",
+  "title": "Tamandua",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719103928814725",
+  "longitudeForDirections": "-83.32331208019447",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "862e1245-0320-4341-ade9-3f76be9fb581",
+  "title": "Tufted Capuchin Monkey",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f61ec6b1-d499-4ca6-9946-c11a0339758e",
+  "title": "Two-Toed Sloth",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720008108387916",
+  "longitudeForDirections": "-83.32142560013791",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "a4309c18-ea58-45d3-866f-2bf30f60b475",
+  "title": "Uromastyx",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c52bbc9b-2fe9-45cf-afcc-3b87df056f8d",
+  "title": "Victorian Crowned Pigeon",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71988628",
+  "longitudeForDirections": "-83.32478597",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "644e480f-bf05-4a33-9f3a-21aa52005b35",
+  "title": "Violatious Turaco",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Birds"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72016288322729",
+  "longitudeForDirections": "-83.32420974800345",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "1a777c6b-20c5-4e41-b050-de22ffcda38c",
+  "title": "White Barbary",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "80187504-e554-4376-bd43-da7be4a52e88",
+  "title": "Wildebeest",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72143272",
+  "longitudeForDirections": "-83.32530376",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "807a8f89-d7d5-4d2b-9e75-099a00355578",
+  "title": "Grant Zebra",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72087818",
+  "longitudeForDirections": "-83.32552479",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "2853fac7-17bc-486e-9eab-57745f5b650a",
+  "title": "Zebu",
+  "activityCategories": [
+   "Animals"
+  ],
+  "activityListId": "2a809418-15dc-49f0-b2cc-0ee9290727ef",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Mammals"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7193519",
+  "longitudeForDirections": "-83.3248066",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "dc8f7ce9-fd3a-44ad-8196-8684cc39119b",
+  "title": "Australian Pink Floyd",
+  "activityCategories": [
+   "Concerts"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71915345",
+  "longitudeForDirections": "-83.32243367",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-07-25T00:00:00",
+  "seasonalEndDate": "2026-07-25T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "62b275a6-6026-4b3e-846a-df735facab37",
+  "title": "Blank Space",
+  "activityCategories": [
+   "Concerts"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-04-25T00:00:00",
+  "seasonalEndDate": "2026-04-25T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "9c8854e1-ea39-44b3-abbf-447434da6c05",
+  "title": "Chris Janson",
+  "activityCategories": [
+   "Concerts"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-05-09T00:00:00",
+  "seasonalEndDate": "2026-05-09T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "be8b1175-8613-405f-a96d-541da52979b0",
+  "title": "Wild Adventures LIVE! Concert Series Sponsored by Circle K",
+  "activityCategories": [],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71915345",
+  "longitudeForDirections": "-83.32243367",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "840b3ea2-f3c4-495d-a5b4-a5844f27f05e",
+  "title": "for KING + COUNTRY",
+  "activityCategories": [
+   "Concerts",
+   "Christian Concert"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Christian"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71915345",
+  "longitudeForDirections": "-83.32243367",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-08-08T00:00:00",
+  "seasonalEndDate": "2026-08-08T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "f7a853df-5a90-4462-af65-248aef7e0f34",
+  "title": "KANSAS",
+  "activityCategories": [
+   "Concerts"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-04-11T00:00:00",
+  "seasonalEndDate": "2026-04-11T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "6751de92-2341-4fdf-84bf-f84473af84ff",
+  "title": "Parmalee & LOCASH",
+  "activityCategories": [
+   "Concerts"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71915345",
+  "longitudeForDirections": "-83.32243367",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-06-20T00:00:00",
+  "seasonalEndDate": "2026-06-20T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "d87e24e9-08b2-46d4-b284-3840b392730d",
+  "title": "Skillet",
+  "activityCategories": [
+   "Concerts",
+   "Christian Concert"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Christian"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71915345",
+  "longitudeForDirections": "-83.32243367",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-08-01T00:00:00",
+  "seasonalEndDate": "2026-08-01T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "b6d911c6-5c6f-49c0-979e-bc026914a982",
+  "title": "Starship featuring Mickey Thomas (Passholder Appreciation Concert)",
+  "activityCategories": [
+   "Concerts",
+   "Passholder Events"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71915345",
+  "longitudeForDirections": "-83.32243367",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-06-13T00:00:00",
+  "seasonalEndDate": "2026-06-13T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "d2eecd23-a59d-4876-9af0-e852519ad5ce",
+  "title": "Tasha Cobbs Leonard",
+  "activityCategories": [
+   "Concerts"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71915345",
+  "longitudeForDirections": "-83.32243367",
+  "duration": null,
+  "showVenueLocation": "2c0a8902-23db-475f-b6e0-cfabb95f9bd2",
+  "seasonalStartDate": "2026-05-30T00:00:00",
+  "seasonalEndDate": "2026-05-30T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "c5f57737-9dbb-48bd-ac36-112d938b9cfc",
+  "title": "The Beach Boys",
+  "activityCategories": [
+   "Concerts"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71915345",
+  "longitudeForDirections": "-83.32243367",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-07-18T00:00:00",
+  "seasonalEndDate": "2026-07-18T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "f7b064d2-b451-4b4e-b141-878dd4d9efe2",
+  "title": "Travis Tritt",
+  "activityCategories": [
+   "Concerts"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71915345",
+  "longitudeForDirections": "-83.32243367",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-06-27T00:00:00",
+  "seasonalEndDate": "2026-06-27T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "46e32e11-2964-4bcd-b535-b88f8068e728",
+  "title": "Tyler Hubbard",
+  "activityCategories": [
+   "Concerts"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-04-18T00:00:00",
+  "seasonalEndDate": "2026-04-18T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "25bfd428-45a8-4d71-9e0f-810282eefcb0",
+  "title": "ZZ Top",
+  "activityCategories": [
+   "Concerts"
+  ],
+  "activityListId": "49a1db3e-96f0-4535-bcbd-8f9b8f24cb7e",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-05-02T00:00:00",
+  "seasonalEndDate": "2026-05-02T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "6690d0d5-fa35-41db-b5ab-0d11a010ecfb",
+  "title": "Adventure Emporium",
+  "activityCategories": [
+   "All Shopping"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Shopping"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72045770776804",
+  "longitudeForDirections": "-83.3198216406882",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "b047d2f8-4a1a-43b6-9d0f-95dcf1f89f90",
+  "title": "Backstage Catering",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Picnic Style Restaurants"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718360718239325",
+  "longitudeForDirections": "-83.32251495747909",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "ec4474a4-5774-40fd-86e9-015c7e9676e7",
+  "title": "Cantina",
+  "activityCategories": [],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Picnic Style Restaurants"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "013d117a-9ba1-41d7-9b59-af0a0fd1fb59",
+  "title": "Walkabout Wings",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Picnic Style Restaurants"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720783531124656",
+  "longitudeForDirections": "-83.32295468074302",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "e9e0e825-78d6-440c-912c-346be46643a1",
+  "title": "Dippin' Dots",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Treats and Snacks"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718934753459617",
+  "longitudeForDirections": "-83.32314213770191",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "909c5e05-cd79-4abe-b70a-df7c910651c9",
+  "title": "Dippin' Dots",
+  "activityCategories": [],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Treats and Snacks"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719334950302933",
+  "longitudeForDirections": "-83.32371715733494",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "df0937b3-f3e5-456c-9ca1-22a1444a0294",
+  "title": "Dippin' Dots",
+  "activityCategories": [],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Treats and Snacks"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720780404582488",
+  "longitudeForDirections": "-83.32181036026715",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "28f0768d-3fb6-49f9-b938-0fafe41434b7",
+  "title": "Island Traders",
+  "activityCategories": [],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Shopping"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6022c66f-a951-4292-8ccc-958f9fa0a12e",
+  "title": "Jungle Canteen",
+  "activityCategories": [],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Picnic Style Restaurants"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7205398937395",
+  "longitudeForDirections": "-83.3239978304599",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "a25f2986-36cc-4272-87fa-b4f65360e491",
+  "title": "Lonestar BBQ",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Indoor Restaurants"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719080556531726",
+  "longitudeForDirections": "-83.3230724391331",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "08a0d6bf-3757-490a-a25a-be7100f57bda",
+  "title": "Mayfield Ice Cream Shop",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Treats and Snacks"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72070330526453",
+  "longitudeForDirections": "-83.32089057914504",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5803267c-2d46-4c24-9db1-45779a04ef3f",
+  "title": "Outpost Canteen",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720334177879998",
+  "longitudeForDirections": "-83.32167354135757",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6d369981-de91-4b7d-8a1e-e57aaed7098e",
+  "title": "Pounce's Pizza",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Indoor Restaurants"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72106037377926",
+  "longitudeForDirections": "-83.32122722710183",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "68ebc08e-56cb-483e-a75c-3be259be1b7b",
+  "title": "Refill & Refresh",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Treats and Snacks"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720720425017745",
+  "longitudeForDirections": "-83.32075212675292",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c21b3a0f-cba4-4625-a434-8997195bf797",
+  "title": "Safari Burger",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Indoor Restaurants"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72090517454173",
+  "longitudeForDirections": "-83.31988051697486",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "ec4562fc-f5b2-4b85-8fa0-2856e247594e",
+  "title": "Safari Outfitters",
+  "activityCategories": [
+   "All Shopping"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Shopping"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720366510249153",
+  "longitudeForDirections": "-83.32414916847078",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "08fe1b35-5cda-4181-a169-f4365a89a8ab",
+  "title": "Splash Island Locker Rental",
+  "activityCategories": [
+   "All Shopping"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "e9cd7035-4a0c-404c-908f-244f8a29bbd2",
+  "title": "Splash Snacks",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.717141514892354",
+  "longitudeForDirections": "-83.32275250915855",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "bc45c80f-bd33-48a6-bd5d-728f436a7def",
+  "title": "The Island Chicken Fry Co.",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718245916217356",
+  "longitudeForDirections": "-83.32311375537708",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5691e0b8-bcb2-4dac-9b8d-8637f280b5b6",
+  "title": "Surfside Café",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Picnic Style Restaurants"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.717244230719587",
+  "longitudeForDirections": "-83.32191615735938",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "55c476c7-d2b0-4f76-924e-45881acd133d",
+  "title": "The Smoke House",
+  "activityCategories": [],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Picnic Style Restaurants"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c8388e23-bd62-4751-941b-40a7bffcee19",
+  "title": "Typhoon Grill",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718730632832788",
+  "longitudeForDirections": "-83.32399624315129",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "18012fe7-4382-4c9a-9dbe-78b19853dedd",
+  "title": "Water's Edge Brews & Bites",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71967903859886",
+  "longitudeForDirections": "-83.32298313278358",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6678b9d2-7105-46cd-90c4-a4f83dd7c815",
+  "title": "Waterside Sweets",
+  "activityCategories": [
+   "All Shopping"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Shopping"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720220121571817",
+  "longitudeForDirections": "-83.32230109354084",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "dbd5598c-a00c-4df2-b83e-4fbbfbfb6693",
+  "title": "Wave Gear",
+  "activityCategories": [
+   "All Shopping"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.717397608587547",
+  "longitudeForDirections": "-83.3226555266881",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2019-03-01T00:00:00",
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "8f8cd098-e781-4b2f-a098-240be2fa0251",
+  "title": "Sugar Shack",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72035723605152",
+  "longitudeForDirections": "-83.32194578557296",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c6194dfb-a8f1-4f3d-b62e-2bf8f2c7446c",
+  "title": "Paradise Pizza",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718353624683328",
+  "longitudeForDirections": "-83.32357647744261",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "4aae3f4e-45fb-4438-9405-a03c1df262be",
+  "title": "Water's Edge Tacos",
+  "activityCategories": [
+   "All Dining"
+  ],
+  "activityListId": "a2c1c5e3-548e-493e-bab4-611fa2c6a975",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7196541",
+  "longitudeForDirections": "-83.3222762",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "86ee81b2-2aa3-490e-815f-fabcad6eeff0",
+  "title": "Adventure Arcade",
+  "activityCategories": [
+   "Other Attractions"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Pay Extra Attractions"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720279581628066",
+  "longitudeForDirections": "-83.3216783441491",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "3687bf9e-6fd9-4325-850b-f3b19cbbf5aa",
+  "title": "Alapaha Trail",
+  "activityCategories": [],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71996812",
+  "longitudeForDirections": "-83.32089276",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "92ec0c13-6a44-4555-9b38-8cb22eea7d30",
+  "title": "Animal Feedings",
+  "activityCategories": [
+   "Other Attractions"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c669b865-799d-42f0-ad7a-930f18b81bc3",
+  "title": "Dinosaur Explore",
+  "activityCategories": [
+   "Other Attractions",
+   "Special Events",
+   "Upcoming Events"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71943392176823",
+  "longitudeForDirections": "-83.32435562726414",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-03-15T00:00:00",
+  "seasonalEndDate": "2025-09-01T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "1dd6a120-65a9-4379-9af2-950e2cec5c13",
+  "title": "Dockside Games",
+  "activityCategories": [],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Pay Extra Attractions"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719615587323418",
+  "longitudeForDirections": "-83.32301119688469",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "92b84e01-f882-4d76-b119-7f7a81393a76",
+  "title": "Discovery Outpost",
+  "activityCategories": [
+   "Other Attractions"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720416896736793",
+  "longitudeForDirections": "-83.32099192386322",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "7b480d79-5ac2-44bc-9811-057a2958178a",
+  "title": "Face Painting",
+  "activityCategories": [
+   "Other Attractions"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5a5d687b-1622-4a9c-a39f-3b627be33647",
+  "title": "Foam Fun",
+  "activityCategories": [],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "b7e3922d-a879-4842-838c-6df6e120e7bc",
+  "title": "FREE Mayfield Ice Cream Samples",
+  "activityCategories": [],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "a2accb1d-ddd5-486a-a10c-e98445f2b3e7",
+  "title": "Gator Games",
+  "activityCategories": [
+   "Other Attractions"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Pay Extra Attractions"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720254794074542",
+  "longitudeForDirections": "-83.32141146436226",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "1a86540e-9069-4586-9bba-1b744abc4e9c",
+  "title": "Geronimo",
+  "activityCategories": [
+   "Other Attractions"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Pay Extra Attractions"
+  ],
+  "heightRequirement": {
+   "minHeight": "42",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.719044616051214",
+  "longitudeForDirections": "-83.32444284932338",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "7bb95b7a-e199-4a95-a56e-f39eec756a01",
+  "title": "Liberty Farms Petting Zoo",
+  "activityCategories": [
+   "Other Attractions"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Animal Interactions"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720856161644004",
+  "longitudeForDirections": "-83.32144505624258",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "cd439e4d-955a-469f-a6bd-d80ef4d8e3e2",
+  "title": "Oasis Outpost",
+  "activityCategories": [
+   "Other Attractions"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71861062763496",
+  "longitudeForDirections": "-83.32361696505157",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5a3119c3-3862-416d-834d-dbc6cb50b44f",
+  "title": "Tortoise Animal Encounter",
+  "activityCategories": [
+   "Shows"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Animal Interactions"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71861062763496",
+  "longitudeForDirections": "-83.32361696505157",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2025-11-18T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "23c73fcf-83d8-4e4d-9a91-b64575b07336",
+  "title": "The Birdhouse",
+  "activityCategories": [
+   "Other Attractions"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Animal Interactions"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7199911",
+  "longitudeForDirections": "-83.3211064",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "711100bd-0e3c-4467-b831-f1d70b241cbe",
+  "title": "Twist n' Shout Balloon Artistry",
+  "activityCategories": [],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "dd5abf44-dd18-455e-854c-60490227c4fb",
+  "title": "Popsicle Eating Contest",
+  "activityCategories": [],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "b44b47b0-f723-4d94-926b-6fd5f7530e8c",
+  "title": "Wanyama Observation Deck & Botanical Garden",
+  "activityCategories": [
+   "Other Attractions"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719386194665738",
+  "longitudeForDirections": "-83.32480264589094",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6b8fc70a-865b-4107-ab63-7eb059554ad0",
+  "title": "Watermelon Eating Contest",
+  "activityCategories": [],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5d51744c-a7b2-4fec-b694-458c1a406874",
+  "title": "Water's Edge",
+  "activityCategories": [
+   "Other Attractions"
+  ],
+  "activityListId": "3fa9fcc3-f7be-480b-9a56-c5577e5797b4",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719814668240087",
+  "longitudeForDirections": "-83.32247439979797",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "edfb504c-a370-46e0-ad01-d1e3a5701f5c",
+  "title": "American Flyers",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": "3001",
+  "type": [
+   "Family"
+  ],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.719592834015923",
+  "longitudeForDirections": "-83.32332411800861",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "1fefb9ff-54a3-4e0c-97a5-2f88e0b4aae6",
+  "title": "Aviator",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Thrill"
+  ],
+  "heightRequirement": {
+   "minHeight": "42",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.72087879660504",
+  "longitudeForDirections": "-83.32251734448087",
+  "duration": "3 Minutes, 45 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "b62c5547-fb4b-4fca-80b8-6eaa872dc973",
+  "title": "Blast Off",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Thrill"
+  ],
+  "heightRequirement": {
+   "minHeight": "48",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.719369668628723",
+  "longitudeForDirections": "-83.32340139163412",
+  "duration": "40 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "e3b91c8e-b9d4-40a3-a882-a199c7d19168",
+  "title": "Boat Parade",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": {
+   "minHeight": null,
+   "maxHeight": null,
+   "companionInfo": "<p>Guests under 36\" must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.71996",
+  "longitudeForDirections": "-83.32206",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "00424404-e23f-478f-855a-ed1cb795f499",
+  "title": "Bonzai Pipelines",
+  "activityCategories": [
+   "Slides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": {
+   "minHeight": "48",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.716981342801933",
+  "longitudeForDirections": "-83.32081195323387",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "aa67a8b5-25ab-47fc-ac75-3d838a6b8986",
+  "title": "Boomerang",
+  "activityCategories": [
+   "Rides",
+   "Coasters"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": "3003",
+  "type": [
+   "Thrill"
+  ],
+  "heightRequirement": {
+   "minHeight": "48",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.721009193377743",
+  "longitudeForDirections": "-83.32288547563974",
+  "duration": "1 Minute, 45 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "341feaf9-5a7f-42cb-a795-bf8f268deef8",
+  "title": "Catchawave Bay",
+  "activityCategories": [
+   "Pre-K Slides",
+   "Slides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71727615748966",
+  "longitudeForDirections": "-83.32168543601743",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "7b0eed3b-b12e-4804-bf9a-9dd69e54b939",
+  "title": "Crunch’s Caboose",
+  "activityCategories": [
+   "Pre-K Rides",
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Kids"
+  ],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": "52",
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.720335157541598",
+  "longitudeForDirections": "-83.32111704259401",
+  "duration": "2 Minutes",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "2c074e84-bec9-45f5-98e9-9660fd0c7d0d",
+  "title": "Flying Gators",
+  "activityCategories": [
+   "Pre-K Rides",
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Kids"
+  ],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests below 36” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.72025632229682",
+  "longitudeForDirections": "-83.320971113731",
+  "duration": "1 Minute, 45 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "4dd1ec52-1ffd-4457-8338-86d781726ca8",
+  "title": "Marsh Mayhem",
+  "activityCategories": [
+   "Rides",
+   "Coasters"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Thrill"
+  ],
+  "heightRequirement": {
+   "minHeight": "46",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests between 46” and 50” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.721007885142804",
+  "longitudeForDirections": "-83.3206751678861",
+  "duration": "1 Minute, 45 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "4efc55f3-a986-49bf-8987-2154e1fb8659",
+  "title": "Hakini Rapids",
+  "activityCategories": [
+   "Pre-K Slides",
+   "Slides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": "3032",
+  "type": [],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": null,
+   "companionInfo": "<p>Guest between 36” and 48” swimmers must be accompanied by someone at least 16 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.717928145824562",
+  "longitudeForDirections": "-83.32205155755351",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "1cbe5c4d-c6b4-4125-b00d-34887d5da853",
+  "title": "Hoppin' Gators",
+  "activityCategories": [
+   "Pre-K Rides",
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": "3008",
+  "type": [
+   "Kids"
+  ],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests below 36” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.72022811584675",
+  "longitudeForDirections": "-83.32129593647691",
+  "duration": "1 Minute, 30 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "b67b545b-dfa2-4876-9ee8-2b3155b6ccd2",
+  "title": "Horizon Wheel",
+  "activityCategories": [
+   "Pre-K Rides",
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Family"
+  ],
+  "heightRequirement": {
+   "minHeight": "42",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests below 42” must be accompanied by an adult.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.71960",
+  "longitudeForDirections": "-83.32286",
+  "duration": "2 Minutes, 30 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c16f2236-8e97-4d9e-bc37-a1f11f97375e",
+  "title": "Island Falls",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests must between 36” and 42” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.718181092407064",
+  "longitudeForDirections": "-83.32336802620118",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "05edfa80-d6c8-43e6-96f0-89a70cb0d733",
+  "title": "Kalani Blasters",
+  "activityCategories": [
+   "Slides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": "3034",
+  "type": [],
+  "heightRequirement": {
+   "minHeight": "48",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.716964573047",
+  "longitudeForDirections": "-83.32102442290052",
+  "duration": "30 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "ec6c7fd8-24e5-49cf-99cb-2bc8d8170af2",
+  "title": "Kona Cliffs",
+  "activityCategories": [
+   "Slides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": {
+   "minHeight": "48",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "696c547d-f3f3-4861-88fa-d7d3bf173978",
+  "title": "Ohana Bay",
+  "activityCategories": [
+   "Pre-K Slides",
+   "Slides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": {
+   "minHeight": "40",
+   "maxHeight": "54",
+   "companionInfo": "<p><strong>ALANI FALLS</strong><br />Guests must be under 54” to ride slides.</p>\n<p><strong>POLU PLUNGE</strong><br />Guests must be under 54” to ride slides.</p>\n<p><strong>OMA-OMA-O RACERS</strong><br />Guests must be under 54” to ride slides.</p>\n<p><strong>ULI-ULI TWISTERS</strong><br />Guests must be 40” to ride slides.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.71782092",
+  "longitudeForDirections": "-83.32232917",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "58ef9da5-a26a-456f-8a4f-91b37a0b572b",
+  "title": "Okefenokee Friends",
+  "activityCategories": [
+   "Pre-K Rides",
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Kids"
+  ],
+  "heightRequirement": {
+   "minHeight": "32",
+   "maxHeight": "52",
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.720453653093628",
+  "longitudeForDirections": "-83.32122177590719",
+  "duration": "1 Minute, 45 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6c385a86-ea81-46fd-95b2-dca7959f9810",
+  "title": "Outpost Express",
+  "activityCategories": [
+   "Pre-K Rides",
+   "Rides",
+   "Coasters"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Family"
+  ],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests between 36” and 44” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.720796790301215",
+  "longitudeForDirections": "-83.32057360521353",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "7c92b656-4b9b-4343-a60d-f555e637a1a8",
+  "title": "Paradise River",
+  "activityCategories": [
+   "Slides",
+   "Pre-K Slides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": {
+   "minHeight": "42",
+   "maxHeight": null,
+   "companionInfo": "<p>Guest under 42” must wear a lifejacket and be accompanied<br />by someone at least 16 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.71738465832081",
+  "longitudeForDirections": "-83.32241445751956",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "80c58565-b5f9-4430-aa9b-e1be9b3c719c",
+  "title": "Pharaoh's Fury",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Thrill"
+  ],
+  "heightRequirement": {
+   "minHeight": "48",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.719274954790993",
+  "longitudeForDirections": "-83.32401223957092",
+  "duration": "1 Minute, 45 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "0326f91a-c283-44a4-88ef-d72806422575",
+  "title": "Polynesian Adventure",
+  "activityCategories": [
+   "Pre-K Slides",
+   "Slides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": {
+   "minHeight": "40",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests must be 40” to ride slides</p>\n<p>Guests under 7 years of age must be accompanied by someone at least 16 years old</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.716965830631455",
+  "longitudeForDirections": "-83.32173105316791",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f2169cfc-3b62-469d-bca6-7c93696af8d5",
+  "title": "Rattler",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Thrill"
+  ],
+  "heightRequirement": {
+   "minHeight": "48",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.719323067018145",
+  "longitudeForDirections": "-83.32331707906654",
+  "duration": "2 Minutes, 40 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "833aa10a-7a56-447f-b361-30eec0f7888c",
+  "title": "Safari Train",
+  "activityCategories": [
+   "Pre-K Rides",
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Family"
+  ],
+  "heightRequirement": {
+   "minHeight": "42",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests below 42” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.720491785745963",
+  "longitudeForDirections": "-83.32421818544596",
+  "duration": "10 Minutes",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "7b143309-5965-4c76-aa4e-22a4b7aa760e",
+  "title": "Sea Turtle Cove",
+  "activityCategories": [
+   "Pre-K Slides",
+   "Slides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": {
+   "minHeight": null,
+   "maxHeight": "42",
+   "companionInfo": "<p>Guests above 42” must be accompanied by a child.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.716946440415178",
+  "longitudeForDirections": "-83.32209079901892",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f29057d9-fd24-4289-9239-d7a7b58548bc",
+  "title": "Sandstorm Chaser",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Family"
+  ],
+  "heightRequirement": {
+   "minHeight": "42",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests between 42” &amp; 48” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.71890968296131",
+  "longitudeForDirections": "-83.32333441706946",
+  "duration": "2 Minutes",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "04ec1642-0e5f-45df-b6ba-67ce519b19d5",
+  "title": "Swamp Buggy Bumper Battle",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Family"
+  ],
+  "heightRequirement": {
+   "minHeight": "42",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.720117107769536",
+  "longitudeForDirections": "-83.32161331383035",
+  "duration": "1 Minute, 45 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "3c478b29-c4ee-4127-9ec6-b6d9fba97392",
+  "title": "Swamp Thing",
+  "activityCategories": [
+   "Rides",
+   "Coasters"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Thrill"
+  ],
+  "heightRequirement": {
+   "minHeight": "44",
+   "maxHeight": "78",
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.71993548386689",
+  "longitudeForDirections": "-83.32177221750463",
+  "duration": "2 Minutes, 25 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "7cbcc9a9-7f7f-4793-97e5-653a81a168ab",
+  "title": "Swampwater Snake",
+  "activityCategories": [
+   "Pre-K Rides",
+   "Rides",
+   "Coasters"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Kids"
+  ],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests below 36” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.72013566996977",
+  "longitudeForDirections": "-83.32119200060083",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "2930d495-1756-47bf-9df2-32d53d0485e6",
+  "title": "Swingin' Safari",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Thrill"
+  ],
+  "heightRequirement": {
+   "minHeight": "48",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.72103125747519",
+  "longitudeForDirections": "-83.32208378435485",
+  "duration": "3 Minutes",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "352c6867-99d7-4300-b069-c93ad5644021",
+  "title": "TailSpin",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Thrill"
+  ],
+  "heightRequirement": {
+   "minHeight": "48",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.720308885673383",
+  "longitudeForDirections": "-83.32223900467757",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "af32ec27-50b0-43ed-a5ec-c7ee3b7b64ab",
+  "title": "Tasmanian River Rapids",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Water"
+  ],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests between 36” and 48” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.721574108029436",
+  "longitudeForDirections": "-83.32260348365145",
+  "duration": "8 Minutes",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "58aff9a4-4ed6-453f-9d1a-c4b1522ec702",
+  "title": "Turtle Twist",
+  "activityCategories": [
+   "Pre-K Rides",
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Family"
+  ],
+  "heightRequirement": {
+   "minHeight": "32",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests between 32” &amp; 46” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.720180285721945",
+  "longitudeForDirections": "-83.32062470312711",
+  "duration": "1 Minute, 45 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "73912199-eb6e-4350-bc4f-90b003b7eddf",
+  "title": "Twisted Typhoon",
+  "activityCategories": [
+   "Rides",
+   "Coasters"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Thrill"
+  ],
+  "heightRequirement": {
+   "minHeight": "52",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.718477294238287",
+  "longitudeForDirections": "-83.32424438718975",
+  "duration": "1 Minute, 30 Seconds",
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "74a9c5de-fed9-4894-96a6-f0176633d287",
+  "title": "Wacky Wheels",
+  "activityCategories": [
+   "Pre-K Rides",
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Kids"
+  ],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests between 36” and 46” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.72052851458543",
+  "longitudeForDirections": "-83.32209014208071",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "054c039e-fd80-4931-8b52-e824ab0a7456",
+  "title": "Wahee Cyclone",
+  "activityCategories": [
+   "Slides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": {
+   "minHeight": "48",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.716639104991525",
+  "longitudeForDirections": "-83.32141528876176",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "3ac12b84-7bde-4a4a-9cc5-3a26f3291d22",
+  "title": "Whirling Wildcats",
+  "activityCategories": [
+   "Pre-K Rides",
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Family"
+  ],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests between 36” and 48” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.71966748",
+  "longitudeForDirections": "-83.32407512",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6708893b-0300-46e4-a5e5-98b119e1d21c",
+  "title": "Trail Trackers",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": {
+   "minHeight": "36",
+   "maxHeight": null,
+   "companionInfo": "<p>Guests below 36” must be accompanied by someone at least 14 years old.</p>",
+   "color": null
+  },
+  "latitudeForDirections": "30.718537977375815",
+  "longitudeForDirections": "-83.3233887933231",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "ae2101f4-d6e6-4a09-8e12-33738222ec2b",
+  "title": "Wing Swinger",
+  "activityCategories": [
+   "Rides"
+  ],
+  "activityListId": "c6db4c8e-05a0-4c84-af45-f2df0ef7c236",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": {
+   "minHeight": "42",
+   "maxHeight": null,
+   "companionInfo": null,
+   "color": null
+  },
+  "latitudeForDirections": "30.719912196370124",
+  "longitudeForDirections": "-83.32237003020579",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "4c4ded34-8d70-4f42-a842-7f49da896a90",
+  "title": "Crunch’s Kids Parade",
+  "activityCategories": [],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Interactive Live Entertainment"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2021-09-24T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "5fdc866f-81ce-40b7-8a18-28933fe12ccd",
+  "title": "Authentic Hispanic and Latin Performances",
+  "activityCategories": [],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720254794074542",
+  "longitudeForDirections": "-83.32141146436226",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "6faae904-0e7c-49e1-8e99-4ecea65ece22",
+  "title": "Birds of the Gauntlet",
+  "activityCategories": [],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2021-09-24T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "3a0e79b2-54ed-4422-bd84-4272f07f9cab",
+  "title": "Gators Live",
+  "activityCategories": [],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Live Show"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7198619",
+  "longitudeForDirections": "-83.3212315",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "ebf2a0d8-64f5-4889-9042-9281b3586d62",
+  "title": "Giraffe Feeding",
+  "activityCategories": [
+   "Shows",
+   "Featured Shows"
+  ],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Add-On Experience"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720273509874932",
+  "longitudeForDirections": "-83.324691315325",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "cbe99c42-8d48-491a-af76-08959229d1a9",
+  "title": "Just Larry",
+  "activityCategories": [
+   "Shows",
+   "Featured Shows"
+  ],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Interactive Live Entertainment"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720742750682028",
+  "longitudeForDirections": "-83.32120187408607",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-09-19T00:00:00",
+  "seasonalEndDate": "2025-10-26T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "0df720f0-57d3-4101-98d3-cc704cf7a588",
+  "title": "LumiNight Sky Drone Show",
+  "activityCategories": [
+   "Featured Shows",
+   "GPL Entertainment"
+  ],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71967903859886",
+  "longitudeForDirections": "-83.32298313278358",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-10-25T00:00:00",
+  "seasonalEndDate": "2025-10-25T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "2f530534-7f36-4ba4-9ad8-06a1c7135e92",
+  "title": "Potato Sack Race",
+  "activityCategories": [
+   "Shows",
+   "Featured Shows"
+  ],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Interactive Live Entertainment"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720865798107152",
+  "longitudeForDirections": "-83.32394181880072",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2025-09-01T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "b6e817a8-a284-4e8c-b146-7f0745aa996b",
+  "title": "Potato Spoon Race",
+  "activityCategories": [
+   "Shows",
+   "Featured Shows"
+  ],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Interactive Live Entertainment"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720865798107152",
+  "longitudeForDirections": "-83.32394181880072",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2025-09-01T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "efa4fd7a-3ac9-4411-b5c9-5672fbd11455",
+  "title": "Potato Toss",
+  "activityCategories": [
+   "Shows",
+   "Featured Shows"
+  ],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Interactive Live Entertainment"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720865798107152",
+  "longitudeForDirections": "-83.32394181880072",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2025-09-01T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "0c97bb71-03b4-44d3-8151-a37dbae01a48",
+  "title": "Red Ruffed Lemur Chat",
+  "activityCategories": [],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "8099433e-85b8-4a1b-9f4a-f104177230cc",
+  "title": "Tales from the Past",
+  "activityCategories": [
+   "Shows"
+  ],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719450061393953",
+  "longitudeForDirections": "-83.32480706654863",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2025-09-01T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "8abb21a5-8614-4b74-9154-1664f1d28bb6",
+  "title": "Tiger Tales",
+  "activityCategories": [
+   "Shows",
+   "Featured Shows"
+  ],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Live Show"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720865798107152",
+  "longitudeForDirections": "-83.32394181880072",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "db746ab6-3b04-4f18-8e52-d5b6a9c728b3",
+  "title": "Zookeeper Talk: Lions",
+  "activityCategories": [
+   "Shows"
+  ],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-11-18T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "9968bdae-054d-4ede-84cd-acfc02daaaca",
+  "title": "Reptile Chat",
+  "activityCategories": [],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-11-18T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "e2d9f416-f76a-45aa-bebd-4f80d8ecdf8e",
+  "title": "Hay Maze",
+  "activityCategories": [
+   "Shows",
+   "Featured Shows"
+  ],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Interactive Live Entertainment"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-09-19T00:00:00",
+  "seasonalEndDate": "2025-10-26T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "f6b39275-c715-4ed9-a4b4-bc82cc6a3bae",
+  "title": "Pounce's Foam Party",
+  "activityCategories": [],
+  "activityListId": "3216c686-7a0d-467d-8af3-2c1e8aa11b1d",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "b74f2e51-df5d-467c-b630-d3bc2a633a7b",
+  "title": "2026 Bring-A-Friend FREE Days",
+  "activityCategories": [
+   "Passholder Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "e38362eb-089c-4a4e-b3bc-c33ccdeef4b7",
+  "title": "Celebrate America Festival",
+  "activityCategories": [
+   "Special Events",
+   "Festivals",
+   "Upcoming Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-06-20T00:00:00",
+  "seasonalEndDate": "2026-07-12T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "c2aab1f2-18d4-40cf-927a-267d5f2528be",
+  "title": "Fireworks",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719820",
+  "longitudeForDirections": "-83.322441",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-07-04T00:00:00",
+  "seasonalEndDate": "2025-07-04T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "055cf6ae-a595-4410-a3cd-64f56ab14ccb",
+  "title": "Diamond Passholder Party",
+  "activityCategories": [
+   "Passholder Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-06-13T00:00:00",
+  "seasonalEndDate": "2026-06-13T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "e58a3cf9-6cd5-4818-811f-dca7373f9883",
+  "title": "Donuts For Dads",
+  "activityCategories": [
+   "Special Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-06-21T00:00:00",
+  "seasonalEndDate": "2026-06-21T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "9171c5dd-9cfd-42ea-aeb8-1ec01561e1f8",
+  "title": "Early Pass Processing Day",
+  "activityCategories": [
+   "Special Events",
+   "Passholder Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": "10am - 2pm",
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-03-08T00:00:00",
+  "seasonalEndDate": "2025-03-08T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "74bd2f2a-622a-4663-8461-62ed9e9c9e43",
+  "title": "Easter Bunny Meet & Greet",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2023-04-01T00:00:00",
+  "seasonalEndDate": "2023-04-08T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "abca2245-553d-4283-b5c2-3ed3e41c8996",
+  "title": "Pounce & Crunch's Easter Eggstravaganza Egg Hunt",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2022-04-09T00:00:00",
+  "seasonalEndDate": "2022-04-16T23:30:00",
+  "isVenue": false
+ },
+ {
+  "id": "4cb23cfc-cc0d-4648-bf9a-e29527c64767",
+  "title": "Easter Eggstravaganza Parade",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2023-04-01T00:00:00",
+  "seasonalEndDate": "2023-04-08T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "f5aa49f3-ddf7-4026-912d-caf68264f951",
+  "title": "Wild Adventures Easter Eggstravaganza",
+  "activityCategories": [
+   "Special Events",
+   "Festivals",
+   "Upcoming Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-04-12T00:00:00",
+  "seasonalEndDate": "2025-04-19T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "6e606ab3-b0c4-45ff-b238-2b178fa6eb36",
+  "title": "Wild Adventures Easter Eggstravaganza",
+  "activityCategories": [
+   "Special Events",
+   "Festivals",
+   "Upcoming Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-03-28T00:00:00",
+  "seasonalEndDate": "2026-04-04T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "54694e29-37c5-4fcf-a02b-6f535464aed4",
+  "title": "Great Pumpkin LumiNights Powered by Georgia Power ",
+  "activityCategories": [
+   "Special Events",
+   "Festivals"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-09-26T00:00:00",
+  "seasonalEndDate": "2026-11-01T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "1a1f2177-8b96-4e31-b628-fbe76b6cc9a1",
+  "title": "Harlem Globetrotters",
+  "activityCategories": [
+   "Special Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-07-10T00:00:00",
+  "seasonalEndDate": "2026-07-12T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "5ad5dcda-e61a-4558-9755-0e4824df1033",
+  "title": "Last Chance To Splash",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-09-01T00:00:00",
+  "seasonalEndDate": "2025-09-01T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "7c3ad6a8-2b79-4a93-9728-62847e793a08",
+  "title": "Memorial Day Weekend",
+  "activityCategories": [
+   "Special Events",
+   "Upcoming Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-05-23T00:00:00",
+  "seasonalEndDate": "2026-05-25T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "8594214e-bf29-4e48-b32c-0ed62d584153",
+  "title": "Memorial Day Fireworks Spectacular",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71967903859886",
+  "longitudeForDirections": "-83.32298313278358",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "0f2e87f4-8823-452c-ab64-a84e2ec401f9",
+  "title": "Popsicle Eating Contest",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71736373",
+  "longitudeForDirections": "-83.32206818",
+  "duration": null,
+  "showVenueLocation": "5f95f8b3-6349-416e-aca1-f9a572c55112",
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "318a0a96-8e35-4b31-ab22-0de9e560d803",
+  "title": "Meet Katelyn Lindsay",
+  "activityCategories": [
+   "Special Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-05-24T00:00:00",
+  "seasonalEndDate": "2025-05-24T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "0e41e4c4-1e4a-4c35-966a-896aee0ebf65",
+  "title": "Muffins For Moms",
+  "activityCategories": [
+   "Special Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-05-10T00:00:00",
+  "seasonalEndDate": "2026-05-10T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "7111ab72-b905-416e-bee6-ce6e249bde64",
+  "title": "National Coaster Day",
+  "activityCategories": [
+   "Special Events",
+   "Upcoming Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-08-16T00:00:00",
+  "seasonalEndDate": "2025-08-16T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "1368456b-55fc-4c8a-b629-f63ef016e43e",
+  "title": "New Year's Eve Countdown Experience",
+  "activityCategories": [
+   "Upcoming Events",
+   "Special Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Admission Add-On"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-12-31T00:00:00",
+  "seasonalEndDate": "2025-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "dde2728f-f5a0-4547-a656-11d3e6e0932b",
+  "title": "New Year's Eve Fireworks Spectacular",
+  "activityCategories": [
+   "Special Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-12-31T00:00:00",
+  "seasonalEndDate": "2025-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "f3fc8498-2179-48fe-8670-b38d4b7a914f",
+  "title": "Wild Adventures Opening Day",
+  "activityCategories": [
+   "Special Events",
+   "Upcoming Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2024-03-15T00:00:00",
+  "seasonalEndDate": "2024-03-15T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "1d2e1da5-39d7-434a-b38b-30bcd9e8320b",
+  "title": "Passholder Preview Night",
+  "activityCategories": [
+   "Special Events",
+   "Passholder Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-03-14T00:00:00",
+  "seasonalEndDate": "2025-03-14T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "6a195725-86c5-4c89-8009-8cc781641664",
+  "title": "Pumpkin Spice Festival",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-09-26T00:00:00",
+  "seasonalEndDate": "2026-11-01T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "de071a08-b6f0-49b4-9294-f6f5928d823c",
+  "title": "Splash Island Nights",
+  "activityCategories": [
+   "Special Events",
+   "Upcoming Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-06-05T00:00:00",
+  "seasonalEndDate": "2026-07-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "373cfbc8-6aa1-4a16-9286-3be0801dae62",
+  "title": "Splash Island Nights Passholder Kickoff Party",
+  "activityCategories": [
+   "Passholder Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-05-29T00:00:00",
+  "seasonalEndDate": "2026-05-29T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "5a15fd41-7af4-40c6-a5e4-552dc2be4620",
+  "title": "Splash Island Waterpark Opening Day",
+  "activityCategories": [
+   "Special Events",
+   "Upcoming Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-04-05T00:00:00",
+  "seasonalEndDate": "2025-04-05T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "8b13175c-144b-4f3e-863e-07fc39bb33f7",
+  "title": "Summer Nights Drone Show",
+  "activityCategories": [
+   "Special Events",
+   "Upcoming Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-07-25T00:00:00",
+  "seasonalEndDate": "2025-07-26T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "c91f7e4e-f76d-4e9a-9f1b-6617c9cf58c6",
+  "title": "Summer Splash Days",
+  "activityCategories": [
+   "Special Events",
+   "Splash Island"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-08-15T00:00:00",
+  "seasonalEndDate": "2026-09-07T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "307a2359-ae25-487f-8d40-b4f363032614",
+  "title": "Christmas with Tiger Friends",
+  "activityCategories": [
+   "WAC Entertainment",
+   "Shows"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720865798107152",
+  "longitudeForDirections": "-83.32394181880072",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2025-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "7b3bf381-bf93-4e9b-85c7-42f6dfbd4d34",
+  "title": "Mrs. Claus' Story Time",
+  "activityCategories": [
+   "WAC Entertainment",
+   "Shows"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71944704569694",
+  "longitudeForDirections": "-83.32477938592667",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "508f8a9f-f1fb-43cd-964a-8853d616a258",
+  "title": "Santa's Snow Foam Party",
+  "activityCategories": [
+   "WAC Entertainment"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71936188494648",
+  "longitudeForDirections": "-83.32457559800916",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f535cb45-70a3-4fb9-a6f7-3e4213539fac",
+  "title": "Wonder Walk",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7199205965249",
+  "longitudeForDirections": "-83.3209257455273",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "0e58a9e1-9aba-46b8-9e0c-2a1270718ca3",
+  "title": "The Miracle of Christmas - A Living Nativity",
+  "activityCategories": [
+   "WAC Entertainment",
+   "Shows"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7208456",
+  "longitudeForDirections": "-83.32346951",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "e08ef723-a5ae-4c8c-af71-d192e6f9f43e",
+  "title": "Visit with Santa",
+  "activityCategories": [
+   "WAC Entertainment",
+   "Shows"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71931385276399",
+  "longitudeForDirections": "-83.32481281972248",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "b782f905-216d-4dbb-8a13-370c246b6a3d",
+  "title": "Wild Adventures Christmas Wild & Bright",
+  "activityCategories": [
+   "Festivals",
+   "Upcoming Events",
+   "Special Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-11-21T00:00:00",
+  "seasonalEndDate": "2026-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "4a177582-569f-48f8-baf2-f961f6066ee0",
+  "title": "Campfire S'mores",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719080556531726",
+  "longitudeForDirections": "-83.3230724391331",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "16b5b7df-9f18-46d5-9ad0-829ea9068957",
+  "title": "A Very Puppet Christmas",
+  "activityCategories": [
+   "WAC Entertainment",
+   "Shows"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7198619",
+  "longitudeForDirections": "-83.3212315",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "83f97d08-370e-4b28-8d2b-40887f9f6846",
+  "title": "Candy Cane Express",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720491785745963",
+  "longitudeForDirections": "-83.32421818544596",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "72ffb11e-abdb-4456-8e07-b0f73356847b",
+  "title": "The Magic of Christmas Tree Lighting",
+  "activityCategories": [
+   "WAC Entertainment",
+   "Shows"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720254794074542",
+  "longitudeForDirections": "-83.32141146436226",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2025-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "5d055c9a-8512-4b98-a4bd-582a762240b2",
+  "title": "Rudolph and Friends Meet & Greet!",
+  "activityCategories": [
+   "WAC Entertainment",
+   "Shows"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720405193192054",
+  "longitudeForDirections": "-83.32031863696913",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "7febe771-642d-4f13-91ae-ce99670a4d21",
+  "title": "Holly Jolly Junction",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720483827045054",
+  "longitudeForDirections": "-83.3203218957019",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "e7b0cbdb-d02d-4845-886a-94ebd81d2064",
+  "title": "Carol of the Animals Lake Show",
+  "activityCategories": [
+   "WAC Entertainment",
+   "Shows"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720255720603273",
+  "longitudeForDirections": "-83.3226222254995",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "65376a47-f5f2-45ed-955f-507abcf460b7",
+  "title": "Tunnel of Stars",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72055015750505",
+  "longitudeForDirections": "-83.32365436278096",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "9342825c-70d0-4e40-b7d9-9a8aa088465d",
+  "title": "Frosted Garden",
+  "activityCategories": [
+   "WAC Entertainment"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719426375804208",
+  "longitudeForDirections": "-83.32441845114842",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "e3aa3034-b9ff-4ebc-9f70-0729003dd139",
+  "title": "Gingerbread Village",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72012016452436",
+  "longitudeForDirections": "-83.32242692928274",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2023-11-18T00:00:00",
+  "seasonalEndDate": "2023-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "4c5012b3-00d6-4357-81ef-105d97d73a9c",
+  "title": "The Spirit of Christmas",
+  "activityCategories": [
+   "WAC Entertainment",
+   "Shows"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7208456",
+  "longitudeForDirections": "-83.32346951",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "37a920b9-4cc3-4570-8ae6-3fbc3b8d2651",
+  "title": "Twinkling Timbers ",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718115277439527",
+  "longitudeForDirections": "-83.32390375969639",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "df24735f-019b-4949-97a1-169f2dd110cb",
+  "title": "Glimmer Grove ",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718888774293852",
+  "longitudeForDirections": "-83.32376856958554",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f4b5812f-e5b2-4e0d-b7c2-734bcaacdbe0",
+  "title": "Holiday Horizon Drone Show",
+  "activityCategories": [
+   "Special Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-12-20T00:00:00",
+  "seasonalEndDate": "2025-12-20T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "ba13a384-b86c-4a60-968b-d0d83c60cfa5",
+  "title": "Woodland Outpost",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "19af7ef0-7f16-4fa4-8fe1-6287750d4bdf",
+  "title": "Gingie's Kitchen Show",
+  "activityCategories": [
+   "WAC Entertainment",
+   "Shows"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": "2026-12-31T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "5a67107d-758b-4d32-a431-cb8b2faf902d",
+  "title": "Christmas Carolers",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "dedd4339-5213-4e6c-a13b-8d97bf8bf8f8",
+  "title": "Wild Food Weekends: Tater Takeover",
+  "activityCategories": [
+   "Special Events",
+   "Upcoming Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2025-08-04T00:00:00",
+  "seasonalEndDate": "2025-09-01T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "a3b72e45-a716-4f89-8003-7373a80cf063",
+  "title": "Liberty & Lights Drone Show",
+  "activityCategories": [
+   "Special Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-05-23T00:00:00",
+  "seasonalEndDate": "2026-05-23T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "cb6f6771-9c8f-419d-b578-107858ed22f4",
+  "title": "World's Largest Coaster Ride",
+  "activityCategories": [
+   "Special Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2026-06-16T00:00:00",
+  "seasonalEndDate": "2026-06-16T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "5f691ee2-d406-46d7-9d40-e69fa6b012ee",
+  "title": "NEW! Spookley’s Trick-or-Treat Trail",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71894672011206",
+  "longitudeForDirections": "-83.32299302732834",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "8a3a0814-b652-4249-9a7d-c47dc2c5fb8a",
+  "title": "Meet Spookley the Square Pumpkin ",
+  "activityCategories": [],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "1ff4b64c-b235-497f-8b3f-7857a395ce81",
+  "title": "Neon Nights 7pm-10pm",
+  "activityCategories": [
+   "Special Events"
+  ],
+  "activityListId": "4d75beb5-05e8-407f-87f8-265bd6c188b5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": null,
+  "longitudeForDirections": null,
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": "2027-06-04T00:00:00",
+  "seasonalEndDate": "2027-07-30T00:00:00",
+  "isVenue": false
+ },
+ {
+  "id": "f07083a5-61db-4cb2-b841-a228b3e34c8e",
+  "title": "Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72110366",
+  "longitudeForDirections": "-83.32009993",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "9ae7a4d9-fca2-4796-a8e2-6b44bf7b465e",
+  "title": "Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72094388",
+  "longitudeForDirections": "-83.32014386",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f80673b6-0eb0-4c17-bde1-e29cef741204",
+  "title": "Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7200887",
+  "longitudeForDirections": "-83.32076518",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "d8f31a46-29ec-4b36-8000-826dd28a3242",
+  "title": "Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72121269",
+  "longitudeForDirections": "-83.32034718",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5aed9f56-1f3c-472f-bedf-37151dd6c58e",
+  "title": "Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7212037",
+  "longitudeForDirections": "-83.32188723",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "1dd5094d-b7d5-4b74-95af-438ea28fa2d2",
+  "title": "Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7196763",
+  "longitudeForDirections": "-83.3242802",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "ae08250b-f710-4126-9291-c6d53325b059",
+  "title": "Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71834614",
+  "longitudeForDirections": "-83.32322291",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "3f2980ef-bdc8-4c4f-b9bd-686eb0b0fa2a",
+  "title": "Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71802562",
+  "longitudeForDirections": "-83.32271598",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "63236974-9f5f-4fe9-85c3-9f47faba265b",
+  "title": "Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71714151",
+  "longitudeForDirections": "-83.32275251",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "a3dc1213-c25b-4d06-92f9-d38acc68dc78",
+  "title": "Companion Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.721113035428957",
+  "longitudeForDirections": "-83.32013805675618",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c2ecee28-af21-473c-ab5d-10766ebd1549",
+  "title": "Companion Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71972584999426",
+  "longitudeForDirections": "-83.32437005717046",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "8ff34f87-d9a1-4244-a736-b5eaa840e8cd",
+  "title": "Companion Restroom",
+  "activityCategories": [],
+  "activityListId": "57d9af15-e1de-4045-8d4e-c7a0cef23285",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.717093523377656",
+  "longitudeForDirections": "-83.32268252431146",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "2c0a8902-23db-475f-b6e0-cfabb95f9bd2",
+  "title": "Wild Adventures LIVE! Amphitheater",
+  "activityCategories": [
+   "Venues"
+  ],
+  "activityListId": "2ed10062-c63d-4e76-92a7-a3e82c651763",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71915345",
+  "longitudeForDirections": "-83.32243367",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": true
+ },
+ {
+  "id": "f0a827b2-11c1-4ffb-b1cf-9dfeb5ba4803",
+  "title": "Tiger Tales Theater",
+  "activityCategories": [
+   "Venues"
+  ],
+  "activityListId": "2ed10062-c63d-4e76-92a7-a3e82c651763",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Live Show"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720865798107152",
+  "longitudeForDirections": "-83.32394181880072",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "bd9e6ae4-d951-4508-9c37-ec8497d24964",
+  "title": "Alapaha Theater",
+  "activityCategories": [],
+  "activityListId": "2ed10062-c63d-4e76-92a7-a3e82c651763",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7198619",
+  "longitudeForDirections": "-83.3212315",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "558761a9-633a-46cc-8b8c-bafa6f7c630d",
+  "title": "Tailspin Stage",
+  "activityCategories": [],
+  "activityListId": "2ed10062-c63d-4e76-92a7-a3e82c651763",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72077544",
+  "longitudeForDirections": "-83.32199334",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "9f3c3383-6fd4-47c2-a5c1-b4487f357e5a",
+  "title": "Lakeside Showplace",
+  "activityCategories": [],
+  "activityListId": "2ed10062-c63d-4e76-92a7-a3e82c651763",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.7208456",
+  "longitudeForDirections": "-83.32346951",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": true
+ },
+ {
+  "id": "54516ae4-5631-419a-b33d-b765cfb2c384",
+  "title": "Lonestar Stage",
+  "activityCategories": [],
+  "activityListId": "2ed10062-c63d-4e76-92a7-a3e82c651763",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71883028",
+  "longitudeForDirections": "-83.32298899",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5f95f8b3-6349-416e-aca1-f9a572c55112",
+  "title": "Surfside Stage",
+  "activityCategories": [],
+  "activityListId": "2ed10062-c63d-4e76-92a7-a3e82c651763",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71736373",
+  "longitudeForDirections": "-83.32206818",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "d48c137f-2c07-439b-9052-1810dd3da569",
+  "title": "Water's Edge Stage",
+  "activityCategories": [],
+  "activityListId": "2ed10062-c63d-4e76-92a7-a3e82c651763",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Live Show"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71981448",
+  "longitudeForDirections": "-83.32264222",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "cfd03daf-3777-4d85-a548-8def06c5732f",
+  "title": "Private Catering Facilities (Backstage Catering)",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Catering"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718331334760723",
+  "longitudeForDirections": "-83.32255590927977",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "dd471f27-ad10-43ff-86bd-6573d3b07432",
+  "title": "Private Catering Facilities (Wanyama)",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Catering"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71936650122515",
+  "longitudeForDirections": "-83.32472859162938",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5baf1955-41e5-43c3-9a90-db3b1f57ccaf",
+  "title": "Private Catering Facilities (The Clubhouse)",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Catering"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720410755415237",
+  "longitudeForDirections": "-83.32003847481161",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "009e2afe-067c-4572-8210-111bbb338e1e",
+  "title": "Nursing Mother Center",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72116181",
+  "longitudeForDirections": "-83.32194781",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "34342062-1a3e-4fe7-a90d-7841cb20ea7f",
+  "title": "Guest Services",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Info & Tickets"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72156653157634",
+  "longitudeForDirections": "-83.31979633487494",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "873aafa2-f883-4282-b9d8-1ce3df1a714d",
+  "title": "Concert Box Office",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Info & Tickets"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718301813192692",
+  "longitudeForDirections": "-83.32296110013783",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "978b384d-bc12-4a92-bc4c-a153f6b5fb47",
+  "title": "Lockers (Backstage Catering)",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Lockers"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.718397122547174",
+  "longitudeForDirections": "-83.32250091124664",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "fa2b715e-09a0-4882-a203-d3c5bd22fd31",
+  "title": "Lockers (Splash Island)",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Lockers"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71756732084982",
+  "longitudeForDirections": "-83.32249697504874",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "63d62176-7809-4c24-ac30-e2dd420b1c77",
+  "title": "Lockers (Discovery Outpost)",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Lockers"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720065807550135",
+  "longitudeForDirections": "-83.32081970692613",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "785b7a24-3807-46e3-aeb9-e24504d512ba",
+  "title": "Lost & Found",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Info & Tickets"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72161398682522",
+  "longitudeForDirections": "-83.31979139233272",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "07dccaa1-6262-4e3d-956f-6faf3bcad785",
+  "title": "Stroller & Wheelchair Rentals",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Strollers",
+   "Wheelchairs"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72050677055358",
+  "longitudeForDirections": "-83.31972938371072",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "030844ac-603c-4071-b110-d6a1270b6241",
+  "title": "Cash to Card Kiosk (Splash Island)",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "ATMs"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71832061974316",
+  "longitudeForDirections": "-83.3232672356392",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "f6c3c479-faf0-4df4-9bc6-b91bd2f73217",
+  "title": "Cash to Card Kiosk (Adventure Arcade)",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "ATMs"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.720211742921006",
+  "longitudeForDirections": "-83.32167931398116",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "c7bd3ba4-d9e7-4666-ae05-3f89f9d1c614",
+  "title": "Cash to Card Kiosk (The Clubhouse)",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "ATMs"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72044648198951",
+  "longitudeForDirections": "-83.31992418902641",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "3beae4dd-82af-4734-b586-6ffde865239d",
+  "title": "Cash to Card Kiosk (Safari Train)",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "ATMs"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719853737250208",
+  "longitudeForDirections": "-83.32456124336314",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "2bfc0ac5-a2a9-45a8-bc49-46947d887c0b",
+  "title": "Sensory Room",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719654510528546",
+  "longitudeForDirections": "-83.32244736332323",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "7675433a-1076-4cae-b57d-d52e6c5d054f",
+  "title": "Rentals",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72127273080627",
+  "longitudeForDirections": "-83.32030097486175",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "4a95a08b-06b3-42ab-a86f-f990951f1f36",
+  "title": "First Aid",
+  "activityCategories": [],
+  "activityListId": "7f68abcf-0298-40a7-8dc1-5573fbc858a5",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719654209270196",
+  "longitudeForDirections": "-83.322477065823",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "237402c4-b973-439a-953a-3101424b57d8",
+  "title": "Designated Smoking Area (Splash Island)",
+  "activityCategories": [],
+  "activityListId": "24074fcf-a941-47de-bc80-ef2026ea8975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Smoking Areas"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.717056225986664",
+  "longitudeForDirections": "-83.32247768130438",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "a60f5058-a7bf-4d76-810d-d71c3691cadc",
+  "title": "Designated Smoking Area (Lonestar)",
+  "activityCategories": [],
+  "activityListId": "24074fcf-a941-47de-bc80-ef2026ea8975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Smoking Areas"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.71926572658776",
+  "longitudeForDirections": "-83.32302981731947",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "bfded9cf-0c40-4c76-836e-ab0ecdd6b779",
+  "title": "Designated Smoking Area (Whirling Wildcats)",
+  "activityCategories": [],
+  "activityListId": "24074fcf-a941-47de-bc80-ef2026ea8975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Smoking Areas"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719808905812076",
+  "longitudeForDirections": "-83.3241953994602",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "67a9d27e-8f04-4dff-94b7-e51ccd16d3aa",
+  "title": "Designated Smoking Area (Brews & Bites)",
+  "activityCategories": [],
+  "activityListId": "24074fcf-a941-47de-bc80-ef2026ea8975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Smoking Areas"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.719693556851976",
+  "longitudeForDirections": "-83.3230894539621",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "80addcfc-9000-4f43-b5cd-100c2d9941c0",
+  "title": "Designated Smoking Area (Lakeside)",
+  "activityCategories": [],
+  "activityListId": "24074fcf-a941-47de-bc80-ef2026ea8975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Smoking Areas"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72055171508705",
+  "longitudeForDirections": "-83.32357049725572",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "e8ecdc75-30ce-4093-8907-f6d97b032bc3",
+  "title": "Designated Smoking Area (Century Wheel)",
+  "activityCategories": [],
+  "activityListId": "24074fcf-a941-47de-bc80-ef2026ea8975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Smoking Areas"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72125155731756",
+  "longitudeForDirections": "-83.32130648125765",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "e4b16028-142a-4ebd-bfa9-9df894d381e2",
+  "title": "Designated Smoking Area (Safari Burger)",
+  "activityCategories": [],
+  "activityListId": "24074fcf-a941-47de-bc80-ef2026ea8975",
+  "rideWaitTimeRideId": null,
+  "type": [],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72093317793478",
+  "longitudeForDirections": "-83.32005008457648",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ },
+ {
+  "id": "5790756b-7c6f-4a58-9ec6-908bbe24b410",
+  "title": "Designated Smoking Area (Front Gate)",
+  "activityCategories": [],
+  "activityListId": "24074fcf-a941-47de-bc80-ef2026ea8975",
+  "rideWaitTimeRideId": null,
+  "type": [
+   "Smoking Areas"
+  ],
+  "heightRequirement": null,
+  "latitudeForDirections": "30.72122514092186",
+  "longitudeForDirections": "-83.31960497080752",
+  "duration": null,
+  "showVenueLocation": null,
+  "seasonalStartDate": null,
+  "seasonalEndDate": null,
+  "isVenue": false
+ }
+]

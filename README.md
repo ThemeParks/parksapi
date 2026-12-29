@@ -212,6 +212,7 @@ Run `npm run dev -- --list` for the same list with categories.
 | Walibi Rhone Alpes | `walibirhonealpes` |
 | Warner Bros Movie World | `warnerbrosmovieworld` |
 | Wet N Wild Gold Coast | `wetnwildgoldcoast` |
+| Wild Adventures | `wildadventures` |
 | Worlds Of Fun | `worldsoffun` |
 | Yas Island | `yasisland` |
 | Yomiuriland | `yomiuriland` |
