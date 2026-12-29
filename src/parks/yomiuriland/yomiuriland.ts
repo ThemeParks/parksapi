@@ -14,16 +14,25 @@ const PARK_NAME = {en: 'Yomiuriland', ja: 'よみうりランド'};
 const PARK_LOCATION = {latitude: 35.6249, longitude: 139.5172};
 
 /**
+ * Items of the attraction index that are not attractions with a queue. Anything
+ * else the index lists is published, new items included.
+ *
+ * - `playpark`: a game corner, open to everybody.
+ * - `shateki`: a stall with a shooting gallery, ring toss and darts for prizes.
+ */
+const NOT_ATTRACTIONS: ReadonlySet<string> = new Set(['playpark', 'shateki']);
+
+/**
  * Attractions the wait page has been seen to list by name, with a queue or a
  * stoppage, so it is known to follow them.
  *
  * The page says of everything it does not list that the wait is under 15
  * minutes, but it says nothing different about an attraction it does not follow
- * at all. The twelve in the index that are not here (the small play areas and
- * game corners, such as `playpark`, `shateki` and `sweetscup`) were missing
- * even from the page of 28 December 2026, a peak day with 33 rows. For those
- * "not listed" is no evidence of being open, so nothing is published. One that
- * is listed later is remembered from then on (see `trackedSlugs`).
+ * at all. The ten attractions that are not here (small ones, such as `myknit`
+ * and `sweetscup`) were missing even from the page of 28 December 2026, a peak
+ * day with 33 rows. For those "not listed" is no evidence of being open, so
+ * nothing is published. One that is listed later is remembered from then on
+ * (see `trackedSlugs`).
  */
 const LISTED_SLUGS: readonly string[] = [
   'bandit', 'bunbun', 'bungee', 'cartfamily', 'carthighway', 'dinorunner', 'fight', 'frog', 'gondola',
@@ -515,7 +524,7 @@ export class Yomiuriland extends Destination {
     const resp = await bypassHttpCache(() => this.fetchAttractionIndex());
     const attractions = parseAttractionIndex(await resp.text());
     if (attractions.length === 0) throw new Error('Yomiuriland attraction index lists no attractions');
-    return attractions;
+    return attractions.filter((a) => !NOT_ATTRACTIONS.has(a.slug));
   }
 
   @cache({ttlSeconds: 60})
@@ -616,7 +625,7 @@ export class Yomiuriland extends Destination {
       if (row.slug && slugs.has(row.slug) && !joined.has(row.slug)) joined.set(row.slug, row);
       // A row that joins nothing is lost, and the attraction it meant would
       // then be read as "not listed". Say so every time.
-      else console.warn(`[Yomiuriland] Wait page row "${row.name}" (${row.text}) matches no attraction`);
+      else if (!NOT_ATTRACTIONS.has(row.slug)) console.warn(`[Yomiuriland] Wait page row "${row.name}" (${row.text}) matches no attraction`);
     }
     return joined;
   }

@@ -75,7 +75,7 @@ describe('attraction index', () => {
   test('entities sit under the park, with Japanese names', async () => {
     const {park} = stubbedPark();
     const entities = byId(await park.getEntities());
-    expect(entities.size).toBe(45); // destination, park, 43 attractions
+    expect(entities.size).toBe(43); // destination, park, 41 attractions
     expect(entities.get('yomiuriland-park')).toMatchObject({entityType: 'PARK', timezone: 'Asia/Tokyo'});
     expect(entities.get('bandit')).toMatchObject({
       entityType: 'ATTRACTION',
@@ -86,11 +86,23 @@ describe('attraction index', () => {
     });
   });
 
+  test('the game corner and the prize stall are not attractions; anything new on the index is', async () => {
+    const item = index.slice(index.indexOf('<li class="yl-attractions__item">'), index.indexOf('</li>') + 5);
+    const added = item.replaceAll('lipovitan', 'brand-new').replace('リポビタンロケット☆ルナ', '新アトラクション');
+    const withNew = index.replace(item, item + added);
+    expect(withNew).not.toBe(index);
+    const entities = byId(await stubbedPark({index: withNew}).park.getEntities());
+    expect(entities.size).toBe(44);
+    expect(entities.has('playpark')).toBe(false);
+    expect(entities.has('shateki')).toBe(false);
+    expect(entities.get('brand-new')).toMatchObject({entityType: 'ATTRACTION'});
+  });
+
   test('an index with no attractions on it is a failure and is not kept', async () => {
     const {park} = stubbedPark({index: '<html><body>maintenance</body></html>'});
     await expect(park.getEntities()).rejects.toThrow(/no attractions/);
     park.fetchAttractionIndex = (async () => ({text: async () => index})) as any;
-    expect(await park.getEntities()).toHaveLength(45);
+    expect(await park.getEntities()).toHaveLength(43);
   });
 
   test('missing settings are errors that name the setting', async () => {
@@ -268,10 +280,10 @@ describe('live data', () => {
   });
 
   describe('attractions the page has never listed', () => {
-    // Small play areas and games. The page's "everything else is under 15
+    // Small attractions. The page's "everything else is under 15
     // minutes" cannot be told apart from "not on this page at all" for them.
     const NEVER_LISTED = ['myracing', 'customgarage', 'spindrive', 'tamagoro', 'gogotorokko', 'nobottower',
-      'myknit', 'playpark', 'shateki', 'sweetscup', 'keshippy', 'rescure'];
+      'myknit', 'sweetscup', 'keshippy', 'rescure'];
 
     test.each([
       ['open', waitOpen], ['before opening', waitBeforeOpen], ['after closing', waitEnded], ['on a closed day', waitClosedDay],
@@ -304,6 +316,18 @@ describe('live data', () => {
       CacheLib.clearAll();
       expect(byId(await stubbedPark({wait: waitEnded}).park.getLiveData()).get('sweetscup')).toMatchObject({status: 'CLOSED'});
     });
+  });
+
+  test('a row for the game corner or the prize stall is left out without a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const row = (slug: string, name: string) => `<li class="wait_time"><a href="/attraction/${slug}.html"><div class="name">${name}</div><div class="status">30分</div></a></li>`;
+    const listed = waitOpen.replace('<li class="suspend', `${row('playpark', 'プレイパーク')}${row('shateki', 'SHATEKI')}<li class="suspend`);
+    expect(parseWaitPage(listed).rows).toHaveLength(18);
+    const live = byId(await stubbedPark({wait: listed}).park.getLiveData());
+    expect(live.size).toBe(31);
+    expect(live.has('playpark')).toBe(false);
+    expect(live.has('shateki')).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
   });
 
   test('the workshops the page lists beside the attractions are left out without a warning', async () => {
