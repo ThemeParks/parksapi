@@ -84,8 +84,12 @@ describe('wait page', () => {
     expect(page.rows.find((r) => r.nameJa === 'キッズバイク フィールド')).toMatchObject({nameEn: 'KIDS BIKE Field', band: 20});
     // The page's own row numbers are not ids: two rows carry the same circled number.
     expect(new Set(page.rows.map((r) => r.row)).size).toBe(15);
-    expect(page.suspended).toEqual(['森の教習所']);
-    expect(page.lastEntryEnded).toEqual(['メガジップライン つばさ', 'チャレンジカート']);
+    // The two lists name an attraction as the table does, in both languages.
+    expect(page.suspended).toEqual([{nameJa: '森の教習所', nameEn: 'Forest Driving School'}]);
+    expect(page.lastEntryEnded).toEqual([
+      {nameJa: 'メガジップライン つばさ', nameEn: 'Mega Zipline, Tsubasa'},
+      {nameJa: 'チャレンジカート', nameEn: 'Challenge Kart'},
+    ]);
   });
 
   test('the Suzuka page dated tomorrow: twenty-nine rows, every one at the floor of the band', () => {
@@ -134,12 +138,13 @@ describe('roster', () => {
       nameJa: 'キッズバイク フィールド', nameEn: 'KIDS BIKE Field', row: 12,
     });
 
-    // Not on the wait page: the guide's own title, and no Latin name.
+    // Not on the wait page at all: the guide's own title, and no Latin name.
     expect(attractions.find((a) => a.id === 'mobilityresortmotegi_event-jet')).toEqual({
       id: 'mobilityresortmotegi_event-jet', nameJa: 'HondaJet 搭乗体験', nameEn: null, link: 'event-jet', row: null,
     });
-    expect(attractions.find((a) => a.id === 'mobilityresortmotegi_tsubasa')).toMatchObject({nameJa: 'メガジップライン つばさ', nameEn: null, row: null});
-    expect(attractions.find((a) => a.id === 'mobilityresortmotegi_challenge')).toMatchObject({nameJa: 'チャレンジカート', row: null});
+    // Off the table but on the page, in a list: the Latin name from the list.
+    expect(attractions.find((a) => a.id === 'mobilityresortmotegi_tsubasa')).toMatchObject({nameJa: 'メガジップライン つばさ', nameEn: 'Mega Zipline, Tsubasa', row: null});
+    expect(attractions.find((a) => a.id === 'mobilityresortmotegi_challenge')).toMatchObject({nameJa: 'チャレンジカート', nameEn: 'Challenge Kart', row: null});
 
     // Fifteen on the wait page, ten only on the guide, and no two ids alike.
     expect(attractions.filter((a) => a.row !== null)).toHaveLength(15);

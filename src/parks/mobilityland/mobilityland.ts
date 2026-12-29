@@ -52,15 +52,21 @@ export type MobilitylandWaitRow = {
   band: number | null;
 };
 
+/** An attraction as one of the page's two lists names it. */
+export type MobilitylandListedName = {
+  nameJa: string;
+  nameEn: string | null;
+};
+
 /** A wait page as the park prints it. */
 export type MobilitylandWaitPage = {
   /** The date line, as MM-DD. Null when the page carries none. */
   monthDay: string | null;
   rows: MobilitylandWaitRow[];
-  /** Attractions the page lists as not running, by their Japanese names. */
-  suspended: string[];
-  /** Attractions the page lists as no longer admitting, by their Japanese names. */
-  lastEntryEnded: string[];
+  /** Attractions the page lists as not running. */
+  suspended: MobilitylandListedName[];
+  /** Attractions the page lists as no longer admitting. */
+  lastEntryEnded: MobilitylandListedName[];
 };
 
 /**
@@ -128,13 +134,13 @@ export function parseWaitPage(html: string): MobilitylandWaitPage {
     });
   }
 
-  const list = (id: string): string[] => {
+  const list = (id: string): MobilitylandListedName[] => {
     const block = html.match(new RegExp(`<div id="${id}">([\\s\\S]*?)</div>`))?.[1] ?? '';
-    const names: string[] = [];
+    const names: MobilitylandListedName[] = [];
     for (const line of block.split(/<br\s*\/?>/).map(flat)) {
       // A notice about the day comes first, in lenticular brackets.
       const name = splitName(line.replace(/^・/, '').replace(/^【[^】]*】/, ''));
-      if (name.nameEn !== null) names.push(name.nameJa);
+      if (name.nameEn !== null) names.push({nameJa: name.nameJa, nameEn: name.nameEn});
     }
     return names;
   };
@@ -186,6 +192,7 @@ const MOTEGI_NOT_OPERATING: ReadonlySet<string> = new Set(['forest-driving-schoo
  */
 export function motegiAttractions(guideHtml: string, page: MobilitylandWaitPage): MobilitylandAttraction[] {
   const rowsByLink = new Map(page.rows.map((row) => [row.link, row]));
+  const listedByName = listedNames(page);
   const attractions: MobilitylandAttraction[] = [];
   for (const item of guideHtml.matchAll(/<li class="guide-items"[^>]*>([\s\S]*?)<\/li>/g)) {
     const title = item[1].match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] ?? '';
@@ -193,10 +200,11 @@ export function motegiAttractions(guideHtml: string, page: MobilitylandWaitPage)
     const link = linkKey(decodeHtmlEntities(href));
     if (!link || MOTEGI_NOT_OPERATING.has(link)) continue;
     const row = rowsByLink.get(link) ?? null;
+    const nameJa = row?.nameJa ?? flat(title);
     attractions.push({
       id: `${MOTEGI_ID}_${link}`,
-      nameJa: row?.nameJa ?? flat(title),
-      nameEn: row?.nameEn ?? null,
+      nameJa,
+      nameEn: row?.nameEn ?? listedByName.get(nameKey(nameJa)) ?? null,
       link,
       row: row?.row ?? null,
     });
@@ -216,6 +224,7 @@ export function motegiAttractions(guideHtml: string, page: MobilitylandWaitPage)
 export function suzukaAttractions(list: unknown, page: MobilitylandWaitPage): MobilitylandAttraction[] {
   const items = Array.isArray(list) ? list : (list as {list?: unknown} | null)?.list;
   if (!Array.isArray(items)) throw new Error('Suzuka attraction list has no attractions');
+  const listedByName = listedNames(page);
   const attractions: MobilitylandAttraction[] = [];
   for (const item of items) {
     const {id, name, link} = (item ?? {}) as {id?: unknown; name?: unknown; link?: unknown};
@@ -225,7 +234,7 @@ export function suzukaAttractions(list: unknown, page: MobilitylandWaitPage): Mo
     attractions.push({
       id: `${SUZUKA_ID}_${id}`,
       nameJa: name,
-      nameEn: row?.nameEn ?? null,
+      nameEn: row?.nameEn ?? listedByName.get(nameKey(name)) ?? null,
       link: key,
       row: row?.row ?? null,
     });
@@ -453,6 +462,11 @@ function nameKey(name: string): string {
   return name.replace(/[\s\u3000]/g, '').replace(/[（）()]/g, '');
 }
 
+/** The Latin name the page's two lists give an attraction, by the Japanese name they give it under. */
+function listedNames(page: MobilitylandWaitPage): Map<string, string | null> {
+  return new Map([...page.lastEntryEnded, ...page.suspended].map((name) => [nameKey(name.nameJa), name.nameEn]));
+}
+
 /** A row that is booked rather than queued: the park says how to book it where another row says how long the ride takes. */
 function isBooked(note: string): boolean {
   return /予約/.test(note);
@@ -499,11 +513,11 @@ export function mobilitylandLiveData(attractions: MobilitylandAttraction[], page
   // The two lists name attractions and do not link them.
   const byName = new Map(attractions.map((attraction) => [nameKey(attraction.nameJa), attraction]));
   for (const name of page.lastEntryEnded) {
-    const attraction = byName.get(nameKey(name));
+    const attraction = byName.get(nameKey(name.nameJa));
     if (attraction) push(attraction, {status: 'CLOSED'} as LiveData);
   }
   for (const name of page.suspended) {
-    const attraction = byName.get(nameKey(name));
+    const attraction = byName.get(nameKey(name.nameJa));
     if (attraction) push(attraction, {status: window === 'closed' ? 'CLOSED' : 'DOWN'} as LiveData);
   }
   return out;
@@ -700,8 +714,8 @@ export class MobilityResortMotegi extends MobilitylandBase {
 }
 
 /**
- * Suzuka Circuit Park, called Motopia until 2026. Its attractions are a list
- * of its own site, and its hours the calendar on its ticket page.
+ * Suzuka Circuit Park, formerly Motopia. Its attractions are a list of its own
+ * site, and its hours the calendar on its ticket page.
  */
 @destinationController({category: 'Honda Mobilityland'})
 export class SuzukaCircuitPark extends MobilitylandBase {
