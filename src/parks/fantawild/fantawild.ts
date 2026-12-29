@@ -686,8 +686,7 @@ export class Fantawild extends Destination {
    * shrunken one.
    */
   async getStableRoster(parkId: number, timezone: string): Promise<FantawildItem[]> {
-    const cacheKey = `${this.getCacheKeyPrefix()}:roster:v1:${parkId}`;
-    const cached = (CacheLib.get(cacheKey) ?? []) as FantawildItem[];
+    const cached = this.knownRoster(parkId);
     let fresh: FantawildItem[];
     try {
       fresh = await this.getItems(parkId, timezone);
@@ -709,9 +708,18 @@ export class Fantawild extends Destination {
     // expire and the next call establishes the smaller roster as the
     // new baseline.
     if (merged.length >= cached.length) {
-      CacheLib.set(cacheKey, merged, 60 * 60 * 24 * 7);
+      CacheLib.set(this.rosterKey(parkId), merged, 60 * 60 * 24 * 7);
     }
     return merged;
+  }
+
+  private rosterKey(parkId: number): string {
+    return `${this.getCacheKeyPrefix()}:roster:v1:${parkId}`;
+  }
+
+  /** The roster getStableRoster last stored for a park, or none. Asks nobody. */
+  private knownRoster(parkId: number): FantawildItem[] {
+    return (CacheLib.get(this.rosterKey(parkId)) ?? []) as FantawildItem[];
   }
 
   /**
@@ -741,19 +749,24 @@ export class Fantawild extends Destination {
 
   /**
    * Run `build` for every park and join the results. A park that rejects is
-   * left out and named in a warning, so its last published values stand and the
-   * other parks are unaffected. When every park rejects, so does this: an empty
-   * answer would look like a good one.
+   * left out, named in a warning and listed in `failed`, so its last published
+   * values stand and the other parks are unaffected. When every park rejects, so
+   * does this: an empty answer would look like a good one.
    */
-  private async forEachPark<T>(what: string, build: (park: FantawildParkConfig) => Promise<T[]>): Promise<T[]> {
+  private async forEachPark<T>(
+    what: string,
+    build: (park: FantawildParkConfig) => Promise<T[]>,
+  ): Promise<{rows: T[]; failed: FantawildParkConfig[]}> {
     const results = await Promise.allSettled(FANTAWILD_PARKS.map(build));
-    const out: T[] = [];
+    const rows: T[] = [];
+    const failed: FantawildParkConfig[] = [];
     const failures: string[] = [];
     results.forEach((result, i) => {
       if (result.status === 'fulfilled') {
-        out.push(...result.value);
+        rows.push(...result.value);
         return;
       }
+      failed.push(FANTAWILD_PARKS[i]);
       const reason = result.reason instanceof Error ? result.reason.message : String(result.reason);
       // An HTTP error's later lines repeat the request; the first says what failed.
       failures.push(`${FANTAWILD_PARKS[i].name}: ${reason.split('\n')[0]}`);
@@ -764,7 +777,42 @@ export class Fantawild extends Destination {
     if (failures.length > 0) {
       console.warn(`[Fantawild] no ${what} for ${failures.length} of ${FANTAWILD_PARKS.length} parks this run. ${failures.join('; ')}`);
     }
-    return out;
+    return {rows, failed};
+  }
+
+  /** See {@link withheldIds}. Replaced whole when a live-data run finishes, never edited. */
+  private withheldRides: ReadonlySet<string> = new Set();
+
+  /**
+   * The rides and shows left out of the last finished live-data run because
+   * their park could not be read.
+   *
+   * A ride missing from live data can mean two things: the park no longer has
+   * it, or nobody could ask. This names the second kind, so a caller can keep
+   * those rides' last values, open or closed, instead of taking them as gone.
+   * A park that answered is never in it, whatever it answered.
+   *
+   * Read it straight after `getLiveData()` resolves. A run in which every park
+   * fails rejects, and leaves the list as it was.
+   */
+  withheldIds(): ReadonlySet<string> {
+    return this.withheldRides;
+  }
+
+  /**
+   * The ids `buildLiveData` would publish for a park, from its known roster
+   * alone (no request). Empty for a park with no known roster: one that has
+   * never been read, or not for as long as the roster is kept.
+   */
+  private knownLiveIds(parkId: number): string[] {
+    return this.knownRoster(parkId)
+      .filter(item => this.hasLiveRow(item))
+      .map(item => this.attractionIdFor(parkId, item.id));
+  }
+
+  /** Whether a roster item gets a live row. A paid add-on is not an entity (see buildEntityList). */
+  private hasLiveRow(item: FantawildItem): boolean {
+    return !!item.id && !isValueAddedService(item.itemName);
   }
 
   /**
@@ -921,7 +969,7 @@ export class Fantawild extends Destination {
 
   @reusable()
   protected async buildLiveData(): Promise<LiveData[]> {
-    return this.forEachPark('live data', async park => {
+    const {rows, failed} = await this.forEachPark('live data', async park => {
       // Fetch fresh items + stable roster + schedule in parallel.
       //   - fresh: drives status mapping for rides the API knows about
       //     right now (waitTime, itemOpened, statusStr).
@@ -930,7 +978,8 @@ export class Fantawild extends Destination {
       //     keeps a consistent ride count + statuses even during overnight
       //     pruning.
       // Any of the three failing leaves the park out of this run: without the
-      // item list or the hours, every ride would read CLOSED.
+      // item list or the hours, every ride would read CLOSED. Its known rides
+      // are then named by withheldIds().
       const [fresh, roster, schedule] = await Promise.all([
         this.getItems(park.parkId, park.timezone),
         this.getStableRoster(park.parkId, park.timezone),
@@ -944,9 +993,7 @@ export class Fantawild extends Destination {
       const freshById = new Map(fresh.filter(f => f.id).map(f => [f.id, f]));
       const out: LiveData[] = [];
       for (const rosterItem of roster) {
-        if (!rosterItem.id) continue;
-        // Not an entity (see buildEntityList), so no live row either.
-        if (isValueAddedService(rosterItem.itemName)) continue;
+        if (!this.hasLiveRow(rosterItem)) continue;
         const item = freshById.get(rosterItem.id);
         // Ride is in the stable roster but missing from this tick's fresh
         // response → upstream is pruning it (overnight / closed-today). Emit
@@ -988,13 +1035,16 @@ export class Fantawild extends Destination {
       }
       return out;
     });
+    this.withheldRides = new Set(failed.flatMap(park => this.knownLiveIds(park.parkId)));
+    return rows;
   }
 
   @reusable()
   protected async buildSchedules(): Promise<EntitySchedule[]> {
-    return this.forEachPark('opening hours', async park => {
+    const {rows} = await this.forEachPark('opening hours', async park => {
       const schedule = await this.getSchedule(park.parkId, park.timezone);
       return [{id: this.parkIdFor(park.parkId), schedule} as EntitySchedule];
     });
+    return rows;
   }
 }
