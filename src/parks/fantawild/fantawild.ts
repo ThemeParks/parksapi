@@ -205,7 +205,10 @@ export interface FantawildItem {
 }
 
 export interface FantawildItemListResponse {
+  /** The items. Empty for a park closed for the day; missing when the API reports an error. */
   data?: FantawildItem[];
+  /** 0 for a good answer. The API reports its own errors with HTTP 200 and a negative code here. */
+  code?: number;
 }
 
 // ── Parsers ─────────────────────────────────────────────────────────────────
@@ -626,8 +629,14 @@ export class Fantawild extends Destination {
   // ── Cached parsed data ────────────────────────────────────────────────────
 
   /**
-   * Fetch + return the parsed item list for one park. Returns [] on failure
-   * so an outage on one park doesn't take out the whole 50-park sweep.
+   * Fetch + return the parsed item list for one park.
+   *
+   * Rejects when the request fails or the answer is not a good one. An empty
+   * list must mean the park listed nothing (parks closed for the day do), since
+   * every known ride missing from it is published CLOSED. The API reports its
+   * own errors with HTTP 200 and no `data`, so the body is checked too. A
+   * rejected @cache call is not stored, so the next run asks again. Callers
+   * keep one park's failure from reaching the other parks.
    *
    * Cached 60s by `parkId` — `buildEntityList` and `buildLiveData` both
    * call this for every park on the same tick; this @cache is the only
@@ -639,24 +648,14 @@ export class Fantawild extends Destination {
    */
   @cache({ttlSeconds: 60, cacheVersion: 1})
   async getItems(parkId: number, timezone: string): Promise<FantawildItem[]> {
-    try {
-      const resp = await this.fetchItemBusinessList(parkId, timezone);
-      const json = await resp.json() as FantawildItemListResponse;
-      return json?.data ?? [];
-    } catch {
-      return [];
+    const resp = await this.fetchItemBusinessList(parkId, timezone);
+    const json = await resp.json() as FantawildItemListResponse | null;
+    if (!Array.isArray(json?.data) || (json.code !== undefined && json.code !== 0)) {
+      throw new Error(`Fantawild: the item list answer for park ${parkId} is not a list (code ${json?.code})`);
     }
+    return json.data;
   }
 
-  /**
-   * Fetch + parse the next ~7-10 days of opening hours for one park.
-   *
-   * Dynamic cache TTL: 6h for a populated result (BusinessTime is a
-   * forward-looking calendar that rarely changes intra-day, so a long TTL
-   * cuts wasted parse work and CDN traffic across a 50-park sweep);
-   * 60s if the result is empty — a transient CDN/parse failure shouldn't
-   * stick around as a fabricated zero-day schedule for hours.
-   */
   /**
    * Stable per-park roster — the entity list that survives upstream roster
    * shrinkage. Merges fresh + cached by `id`; persists the merged result
@@ -667,8 +666,10 @@ export class Fantawild extends Destination {
    *
    *   1. Fantawild's overnight CMS prune (00:00-09:00 China time) where
    *      ~20 parks lose between 1 ride and their entire roster.
-   *   2. Slow-API timeouts that fabricate empty rosters from
-   *      `getItems` returning `[]` on catch.
+   *   2. Requests that fail or time out. The known roster is then returned as
+   *      it stands and its life is not extended. With no known roster the
+   *      failure is passed on: a park published with no rides reads
+   *      downstream as every ride removed.
    *   3. Scheduled day-closures (`activated:false` in BusinessTime) where
    *      a park returns 0 items for the whole day.
    *
@@ -685,9 +686,14 @@ export class Fantawild extends Destination {
    * shrunken one.
    */
   async getStableRoster(parkId: number, timezone: string): Promise<FantawildItem[]> {
-    const fresh = await this.getItems(parkId, timezone);
-    const cacheKey = `${this.getCacheKeyPrefix()}:roster:v1:${parkId}`;
-    const cached = (CacheLib.get(cacheKey) ?? []) as FantawildItem[];
+    const cached = this.knownRoster(parkId);
+    let fresh: FantawildItem[];
+    try {
+      fresh = await this.getItems(parkId, timezone);
+    } catch (err) {
+      if (cached.length === 0) throw err;
+      return cached;
+    }
 
     // Merge by id: new items in fresh are always added; cached items kept
     // even when fresh omits them. Fresh values overwrite cached on
@@ -702,23 +708,111 @@ export class Fantawild extends Destination {
     // expire and the next call establishes the smaller roster as the
     // new baseline.
     if (merged.length >= cached.length) {
-      CacheLib.set(cacheKey, merged, 60 * 60 * 24 * 7);
+      CacheLib.set(this.rosterKey(parkId), merged, 60 * 60 * 24 * 7);
     }
     return merged;
   }
 
+  private rosterKey(parkId: number): string {
+    return `${this.getCacheKeyPrefix()}:roster:v1:${parkId}`;
+  }
+
+  /** The roster getStableRoster last stored for a park, or none. Asks nobody. */
+  private knownRoster(parkId: number): FantawildItem[] {
+    return (CacheLib.get(this.rosterKey(parkId)) ?? []) as FantawildItem[];
+  }
+
+  /**
+   * Fetch + parse the next ~7-10 days of opening hours for one park.
+   *
+   * Rejects when the request fails or the answer carries no day list, and
+   * nothing is stored then: no hours means the park is shut, so a failure must
+   * not be answered with an empty calendar.
+   *
+   * Dynamic cache TTL: 6h for a populated result (BusinessTime is a
+   * forward-looking calendar that rarely changes intra-day, so a long TTL
+   * cuts wasted parse work and CDN traffic across a 50-park sweep); 60s for a
+   * calendar the park has left empty, so new hours are picked up quickly.
+   */
   @cache({
     callback: (result: ScheduleEntry[]) => result.length === 0 ? 60 : 60 * 60 * 6,
     cacheVersion: 1,
   })
   async getSchedule(parkId: number, timezone: string): Promise<ScheduleEntry[]> {
-    try {
-      const resp = await this.fetchBusinessTime(parkId);
-      const json = await resp.json() as FantawildBusinessTimeResponse;
-      return parseBusinessTime(json, timezone);
-    } catch {
-      return [];
+    const resp = await this.fetchBusinessTime(parkId);
+    const json = await resp.json() as FantawildBusinessTimeResponse | null;
+    if (!Array.isArray(json?.value)) {
+      throw new Error(`Fantawild: the opening hours answer for park ${parkId} has no day list`);
     }
+    return parseBusinessTime(json, timezone);
+  }
+
+  /**
+   * Run `build` for every park and join the results. A park that rejects is
+   * left out, named in a warning and listed in `failed`, so its last published
+   * values stand and the other parks are unaffected. When every park rejects, so
+   * does this: an empty answer would look like a good one.
+   */
+  private async forEachPark<T>(
+    what: string,
+    build: (park: FantawildParkConfig) => Promise<T[]>,
+  ): Promise<{rows: T[]; failed: FantawildParkConfig[]}> {
+    const results = await Promise.allSettled(FANTAWILD_PARKS.map(build));
+    const rows: T[] = [];
+    const failed: FantawildParkConfig[] = [];
+    const failures: string[] = [];
+    results.forEach((result, i) => {
+      if (result.status === 'fulfilled') {
+        rows.push(...result.value);
+        return;
+      }
+      failed.push(FANTAWILD_PARKS[i]);
+      const reason = result.reason instanceof Error ? result.reason.message : String(result.reason);
+      // An HTTP error's later lines repeat the request; the first says what failed.
+      failures.push(`${FANTAWILD_PARKS[i].name}: ${reason.split('\n')[0]}`);
+    });
+    if (failures.length === FANTAWILD_PARKS.length) {
+      throw new Error(`Fantawild: ${what} failed for all ${failures.length} parks. First: ${failures[0]}`);
+    }
+    if (failures.length > 0) {
+      console.warn(`[Fantawild] no ${what} for ${failures.length} of ${FANTAWILD_PARKS.length} parks this run. ${failures.join('; ')}`);
+    }
+    return {rows, failed};
+  }
+
+  /** See {@link withheldIds}. Replaced whole when a live-data run finishes, never edited. */
+  private withheldRides: ReadonlySet<string> = new Set();
+
+  /**
+   * The rides and shows left out of the last finished live-data run because
+   * their park could not be read.
+   *
+   * A ride missing from live data can mean two things: the park no longer has
+   * it, or nobody could ask. This names the second kind, so a caller can keep
+   * those rides' last values, open or closed, instead of taking them as gone.
+   * A park that answered is never in it, whatever it answered.
+   *
+   * Read it straight after `getLiveData()` resolves. A run in which every park
+   * fails rejects, and leaves the list as it was.
+   */
+  withheldIds(): ReadonlySet<string> {
+    return this.withheldRides;
+  }
+
+  /**
+   * The ids `buildLiveData` would publish for a park, from its known roster
+   * alone (no request). Empty for a park with no known roster: one that has
+   * never been read, or not for as long as the roster is kept.
+   */
+  private knownLiveIds(parkId: number): string[] {
+    return this.knownRoster(parkId)
+      .filter(item => this.hasLiveRow(item))
+      .map(item => this.attractionIdFor(parkId, item.id));
+  }
+
+  /** Whether a roster item gets a live row. A paid add-on is not an entity (see buildEntityList). */
+  private hasLiveRow(item: FantawildItem): boolean {
+    return !!item.id && !isValueAddedService(item.itemName);
   }
 
   /**
@@ -875,7 +969,7 @@ export class Fantawild extends Destination {
 
   @reusable()
   protected async buildLiveData(): Promise<LiveData[]> {
-    const perPark = await Promise.all(FANTAWILD_PARKS.map(async park => {
+    const {rows, failed} = await this.forEachPark('live data', async park => {
       // Fetch fresh items + stable roster + schedule in parallel.
       //   - fresh: drives status mapping for rides the API knows about
       //     right now (waitTime, itemOpened, statusStr).
@@ -883,6 +977,9 @@ export class Fantawild extends Destination {
       //     in here but missing from `fresh` get CLOSED so the live data
       //     keeps a consistent ride count + statuses even during overnight
       //     pruning.
+      // Any of the three failing leaves the park out of this run: without the
+      // item list or the hours, every ride would read CLOSED. Its known rides
+      // are then named by withheldIds().
       const [fresh, roster, schedule] = await Promise.all([
         this.getItems(park.parkId, park.timezone),
         this.getStableRoster(park.parkId, park.timezone),
@@ -896,14 +993,12 @@ export class Fantawild extends Destination {
       const freshById = new Map(fresh.filter(f => f.id).map(f => [f.id, f]));
       const out: LiveData[] = [];
       for (const rosterItem of roster) {
-        if (!rosterItem.id) continue;
-        // Not an entity (see buildEntityList), so no live row either.
-        if (isValueAddedService(rosterItem.itemName)) continue;
+        if (!this.hasLiveRow(rosterItem)) continue;
         const item = freshById.get(rosterItem.id);
         // Ride is in the stable roster but missing from this tick's fresh
-        // response → upstream is pruning it (overnight / closed-today /
-        // timeout). Emit CLOSED so the entity stays in the live data and
-        // reflects that it is not running right now.
+        // response → upstream is pruning it (overnight / closed-today). Emit
+        // CLOSED so the entity stays in the live data and reflects that it is
+        // not running right now.
         if (!item) {
           out.push({
             id: this.attractionIdFor(park.parkId, rosterItem.id),
@@ -939,16 +1034,17 @@ export class Fantawild extends Destination {
         out.push(ld);
       }
       return out;
-    }));
-    return perPark.flat();
+    });
+    this.withheldRides = new Set(failed.flatMap(park => this.knownLiveIds(park.parkId)));
+    return rows;
   }
 
   @reusable()
   protected async buildSchedules(): Promise<EntitySchedule[]> {
-    const out = await Promise.all(FANTAWILD_PARKS.map(async park => {
+    const {rows} = await this.forEachPark('opening hours', async park => {
       const schedule = await this.getSchedule(park.parkId, park.timezone);
-      return {id: this.parkIdFor(park.parkId), schedule} as EntitySchedule;
-    }));
-    return out;
+      return [{id: this.parkIdFor(park.parkId), schedule} as EntitySchedule];
+    });
+    return rows;
   }
 }
