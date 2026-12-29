@@ -1,0 +1,228 @@
+<!-- SYNTHETIC: a copy of motegi-wait-after-close-2026-12-29.html with its date line changed to 30 December 2026 and some bands changed, so that in-hours behaviour can be tested before a real in-hours page has been captured. -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <title>モビリティリゾートもてぎ 本日のアトラクション営業案内</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-param" content="authenticity_token" />
+<meta name="csrf-token" content="[blanked: a session token of the page, not needed here]" />
+  <script src="/assets/application-a1803781b639761e3fdfe5a110033e7aa81e05ea95f84e410517d2f183ff306d.js"></script>
+  <link href='https://fonts.googleapis.com/css?family=Open+Sans:700' rel='stylesheet' type='text/css'>
+  <link rel="stylesheet" type="text/css" href="/css/reset.css">
+  <link rel="stylesheet" type="text/css" href="/css/motegi_attraction.css">
+</head>
+
+<body>
+  <div id="motegi_attraction">
+    <header>
+      <div id="logo"><img src="/img/motegi_attraction/logo.png?20220126"  alt="motegi"/></div>
+      <h1><img src="/img/motegi_attraction/ttl.png?220311"  alt="アトラクション営業案内"/>
+        <p>12月30日（水）</p>
+      </h1>
+    </header>
+    <div id="suspend">
+      <h2><img src="/img/motegi_attraction/suspend.png" alt="運休アトラクション"/></h2>
+        <p>
+            ・【2026年10月12日（月）をもちまして営業を終了いたしました】④森の教習所(Forest Driving School)　乗車時間:約5分<br>
+        </p>
+    </div><!-- /#suspend -->
+    <div id="closed">
+      <h2><img src="/img/motegi_attraction/closed.png" alt="新規受付終了アトラクション"/></h2>
+        <p>
+            ・②メガジップライン つばさ(Mega Zipline, Tsubasa)　当日事前予約・現地受付<br>
+            ・⑦チャレンジカート(Challenge Kart)　WEB予約または当日現地受付<br>
+        </p>
+    </div><!-- /#closed -->
+    <div id="atrc">
+      <div class="comment">
+        <h2><b>・その他のご案内(Other Information)・待ち時間情報(Waiting Information)</h2><br>  
+<b><font size="+1">●パーク(Park)</font></b><br>
+ 天候状況により、営業内容が変更となる場合がございます。 あらかじめご了承ください。<br>
+<br> 
+<b><font size="+1">●ハローウッズ(Hello Woods)<br></font> </b>
+①森のファミリーウォークTEKUTEKU　最終受付 15:30<br> 
+　Family Walk TEKUTEKU　Final Reception Time 15:30<br> 
+
+⑪空のアスレチックひろば　KONOMI　冒険開始時間<br>
+   9:45、10:15、10:45、11:15、11:45、12:15、12:45、13:15、13:45<br>
+   14:15、14:45、15:15、15:45、16:15 <br>
+<br>
+⑫巨大ネットの森　SUMIKA　冒険開始時間<br>
+  10:00、10:45、11:30、12:15、13:00、13:45、14:30、15:15、16:00<br>
+ 
+      </div>
+      <div style="text-align: right">
+        <form id="sortform" action="">
+          <select id="sortorder" name="sortorder">
+            <option value="number">番号順</option>
+            <option value="waiting_minutes_asc">待ち時間が短い順</option>
+            <option value="waiting_minutes_desc">待ち時間が長い順</option>
+          </select>
+        </form>
+        <script>
+          const sortorder = "number";
+          $(function(){
+            $('#sortorder')
+              .val(sortorder)
+              .on('change', function(){
+                $('#sortform').trigger('submit');
+            });
+          });
+        </script>
+      </div>
+      <table class="waiting">
+            <tr class="attraction01">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/hellowoods/program/#tekuteku">①森のファミリーウォーク TEKUTEKU(Forest Family Walk TEKUTEKU)　所要時間：:約30分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">5</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction02">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/hellowoods/zip-line/musasabi.html">①森のジップライン ムササビ(Forest Zipline, Musasabi)　当日事前予約・現地受付</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">0</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction04">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/park/attractions/deb-den-walk.html">③おさんぽでんでん(Denden Walk ) 乗車時間:約2分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction06">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/park/attractions/wild-racer.html">⑤ワイルドレーサー(Wild Racer)　乗車時間:約5分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">15</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction07">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/park/attractions/dekoboko.html">⑥オフロードアドベンチャー DEKOBOKO(Off-Road Adventure DEKOBOKO)　乗車時間:約5分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">20</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction09">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/park/attractions/racingkart/">⑦レーシングカート(Racing Kart)　WEB予約または当日現地受付</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">0</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction10">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/park/attractions/bun-bun-scooter.html">⑧ぶんぶんスクーター(Bunbun Scooter)　乗車時間:約5分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction11">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/park/attractions/rindobike.html?bike=1">⑨オフロードツーリングRINDO BIKE（Off-road Touring  RINDO BIKE）　所要時間【準備・説明・走行】:約20分　</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">45</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction12">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/park/attractions/rindobike.html?bike=2">⑨キッズバイク フィールド（KIDS BIKE Field ）　所要時間【準備・説明・走行】:約25分　</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">20</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction13">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/park/attractions/motoracer.html">⑩モトレーサー(Moto Racer)　所要時間【準備・説明・走行】:約20分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction14">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/konomi/">⑪空のアスレチックひろば KONOMI(Sky Athletic Plaza KONOMI)　所要時間:約20分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">30</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction15">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/sumika/">⑫巨大ネットの森 SUMIKA(Forest of Giant Nets,SUMIKA)　所要時間:約40分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">30</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction16">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/sumika/#honobono">⑫ほのぼのドライブ（HONOBONO  DRIVE）</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction17">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/dokidoki/">⑬森感覚アスレチック DOKIDOKI(Forest Obstacle DOKIDOKI)　所要時間:約30分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">20</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction18">
+              <th>
+                <a target="_blank" href="https://www.mr-motegi.jp/itadaki/">⑭迷宮森殿 ITADAKI(Forest Labyrinth ITADAKI)　所要時間:約50分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">20</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+      </table>
+    </div><!-- /#atrc -->
+  </div><!-- /#motegi_attraction -->
+</boby>
+</html>
