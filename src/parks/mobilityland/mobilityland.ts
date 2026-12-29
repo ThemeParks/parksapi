@@ -1,3 +1,31 @@
+/**
+ * Mobility Resort Motegi and Suzuka Circuit Park on Honda Mobilityland's
+ * attraction guide.
+ *
+ * Each park publishes one page with a table: a row per attraction, its name in
+ * Japanese with a Latin name in brackets, how long the ride takes or how it is
+ * booked, and its wait as a band, "N 分以内" (within N minutes), where N is 0,
+ * 5, 10, 15, 20, 30, 45 or 60. Two short lists follow the table: attractions
+ * not running today, and attractions no longer admitting. The page carries a
+ * date and no time, and nothing lies behind it: its sort order is a form that
+ * loads the page again.
+ *
+ * The pages say nothing about when they were last changed, and what they hold
+ * outlives the day. Mobility Resort Motegi's keeps the day's bands all night:
+ * read at 01:50 the next morning, it still showed 30, 45 and 60. Suzuka Circuit
+ * Park's turns to tomorrow's date as soon as the park has closed and reads
+ * "within 10" on every row. So the size of a band is no sign that a ride is
+ * running. A page is believed only inside the park's published hours, and only
+ * when today is the day it is dated; outside them every attraction is closed.
+ *
+ * Inside the hours a row's band is published as it stands, its limit as the
+ * wait. Two rows at Mobility Resort Motegi are booked rather than queued and
+ * read "within 0" beside the words that say so. They are published as a paid
+ * queue with no wait, so that nobody reads that as a queue of no length.
+ *
+ * Where each park's attractions come from differs; see the two rosters. An
+ * attraction the wait page does not name is listed and never has live data.
+ */
 import {Destination, DestinationConstructor} from '../../destination.js';
 import config from '../../config.js';
 import {cache} from '../../cache.js';
@@ -269,34 +297,21 @@ function isMotegiClose(summary: string): boolean {
  * events, which are not hours. A day with no open event is a day the park is
  * shut.
  *
- * An open or a close that recurs is not expanded. One that could still fall on
- * a day from `today` on is an error, so that it is noticed, rather than a day
- * silently left without hours.
+ * The park lists its open days one by one. Its calendar also keeps rules from
+ * years ago, an open at ten every day since 2009 among them, which were partly
+ * overridden and then superseded. A rule is not expanded: one that has days
+ * listed past where it began is read as history, and one that has none is an
+ * error, so that it is noticed rather than taken for days that are shut.
  */
 export function motegiHours(ics: string, timezone: string, today = formatDate(new Date(), timezone)): MobilitylandDay[] {
-  const todayStamp = today.replace(/-/g, '');
-  const days = new Map<string, {opens: number[]; closes: number[]}>();
-  let sawOpen = false;
+  const events: Array<{opens: boolean; rule: boolean; start: {params: string; value: string}}> = [];
   let properties: Map<string, {params: string; value: string}> | null = null;
   const take = (event: Map<string, {params: string; value: string}>) => {
     const summary = (event.get('SUMMARY')?.value ?? '').trim();
-    const open = MOTEGI_OPENS.has(summary);
-    if (!open && !isMotegiClose(summary)) return;
-    if (open) sawOpen = true;
-    const rule = event.get('RRULE');
-    if (rule) {
-      const until = rule.value.match(/UNTIL=(\d{8})/)?.[1];
-      // Without an end the rule runs on. One that ended before today cannot reach a published day.
-      if (!until || until >= todayStamp) throw new Error(`Motegi calendar has a recurring ${summary} event, which is not read`);
-      return;
-    }
+    const opens = MOTEGI_OPENS.has(summary);
     const start = event.get('DTSTART');
-    if (!start) return;
-    const moment = icsMoment(start.params, start.value, timezone);
-    if (!moment) return;
-    const day = days.get(moment.date) ?? {opens: [], closes: []};
-    (open ? day.opens : day.closes).push(moment.minutes);
-    days.set(moment.date, day);
+    if ((!opens && !isMotegiClose(summary)) || !start) return;
+    events.push({opens, rule: event.has('RRULE'), start});
   };
   for (const line of icsLines(ics)) {
     if (line === 'BEGIN:VEVENT') properties = new Map();
@@ -310,7 +325,23 @@ export function motegiHours(ics: string, timezone: string, today = formatDate(ne
       properties.set(name, {params: params.join(';'), value: line.slice(split + 1)});
     }
   }
-  if (!sawOpen) throw new Error('Motegi calendar has no open days');
+  if (!events.some((event) => event.opens)) throw new Error('Motegi calendar has no open days');
+  const latestListed = events.filter((event) => event.opens && !event.rule).reduce((latest, event) => (event.start.value.slice(0, 8) > latest ? event.start.value.slice(0, 8) : latest), '');
+  for (const event of events) {
+    if (event.rule && event.start.value.slice(0, 8) >= latestListed) {
+      throw new Error(`Motegi calendar has ${event.opens ? 'an open' : 'a close'} event recurring from ${event.start.value.slice(0, 8)} with no open day listed past it, which is not read`);
+    }
+  }
+
+  const days = new Map<string, {opens: number[]; closes: number[]}>();
+  for (const event of events) {
+    if (event.rule) continue;
+    const moment = icsMoment(event.start.params, event.start.value, timezone);
+    if (!moment) continue;
+    const day = days.get(moment.date) ?? {opens: [], closes: []};
+    (event.opens ? day.opens : day.closes).push(moment.minutes);
+    days.set(moment.date, day);
+  }
   const out: MobilitylandDay[] = [];
   for (const [date, day] of [...days].sort(([a], [b]) => a.localeCompare(b))) {
     const opening = day.opens.length ? Math.min(...day.opens) : null;

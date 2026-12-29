@@ -212,7 +212,35 @@ describe('hours', () => {
     expect(byDate.has('2026-12-23')).toBe(false);
   });
 
-  test('Motegi: an open or close that recurs is refused, not guessed at', () => {
+  test('Motegi: a rule from years ago is history while days are listed past it, and is not expanded', () => {
+    // The park's calendar keeps a daily open from 2009 that never ends, beside a day listed one by one.
+    const history = [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT',
+      'UID:old-rule',
+      'DTSTART:20090702T100000',
+      'RRULE:FREQ=DAILY;WKST=MO',
+      'SUMMARY:OPEN',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:listed-open',
+      'DTSTART:20261221T010000Z',
+      'SUMMARY:OPEN',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:listed-close',
+      'DTSTART:20261221T070000Z',
+      'SUMMARY:CLOSE',
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n');
+    expect(motegiHours(history, 'Asia/Tokyo')).toEqual([
+      {date: '2026-12-21', openingTime: '2026-12-21T10:00:00+09:00', closingTime: '2026-12-21T16:00:00+09:00'},
+    ]);
+  });
+
+  test('Motegi: a rule with no day listed past where it begins is refused, not guessed at', () => {
     const recurring = [
       'BEGIN:VCALENDAR',
       'BEGIN:VEVENT',
@@ -223,17 +251,17 @@ describe('hours', () => {
       'END:VEVENT',
       'BEGIN:VEVENT',
       'UID:recurring-close',
-      'DTSTART:20270101T073000Z',
+      'DTSTART:20270101T070000Z',
       'RRULE:FREQ=WEEKLY;BYDAY=SA',
       'SUMMARY:CLOSE',
       'END:VEVENT',
       'END:VCALENDAR',
       '',
     ].join('\r\n');
-    expect(() => motegiHours(recurring, 'Asia/Tokyo')).toThrow(/recur/);
-    // One that ran out long ago is simply in the past.
-    const past = recurring.replaceAll('RRULE:FREQ=WEEKLY;BYDAY=SA', 'RRULE:FREQ=WEEKLY;BYDAY=SA;UNTIL=20151002T010000Z');
-    expect(motegiHours(past, 'Asia/Tokyo')).toEqual([]);
+    expect(() => motegiHours(recurring, 'Asia/Tokyo')).toThrow(/recurring from 20270101 with no open day listed past it/);
+    // Listed before the rule began only: the rule is what the hours now hang on.
+    const before = recurring.replace('END:VCALENDAR', 'BEGIN:VEVENT\r\nUID:old\r\nDTSTART:20261221T010000Z\r\nSUMMARY:OPEN\r\nEND:VEVENT\r\nEND:VCALENDAR');
+    expect(() => motegiHours(before, 'Asia/Tokyo')).toThrow(/recurring/);
   });
 
   test('Motegi: a calendar with no open events is a failure', () => {
