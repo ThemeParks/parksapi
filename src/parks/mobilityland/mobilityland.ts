@@ -1,5 +1,6 @@
 import {decodeHtmlEntities, stripHtmlTags} from '../../htmlUtils.js';
 import {constructDateTime, formatDate, formatInTimezone} from '../../datetime.js';
+import {type LiveData} from '@themeparks/typelib';
 
 // ── The wait pages ──────────────────────────────────────────────
 
@@ -376,4 +377,98 @@ export function suzukaHours(html: string, timezone: string, today: string): Mobi
     });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// ── Live data ───────────────────────────────────────────────────
+
+/** Whether the park is open, as far as its published hours and the page's own date line can tell. */
+export type MobilitylandWindow = 'open' | 'closed';
+
+/**
+ * Whether the wait page speaks for now.
+ *
+ * It does so only inside the park's published hours for today, and only when
+ * today is the day the page is dated. Outside the hours the pages say nothing
+ * true: Suzuka Circuit Park's page turns to tomorrow the moment the park has
+ * closed and reads "within 10" on every row, and Mobility Resort Motegi's keeps
+ * the day's bands all night, 30, 45 and 60 among them. The pages carry no time,
+ * so a leftover band cannot be told from a live one by what it says, and the
+ * size of a band is no sign that a ride is still running.
+ *
+ * A day the park has not published hours for is closed, and so is a day the
+ * calendar does not reach.
+ */
+export function mobilitylandWindow(dayList: MobilitylandDay[], monthDay: string | null, now: Date, timezone: string): MobilitylandWindow {
+  // The park's own day, never the UTC one.
+  const today = formatDate(now, timezone);
+  if (monthDay !== today.slice(5)) return 'closed';
+  const nowMs = now.getTime();
+  for (const day of dayList) {
+    if (day.date !== today) continue;
+    const opening = Date.parse(day.openingTime);
+    const closing = Date.parse(day.closingTime);
+    if (Number.isFinite(opening) && Number.isFinite(closing) && nowMs >= opening && nowMs <= closing) return 'open';
+  }
+  return 'closed';
+}
+
+/** A name as the park writes it, less its spaces and brackets, so that two of its pages agree. */
+function nameKey(name: string): string {
+  return name.replace(/[\s\u3000]/g, '').replace(/[（）()]/g, '');
+}
+
+/** A row that is booked rather than queued: the park says how to book it where another row says how long the ride takes. */
+function isBooked(note: string): boolean {
+  return /予約/.test(note);
+}
+
+/**
+ * Live data for one wait page.
+ *
+ * Inside the hours a row is a ride that is running: its band's limit is the
+ * standby wait, and a row that has to be booked instead is a paid queue with no
+ * wait, so that nobody reads its "within 0" as a queue of no length. An
+ * attraction the page lists as not running is down, and one it lists as no
+ * longer admitting is closed. Outside the hours every attraction the page
+ * names is closed, whatever it says about it.
+ *
+ * An attraction the page does not name gets nothing, at any time.
+ */
+export function mobilitylandLiveData(attractions: MobilitylandAttraction[], page: MobilitylandWaitPage, window: MobilitylandWindow): LiveData[] {
+  const out: LiveData[] = [];
+  const done = new Set<string>();
+  const push = (attraction: MobilitylandAttraction, entry: LiveData) => {
+    if (done.has(attraction.id)) return;
+    done.add(attraction.id);
+    out.push({...entry, id: attraction.id} as LiveData);
+  };
+
+  const byRow = new Map(attractions.filter((attraction) => attraction.row !== null).map((attraction) => [attraction.row, attraction]));
+  // By the page's link where that tells attractions apart; two of Suzuka's share one page, so those are found by row.
+  const links = new Map<string, MobilitylandAttraction[]>();
+  for (const attraction of attractions) links.set(attraction.link, [...(links.get(attraction.link) ?? []), attraction]);
+  for (const row of page.rows) {
+    const byLink = links.get(row.link) ?? [];
+    const attraction = byLink.length === 1 ? byLink[0] : byRow.get(row.row);
+    if (!attraction) {
+      console.warn(`[Mobilityland] Wait page row "${row.nameJa}" (${row.nameEn ?? row.link}) matches no attraction`);
+      continue;
+    }
+    if (window === 'closed') push(attraction, {status: 'CLOSED'} as LiveData);
+    else if (isBooked(row.note)) push(attraction, {status: 'OPERATING', queue: {PAID_STANDBY: {waitTime: null}}} as LiveData);
+    else if (row.band !== null) push(attraction, {status: 'OPERATING', queue: {STANDBY: {waitTime: row.band}}} as LiveData);
+    else push(attraction, {status: 'OPERATING'} as LiveData);
+  }
+
+  // The two lists name attractions and do not link them.
+  const byName = new Map(attractions.map((attraction) => [nameKey(attraction.nameJa), attraction]));
+  for (const name of page.lastEntryEnded) {
+    const attraction = byName.get(nameKey(name));
+    if (attraction) push(attraction, {status: 'CLOSED'} as LiveData);
+  }
+  for (const name of page.suspended) {
+    const attraction = byName.get(nameKey(name));
+    if (attraction) push(attraction, {status: window === 'closed' ? 'CLOSED' : 'DOWN'} as LiveData);
+  }
+  return out;
 }
