@@ -1,6 +1,11 @@
+import {Destination, DestinationConstructor} from '../../destination.js';
+import config from '../../config.js';
+import {cache} from '../../cache.js';
+import {http, HTTPObj} from '../../http.js';
+import {destinationController} from '../../destinationRegistry.js';
 import {decodeHtmlEntities, stripHtmlTags} from '../../htmlUtils.js';
 import {constructDateTime, formatDate, formatInTimezone} from '../../datetime.js';
-import {type LiveData} from '@themeparks/typelib';
+import {type Entity, type EntitySchedule, type LiveData, ScheduleTypeEnum} from '@themeparks/typelib';
 
 // ── The wait pages ──────────────────────────────────────────────
 
@@ -471,4 +476,234 @@ export function mobilitylandLiveData(attractions: MobilitylandAttraction[], page
     if (attraction) push(attraction, {status: window === 'closed' ? 'CLOSED' : 'DOWN'} as LiveData);
   }
   return out;
+}
+
+// ── Shared base class (not registered as a destination) ────────
+
+/** A destination on its own: the base class is not registered. */
+abstract class MobilitylandBase extends Destination {
+  /** Base address of the site both wait pages are on, no trailing slash. */
+  @config apiBase: string = '';
+  @config timezone: string = 'Asia/Tokyo';
+
+  /** The park's wait page, under the base address. */
+  protected waitPath: string = '';
+  protected destinationId: string = '';
+  protected parkId: string = '';
+  protected parkName: {en: string; ja: string} = {en: '', ja: ''};
+  protected latitude: number = 0;
+  protected longitude: number = 0;
+
+  constructor(options?: DestinationConstructor) {
+    super(options);
+    this.addConfigPrefix('MOBILITYLAND');
+  }
+
+  getCacheKeyPrefix(): string {
+    return `mobilityland:${this.destinationId}`;
+  }
+
+  /** A setting a request cannot be made without, or an error that names it. */
+  protected requireSetting(value: string, name: string): string {
+    if (!value) throw new Error(`${this.parkName.en} requires ${name} to be set`);
+    return value;
+  }
+
+  // ── HTTP ─────────────────────────────────────────────────────
+
+  @http({cacheSeconds: 60, retries: 1, healthCheckArgs: []})
+  async fetchWaitPage(): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: `${this.requireSetting(this.apiBase, 'MOBILITYLAND_APIBASE').replace(/\/+$/, '')}${this.waitPath}`,
+      options: {json: false},
+    } as any as HTTPObj;
+  }
+
+  /** The park's attractions, as its own pages list them. */
+  protected abstract readAttractions(page: MobilitylandWaitPage): Promise<MobilitylandAttraction[]>;
+
+  /** The park's hours for every day it has published them. */
+  protected abstract readSchedule(): Promise<MobilitylandDay[]>;
+
+  // ── Cached, parsed data ──────────────────────────────────────
+
+  // Each read rejects when its page does not say what it should, and a
+  // rejected @cache call is not stored, so the next run asks again.
+
+  @cache({ttlSeconds: 60})
+  async getWaitPage(): Promise<MobilitylandWaitPage> {
+    return parseWaitPage(String(await (await this.fetchWaitPage()).text()));
+  }
+
+  @cache({ttlSeconds: 43200})
+  async getAttractions(): Promise<MobilitylandAttraction[]> {
+    const attractions = await this.readAttractions(await this.getWaitPage());
+    const seen = new Set<string>();
+    for (const attraction of attractions) {
+      if (seen.has(attraction.id)) throw new Error(`${this.parkName.en} lists two attractions with the id ${attraction.id}`);
+      seen.add(attraction.id);
+    }
+    return attractions;
+  }
+
+  /**
+   * Keyed on the park's own day, because a calendar whose cells carry no year
+   * is placed by the day it is read on.
+   */
+  @cache({ttlSeconds: 43200, key(this: MobilitylandBase) {
+    return `getSchedule:${formatDate(new Date(), this.timezone)}`;
+  }})
+  async getSchedule(): Promise<MobilitylandDay[]> {
+    return this.readSchedule();
+  }
+
+  // ── Entities ─────────────────────────────────────────────────
+
+  async getDestinations(): Promise<Entity[]> {
+    return [{
+      id: this.destinationId,
+      name: this.parkName,
+      entityType: 'DESTINATION',
+      timezone: this.timezone,
+      location: {latitude: this.latitude, longitude: this.longitude},
+    } as Entity];
+  }
+
+  protected async buildEntityList(): Promise<Entity[]> {
+    const park: Entity = {
+      id: this.parkId,
+      name: this.parkName,
+      entityType: 'PARK',
+      parentId: this.destinationId,
+      destinationId: this.destinationId,
+      timezone: this.timezone,
+      location: {latitude: this.latitude, longitude: this.longitude},
+    } as Entity;
+
+    const attractions = (await this.getAttractions()).map((attraction): Entity => ({
+      id: attraction.id,
+      name: attraction.nameEn === null ? {ja: attraction.nameJa} : {ja: attraction.nameJa, en: attraction.nameEn},
+      entityType: 'ATTRACTION',
+      parentId: this.parkId,
+      parkId: this.parkId,
+      destinationId: this.destinationId,
+      timezone: this.timezone,
+    } as Entity));
+
+    return [park, ...attractions];
+  }
+
+  // ── Live data ────────────────────────────────────────────────
+
+  /**
+   * The page speaks for now only inside the published hours (see
+   * mobilitylandWindow), so a calendar that cannot be read fails this rather
+   * than let the page's bands through unchecked. Nothing is published then,
+   * and nothing is kept.
+   */
+  protected async buildLiveData(): Promise<LiveData[]> {
+    const now = new Date();
+    const [attractions, page, schedule] = await Promise.all([this.getAttractions(), this.getWaitPage(), this.getSchedule()]);
+    return mobilitylandLiveData(attractions, page, mobilitylandWindow(schedule, page.monthDay, now, this.timezone));
+  }
+
+  // ── Schedules ────────────────────────────────────────────────
+
+  protected async buildSchedules(): Promise<EntitySchedule[]> {
+    // The only source of the hours: when it cannot be read this rejects, rather
+    // than publish an empty schedule.
+    const days = await this.getSchedule();
+    // Only the park's own "today" onwards is published.
+    const today = formatDate(new Date(), this.timezone);
+    const schedule: NonNullable<EntitySchedule['schedule']> = [];
+    for (const day of days) {
+      if (day.date < today) continue;
+      schedule.push({date: day.date, type: ScheduleTypeEnum.OPERATING, openingTime: day.openingTime, closingTime: day.closingTime});
+    }
+    return [{id: this.parkId, schedule} as EntitySchedule];
+  }
+}
+
+// ── Parks ──────────────────────────────────────────────────────
+
+/**
+ * Mobility Resort Motegi. Its attractions and their fees are on a guide of its
+ * own site, and its hours on a calendar published as a file.
+ */
+@destinationController({category: 'Honda Mobilityland'})
+export class MobilityResortMotegi extends MobilitylandBase {
+  /** The page of the park's site that lists every attraction with its fee. */
+  @config guideUrl: string = '';
+  /** The park's hours, as a calendar file. */
+  @config calendarUrl: string = '';
+
+  constructor(options?: DestinationConstructor) {
+    super(options);
+    this.addConfigPrefix('MOBILITYLAND_MOTEGI');
+    this.waitPath = '/motegi/attractions/';
+    this.destinationId = MOTEGI_ID;
+    this.parkId = `${MOTEGI_ID}-park`;
+    this.parkName = {en: 'Mobility Resort Motegi', ja: 'モビリティリゾートもてぎ'};
+    this.latitude = 36.533611;
+    this.longitude = 140.2275;
+  }
+
+  @http({cacheSeconds: 43200, retries: 1, healthCheckArgs: []})
+  async fetchGuide(): Promise<HTTPObj> {
+    return {method: 'GET', url: this.requireSetting(this.guideUrl, 'MOBILITYLAND_MOTEGI_GUIDEURL'), options: {json: false}} as any as HTTPObj;
+  }
+
+  @http({cacheSeconds: 86400, retries: 1, healthCheckArgs: []})
+  async fetchMotegiCalendar(): Promise<HTTPObj> {
+    return {method: 'GET', url: this.requireSetting(this.calendarUrl, 'MOBILITYLAND_MOTEGI_CALENDARURL'), options: {json: false}} as any as HTTPObj;
+  }
+
+  protected override async readAttractions(page: MobilitylandWaitPage): Promise<MobilitylandAttraction[]> {
+    return motegiAttractions(String(await (await this.fetchGuide()).text()), page);
+  }
+
+  protected override async readSchedule(): Promise<MobilitylandDay[]> {
+    return motegiHours(String(await (await this.fetchMotegiCalendar()).text()), this.timezone);
+  }
+}
+
+/**
+ * Suzuka Circuit Park, called Motopia until 2026. Its attractions are a list
+ * of its own site, and its hours the calendar on its ticket page.
+ */
+@destinationController({category: 'Honda Mobilityland'})
+export class SuzukaCircuitPark extends MobilitylandBase {
+  /** The calendar of the park's ticket page, which carries its hours. The attraction list is read from the same site. */
+  @config calendarUrl: string = '';
+
+  constructor(options?: DestinationConstructor) {
+    super(options);
+    this.addConfigPrefix('MOBILITYLAND_SUZUKA');
+    this.waitPath = '/suzuka/norimono/';
+    this.destinationId = SUZUKA_ID;
+    this.parkId = `${SUZUKA_ID}-park`;
+    this.parkName = {en: 'Suzuka Circuit Park', ja: '鈴鹿サーキットパーク'};
+    this.latitude = 34.8436092;
+    this.longitude = 136.5342313;
+  }
+
+  @http({cacheSeconds: 43200, retries: 1, healthCheckArgs: []})
+  async fetchSuzukaCalendar(): Promise<HTTPObj> {
+    return {method: 'GET', url: this.requireSetting(this.calendarUrl, 'MOBILITYLAND_SUZUKA_CALENDARURL'), options: {json: false}} as any as HTTPObj;
+  }
+
+  @http({cacheSeconds: 43200, retries: 1, healthCheckArgs: []})
+  async fetchAttractionList(): Promise<HTTPObj> {
+    const site = this.requireSetting(this.calendarUrl, 'MOBILITYLAND_SUZUKA_CALENDARURL');
+    return {method: 'GET', url: new URL('/park/attraction/json/attraction.json', site).toString(), options: {json: true}} as any as HTTPObj;
+  }
+
+  protected override async readAttractions(page: MobilitylandWaitPage): Promise<MobilitylandAttraction[]> {
+    return suzukaAttractions(await (await this.fetchAttractionList()).json(), page);
+  }
+
+  protected override async readSchedule(): Promise<MobilitylandDay[]> {
+    return suzukaHours(String(await (await this.fetchSuzukaCalendar()).text()), this.timezone, formatDate(new Date(), this.timezone));
+  }
 }

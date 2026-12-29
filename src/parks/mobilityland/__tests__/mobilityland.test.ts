@@ -5,11 +5,13 @@ import {dirname, resolve} from 'node:path';
 import {
   linkKey,
   type MobilitylandDay,
+  MobilityResortMotegi,
   mobilitylandLiveData,
   mobilitylandWindow,
   motegiAttractions,
   motegiHours,
   parseWaitPage,
+  SuzukaCircuitPark,
   suzukaAttractions,
   suzukaHours,
 } from '../mobilityland.js';
@@ -385,5 +387,190 @@ describe('live data', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/"真新しい乗り物" \(Brand New Ride\) matches no attraction/));
     expect(live.has(MOTEGI('brand-new-ride'))).toBe(false);
     expect(live.size).toBe(17);
+  });
+});
+
+// ── The destinations ────────────────────────────────────────────
+
+type Pages = {
+  wait?: string | Error;
+  guide?: string | Error;
+  motegiCalendar?: string | Error;
+  suzukaCalendar?: string | Error;
+  suzukaList?: unknown | Error;
+};
+
+/** Answer each of a park's requests with a kept page, or fail it. */
+function serve<T extends MobilityResortMotegi | SuzukaCircuitPark>(park: T, pages: Pages): T {
+  const text = (body: string | Error | undefined, fallback: string) => () => {
+    const page = body === undefined ? fallback : body;
+    return page instanceof Error ? Promise.reject(page) : Promise.resolve({text: async () => page} as any as HTTPObj);
+  };
+  park.fetchWaitPage = vi.fn(text(pages.wait, park instanceof MobilityResortMotegi ? motegiInHours : suzukaInHours)) as any;
+  if (park instanceof MobilityResortMotegi) {
+    park.fetchGuide = vi.fn(text(pages.guide, motegiGuide)) as any;
+    park.fetchMotegiCalendar = vi.fn(text(pages.motegiCalendar, motegiCalendar)) as any;
+  } else {
+    park.fetchSuzukaCalendar = vi.fn(text(pages.suzukaCalendar, suzukaCalendar)) as any;
+    park.fetchAttractionList = vi.fn(() => (pages.suzukaList instanceof Error ? Promise.reject(pages.suzukaList) : Promise.resolve({json: async () => suzukaListParsed} as any as HTTPObj))) as any;
+  }
+  return park;
+}
+
+const motegiPark = (pages: Pages = {}) => serve(new MobilityResortMotegi({
+  config: {apiBase: 'https://wait.invalid', guideUrl: 'https://park.invalid/park/guide/', calendarUrl: 'https://calendar.invalid/motegi.ics'},
+}), pages);
+const suzukaPark = (pages: Pages = {}) => serve(new SuzukaCircuitPark({
+  config: {apiBase: 'https://wait.invalid', calendarUrl: 'https://park.invalid/park/fee/'},
+}), pages);
+
+describe('Mobility Resort Motegi', () => {
+  test('a destination, a park, and its attractions under the park', async () => {
+    const entities = byId(await motegiPark().getEntities());
+    expect(entities.size).toBe(27); // destination, park, 25 attractions
+    expect(entities.get('mobilityresortmotegi')).toMatchObject({entityType: 'DESTINATION', name: {en: 'Mobility Resort Motegi', ja: 'モビリティリゾートもてぎ'}, timezone: 'Asia/Tokyo'});
+    expect(entities.get('mobilityresortmotegi-park')).toMatchObject({
+      entityType: 'PARK', parentId: 'mobilityresortmotegi', destinationId: 'mobilityresortmotegi', location: {latitude: 36.533611, longitude: 140.2275},
+    });
+    expect(entities.get('mobilityresortmotegi_wild-racer')).toMatchObject({
+      entityType: 'ATTRACTION', name: {ja: 'ワイルドレーサー', en: 'Wild Racer'}, parentId: 'mobilityresortmotegi-park', destinationId: 'mobilityresortmotegi', timezone: 'Asia/Tokyo',
+    });
+    // The ten the wait page does not name keep the guide's title, in Japanese only.
+    expect(entities.get('mobilityresortmotegi_event-jet')).toMatchObject({entityType: 'ATTRACTION', name: {ja: 'HondaJet 搭乗体験'}});
+  });
+
+  test('before the park opens, everything the page names is closed', async () => {
+    vi.setSystemTime(new Date('2026-12-30T00:00:00Z')); // 09:00 in Tokyo; it opens at 09:30
+    const live = byId(await motegiPark().getLiveData());
+    expect(live.size).toBe(17);
+    expect(live.get(MOTEGI('wild-racer'))).toEqual({id: MOTEGI('wild-racer'), status: 'CLOSED'});
+    expect(live.get(MOTEGI('racingkart'))).toEqual({id: MOTEGI('racingkart'), status: 'CLOSED'});
+    expect(live.has(MOTEGI('event-jet'))).toBe(false);
+  });
+
+  test('after the park has closed, everything is closed although the page still shows bands of 30, 45 and 60', async () => {
+    vi.setSystemTime(new Date('2026-12-29T14:50:00Z')); // 23:50 in Tokyo on the 29th, the day the page is dated
+    const live = byId(await motegiPark({wait: motegiAfterClose}).getLiveData());
+    expect(parseWaitPage(motegiAfterClose).rows.find((r) => r.link === 'rindobike-bike1')!.band).toBe(60);
+    expect(live.size).toBe(17);
+    expect(live.get(MOTEGI('rindobike-bike1'))).toEqual({id: MOTEGI('rindobike-bike1'), status: 'CLOSED'});
+    expect(live.get(MOTEGI('sumika'))).toEqual({id: MOTEGI('sumika'), status: 'CLOSED'});
+  });
+
+  test('inside the hours: waits, the two paid queues, and nothing for what the page does not name', async () => {
+    const live = byId(await motegiPark().getLiveData()); // 12:00 in Tokyo
+    expect(live.get(MOTEGI('wild-racer'))).toEqual({id: MOTEGI('wild-racer'), status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
+    expect(live.get(MOTEGI('musasabi'))).toEqual({id: MOTEGI('musasabi'), status: 'OPERATING', queue: {PAID_STANDBY: {waitTime: null}}});
+    expect(live.get(MOTEGI('tsubasa'))).toEqual({id: MOTEGI('tsubasa'), status: 'CLOSED'});
+    expect(live.has(MOTEGI('event-guide'))).toBe(false);
+    expect(live.size).toBe(17);
+  });
+
+  test('hours from today onward, the days the park is shut left out', async () => {
+    const schedules = await motegiPark().getSchedules();
+    expect(schedules).toHaveLength(1);
+    expect(schedules[0].id).toBe('mobilityresortmotegi-park');
+    const dates = schedules[0].schedule!.map((entry) => entry.date);
+    expect(dates[0]).toBe('2026-12-30');
+    expect(dates).not.toContain('2026-12-29');
+    expect(dates).not.toContain('2026-12-23');
+    expect(dates[dates.length - 1]).toBe('2027-01-11');
+    expect(schedules[0].schedule!.find((entry) => entry.date === '2027-01-02')).toEqual({
+      date: '2027-01-02', type: 'OPERATING', openingTime: '2027-01-02T09:30:00+09:00', closingTime: '2027-01-02T17:00:00+09:00',
+    });
+  });
+
+  test('a calendar that cannot be read fails the hours and the live data, and the failure is not kept', async () => {
+    const park = motegiPark({motegiCalendar: new Error('calendar down')});
+    await expect(park.getSchedules()).rejects.toThrow(/calendar down/);
+    await expect(park.getLiveData()).rejects.toThrow(/calendar down/);
+    park.fetchMotegiCalendar = vi.fn(async () => ({text: async () => motegiCalendar} as any as HTTPObj)) as any;
+    expect((await park.getSchedules())[0].schedule!.length).toBe(13); // 30 December to 11 January, where the kept calendar ends
+  });
+
+  test('a wait page that is not a wait page is a failure, not an empty answer, and is not kept', async () => {
+    const park = motegiPark({wait: '<html><body>メンテナンス中</body></html>'});
+    await expect(park.getEntities()).rejects.toThrow(/wait table/);
+    park.fetchWaitPage = vi.fn(async () => ({text: async () => motegiInHours} as any as HTTPObj)) as any;
+    expect(await park.getEntities()).toHaveLength(27);
+  });
+
+  test('missing settings are errors that name the setting', async () => {
+    const bare = new MobilityResortMotegi({config: {guideUrl: 'https://park.invalid/park/guide/', calendarUrl: 'https://calendar.invalid/motegi.ics'}});
+    await expect(bare.getEntities()).rejects.toThrow(/MOBILITYLAND_APIBASE/);
+    await expect(new MobilityResortMotegi({config: {apiBase: 'https://wait.invalid', calendarUrl: 'https://calendar.invalid/motegi.ics'}}).fetchGuide()).rejects.toThrow(/MOBILITYLAND_MOTEGI_GUIDEURL/);
+    await expect(new MobilityResortMotegi({config: {apiBase: 'https://wait.invalid', guideUrl: 'https://park.invalid/park/guide/'}}).fetchMotegiCalendar()).rejects.toThrow(/MOBILITYLAND_MOTEGI_CALENDARURL/);
+  });
+});
+
+describe('Suzuka Circuit Park', () => {
+  test('a destination, a park, and its 33 attractions under the park', async () => {
+    const entities = byId(await suzukaPark().getEntities());
+    expect(entities.size).toBe(35);
+    expect(entities.get('suzukacircuitpark')).toMatchObject({entityType: 'DESTINATION', name: {en: 'Suzuka Circuit Park', ja: '鈴鹿サーキットパーク'}, timezone: 'Asia/Tokyo'});
+    expect(entities.get('suzukacircuitpark-park')).toMatchObject({entityType: 'PARK', location: {latitude: 34.8436092, longitude: 136.5342313}});
+    expect(entities.get('suzukacircuitpark_2')).toMatchObject({
+      entityType: 'ATTRACTION', name: {ja: 'コチラドライビングスクール', en: "Kochira's Driving School"}, parentId: 'suzukacircuitpark-park', destinationId: 'suzukacircuitpark',
+    });
+    expect(entities.get('suzukacircuitpark_12')).toMatchObject({name: {ja: 'ene-1（エネワン）'}});
+    expect(entities.get('suzukacircuitpark_34')).toMatchObject({name: {ja: 'カートアタッカー'}});
+    expect(entities.get('suzukacircuitpark_w9')).toMatchObject({name: {ja: 'メンキョセンター', en: 'Menkyo Center'}});
+  });
+
+  test('after the park has closed, everything is closed although the page is already dated tomorrow', async () => {
+    vi.setSystemTime(new Date('2026-12-29T14:50:00Z')); // 23:50 in Tokyo on the 29th
+    const live = byId(await suzukaPark({wait: suzukaDatedTomorrow}).getLiveData());
+    expect(parseWaitPage(suzukaDatedTomorrow).monthDay).toBe('12-30');
+    expect(live.size).toBe(29);
+    expect(live.get('suzukacircuitpark_2')).toEqual({id: 'suzukacircuitpark_2', status: 'CLOSED'});
+  });
+
+  test('inside the hours, before opening and after closing, by the day the page is dated', async () => {
+    const inside = byId(await suzukaPark().getLiveData()); // 12:00 in Tokyo
+    expect(inside.get('suzukacircuitpark_2')).toEqual({id: 'suzukacircuitpark_2', status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
+    expect(inside.get('suzukacircuitpark_w20')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 10}}});
+
+    vi.setSystemTime(new Date('2026-12-30T00:30:00Z')); // 09:30; it opens at 10:00
+    const before = byId(await suzukaPark().getLiveData());
+    expect(before.get('suzukacircuitpark_2')).toEqual({id: 'suzukacircuitpark_2', status: 'CLOSED'});
+
+    vi.setSystemTime(new Date('2026-12-30T08:01:00Z')); // 17:01
+    const after = byId(await suzukaPark().getLiveData());
+    expect(after.get('suzukacircuitpark_2')).toEqual({id: 'suzukacircuitpark_2', status: 'CLOSED'});
+  });
+
+  test('hours from today onward, the closed days and anything past the calendar left out', async () => {
+    const schedule = (await suzukaPark().getSchedules())[0];
+    expect(schedule.id).toBe('suzukacircuitpark-park');
+    const dates = schedule.schedule!.map((entry) => entry.date);
+    expect(dates[0]).toBe('2026-12-30');
+    expect(dates).not.toContain('2027-01-12');
+    expect(dates).not.toContain('2027-01-29');
+    expect(dates.at(-1)).toBe('2027-06-25');
+    expect(schedule.schedule![0]).toEqual({date: '2026-12-30', type: 'OPERATING', openingTime: '2026-12-30T10:00:00+09:00', closingTime: '2026-12-30T17:00:00+09:00'});
+  });
+
+  test('a day past the calendar is closed, all day', async () => {
+    vi.setSystemTime(new Date('2027-07-01T03:00:00Z')); // noon on 1 July 2027
+    const live = byId(await suzukaPark({wait: suzukaDatedTomorrow.replace('<p>12月30日（水）</p>', '<p>7月1日（木）</p>')}).getLiveData());
+    expect(live.size).toBe(29);
+    expect([...live.values()].every((entry) => entry.status === 'CLOSED')).toBe(true);
+  });
+
+  test('missing settings are errors that name the setting', async () => {
+    await expect(new SuzukaCircuitPark({config: {calendarUrl: 'https://park.invalid/park/fee/'}}).getEntities()).rejects.toThrow(/MOBILITYLAND_APIBASE/);
+    await expect(new SuzukaCircuitPark({config: {apiBase: 'https://wait.invalid'}}).fetchSuzukaCalendar()).rejects.toThrow(/MOBILITYLAND_SUZUKA_CALENDARURL/);
+    await expect(new SuzukaCircuitPark({config: {apiBase: 'https://wait.invalid'}}).fetchAttractionList()).rejects.toThrow(/MOBILITYLAND_SUZUKA_CALENDARURL/);
+  });
+});
+
+describe('the two parks side by side', () => {
+  test('one park\'s pages and hours never answer for the other', async () => {
+    const motegiLive = byId(await motegiPark({wait: motegiAfterClose}).getLiveData());
+    const suzukaLive = byId(await suzukaPark().getLiveData());
+    expect(motegiLive.size).toBe(17);
+    expect(suzukaLive.size).toBe(29);
+    expect(suzukaLive.get('suzukacircuitpark_2')).toMatchObject({status: 'OPERATING'});
+    expect(motegiLive.get(MOTEGI('wild-racer'))).toMatchObject({status: 'CLOSED'}); // the Motegi page is dated the 29th and today is the 30th
   });
 });
