@@ -1,4 +1,5 @@
 import {decodeHtmlEntities, stripHtmlTags} from '../../htmlUtils.js';
+import {constructDateTime, formatDate, formatInTimezone} from '../../datetime.js';
 
 // ── The wait pages ──────────────────────────────────────────────
 
@@ -204,4 +205,175 @@ export function suzukaAttractions(list: unknown, page: MobilitylandWaitPage): Mo
   }
   if (attractions.length === 0) throw new Error('Suzuka attraction list lists no attractions');
   return attractions;
+}
+
+// ── Hours ───────────────────────────────────────────────────────
+
+/** A day's published hours. */
+export type MobilitylandDay = {
+  date: string;
+  openingTime: string;
+  closingTime: string;
+};
+
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+/** A calendar file's lines, with the continuations of a folded line joined back on. */
+function icsLines(ics: string): string[] {
+  const lines: string[] = [];
+  for (const line of ics.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n')) {
+    if ((line.startsWith(' ') || line.startsWith('\t')) && lines.length) lines[lines.length - 1] += line.slice(1);
+    else lines.push(line);
+  }
+  return lines;
+}
+
+/**
+ * The park-local date and minute of a calendar date-time, or null for a whole
+ * day. An instant is converted to the park's time; a local time in the park's
+ * own zone, or in none, is read as it is written.
+ */
+function icsMoment(params: string, value: string, timezone: string): {date: string; minutes: number} | null {
+  if (/(?:^|;)VALUE=DATE(?:;|$)/.test(params)) return null;
+  const match = value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
+  if (!match) return null;
+  if (match[6]) {
+    const instant = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]), Number(match[6] ?? '0')));
+    const local = formatInTimezone(instant, timezone, 'iso');
+    return {date: local.slice(0, 10), minutes: Number(local.slice(11, 13)) * 60 + Number(local.slice(14, 16))};
+  }
+  const zone = params.match(/(?:^|;)TZID=([^;:]+)/)?.[1];
+  if (zone && zone !== timezone && zone !== 'Asia/Tokyo') {
+    throw new Error(`Motegi calendar has an event in a time zone it is not read in: ${zone}`);
+  }
+  return {date: `${match[1]}-${match[2]}-${match[3]}`, minutes: Number(match[4]) * 60 + Number(match[5])};
+}
+
+const MOTEGI_OPENS: ReadonlySet<string> = new Set(['OPEN', '各施設OPEN']);
+const MOTEGI_CLOSES: ReadonlySet<string> = new Set(['CLOSE']);
+
+/** True for the event that closes the park, named "CLOSE" or "各施設CLOSE", with or without a suffix. */
+function isMotegiClose(summary: string): boolean {
+  return MOTEGI_CLOSES.has(summary) || summary.startsWith('各施設CLOSE');
+}
+
+/**
+ * Mobility Resort Motegi's hours from its calendar file, from each day's open
+ * event to its close. The calendar also carries gates, races and one-off
+ * events, which are not hours. A day with no open event is a day the park is
+ * shut.
+ *
+ * An open or a close that recurs is not expanded. One that could still fall on
+ * a day from `today` on is an error, so that it is noticed, rather than a day
+ * silently left without hours.
+ */
+export function motegiHours(ics: string, timezone: string, today = formatDate(new Date(), timezone)): MobilitylandDay[] {
+  const todayStamp = today.replace(/-/g, '');
+  const days = new Map<string, {opens: number[]; closes: number[]}>();
+  let sawOpen = false;
+  let properties: Map<string, {params: string; value: string}> | null = null;
+  const take = (event: Map<string, {params: string; value: string}>) => {
+    const summary = (event.get('SUMMARY')?.value ?? '').trim();
+    const open = MOTEGI_OPENS.has(summary);
+    if (!open && !isMotegiClose(summary)) return;
+    if (open) sawOpen = true;
+    const rule = event.get('RRULE');
+    if (rule) {
+      const until = rule.value.match(/UNTIL=(\d{8})/)?.[1];
+      // Without an end the rule runs on. One that ended before today cannot reach a published day.
+      if (!until || until >= todayStamp) throw new Error(`Motegi calendar has a recurring ${summary} event, which is not read`);
+      return;
+    }
+    const start = event.get('DTSTART');
+    if (!start) return;
+    const moment = icsMoment(start.params, start.value, timezone);
+    if (!moment) return;
+    const day = days.get(moment.date) ?? {opens: [], closes: []};
+    (open ? day.opens : day.closes).push(moment.minutes);
+    days.set(moment.date, day);
+  };
+  for (const line of icsLines(ics)) {
+    if (line === 'BEGIN:VEVENT') properties = new Map();
+    else if (line === 'END:VEVENT') {
+      if (properties) take(properties);
+      properties = null;
+    } else if (properties) {
+      const split = line.indexOf(':');
+      if (split < 0) continue;
+      const [name, ...params] = line.slice(0, split).split(';');
+      properties.set(name, {params: params.join(';'), value: line.slice(split + 1)});
+    }
+  }
+  if (!sawOpen) throw new Error('Motegi calendar has no open days');
+  const out: MobilitylandDay[] = [];
+  for (const [date, day] of [...days].sort(([a], [b]) => a.localeCompare(b))) {
+    const opening = day.opens.length ? Math.min(...day.opens) : null;
+    const closing = day.closes.length ? Math.max(...day.closes) : null;
+    if (opening === null || closing === null || closing <= opening) continue;
+    out.push({
+      date,
+      openingTime: constructDateTime(date, `${pad(Math.floor(opening / 60))}:${pad(opening % 60)}`, timezone),
+      closingTime: constructDateTime(date, `${pad(Math.floor(closing / 60))}:${pad(closing % 60)}`, timezone),
+    });
+  }
+  return out;
+}
+
+/**
+ * The year the calendar's first month falls in. Its cells carry a month and a
+ * day but no year, so the year is the one that puts the day the calendar is
+ * read on inside it, or just before it.
+ */
+function calendarYear(months: number[], today: string): number {
+  const todayStamp = today.replace(/-/g, '');
+  const first = months[0];
+  const last = months[months.length - 1];
+  const thisYear = Number(today.slice(0, 4));
+  let best = thisYear;
+  let bestDistance = Infinity;
+  for (const year of [thisYear - 1, thisYear, thisYear + 1]) {
+    const from = `${year}${pad(first)}01`;
+    const to = `${year + (last < first ? 1 : 0)}${pad(last)}32`; // the day after the last month
+    const distance = todayStamp < from ? Number(from) - Number(todayStamp) : todayStamp >= to ? Number(todayStamp) - Number(to) + 1 : 0;
+    if (distance < bestDistance) {
+      best = year;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/**
+ * Suzuka Circuit Park's hours from the calendar on its ticket page. The page
+ * lists its months in order, each day in a cell with its times or with the
+ * words that the park is shut that day. A day with a time has hours; any other
+ * day, and a day past the last month, has none.
+ */
+export function suzukaHours(html: string, timezone: string, today: string): MobilitylandDay[] {
+  const cells: Array<{month: number; day: number; text: string}> = [];
+  const tags = [...html.matchAll(/<([a-z]+)\b([^>]*\bdata-month="[^"]*"[^>]*)>/g)];
+  for (const [index, tag] of tags.entries()) {
+    const month = Number(tag[2].match(/\bdata-month="(\d{1,2})"/)?.[1]);
+    const day = Number(tag[2].match(/\bdata-day="(\d{1,2})"/)?.[1]);
+    if (!Number.isInteger(month) || !Number.isInteger(day)) continue;
+    cells.push({month, day, text: html.slice(tag.index ?? 0, tags[index + 1]?.index ?? html.length)});
+  }
+  if (cells.length === 0) throw new Error('Suzuka calendar page has no days on it');
+  const year = calendarYear(cells.map((cell) => cell.month), today);
+
+  const out: MobilitylandDay[] = [];
+  for (const cell of cells) {
+    const times = [...cell.text.matchAll(/<span class="fcal_time">\s*(\d{1,2}):(\d{2})\s*[〜~]\s*(\d{1,2}):(\d{2})\s*<\/span>/g)];
+    if (times.length === 0) continue;
+    // The calendar writes "9:30": the hour is padded for the time builder.
+    const date = `${year + (cell.month < cells[0].month ? 1 : 0)}-${pad(cell.month)}-${pad(cell.day)}`;
+    const first = times[0];
+    const last = times[times.length - 1];
+    out.push({
+      date,
+      openingTime: constructDateTime(date, `${pad(Number(first[1]))}:${first[2]}`, timezone),
+      closingTime: constructDateTime(date, `${pad(Number(last[3]))}:${last[4]}`, timezone),
+    });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
 }

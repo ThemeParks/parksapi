@@ -2,7 +2,7 @@ import {describe, test, expect, vi, beforeEach, afterEach} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
-import {linkKey, motegiAttractions, parseWaitPage, suzukaAttractions} from '../mobilityland.js';
+import {linkKey, motegiAttractions, motegiHours, parseWaitPage, suzukaAttractions, suzukaHours} from '../mobilityland.js';
 import {CacheLib} from '../../../cache.js';
 import type {HTTPObj} from '../../../http.js';
 
@@ -172,5 +172,86 @@ describe('roster', () => {
 
   test('Suzuka: a list that is not a list is a failure', () => {
     expect(() => suzukaAttractions({error: 'maintenance'}, suzukaDatedTomorrowPage)).toThrow(/no attractions/);
+  });
+});
+
+const days = (rows: Array<{date: string}>) => new Map(rows.map((row) => [row.date, row]));
+
+describe('hours', () => {
+  test('Motegi: each day between its open and its close, in the park\'s time', () => {
+    const hours = motegiHours(motegiCalendar, 'Asia/Tokyo');
+    const byDate = days(hours);
+    expect(hours).toHaveLength(21); // every day from 20 December to 11 January but 22 and 23 December
+    expect([...byDate.keys()]).toEqual([...byDate.keys()].sort());
+    expect(byDate.get('2026-12-30')).toEqual({
+      date: '2026-12-30', openingTime: '2026-12-30T09:30:00+09:00', closingTime: '2026-12-30T16:30:00+09:00',
+    });
+    // The open and the close are written as UTC instants that are morning and afternoon in Tokyo.
+    expect(byDate.get('2026-12-21')).toMatchObject({openingTime: '2026-12-21T10:00:00+09:00', closingTime: '2026-12-21T16:00:00+09:00'});
+    expect(byDate.get('2027-01-04')).toMatchObject({openingTime: '2027-01-04T10:00:00+09:00', closingTime: '2027-01-04T16:00:00+09:00'});
+    // A day whose close is announced as a plan for every facility ("各施設CLOSE予定") closes at that time.
+    expect(byDate.get('2027-01-02')).toMatchObject({openingTime: '2027-01-02T09:30:00+09:00', closingTime: '2027-01-02T17:00:00+09:00'});
+  });
+
+  test('Motegi: a closed day has no hours', () => {
+    const byDate = days(motegiHours(motegiCalendar, 'Asia/Tokyo'));
+    // Its winter closing days in December are the Tuesdays and Wednesdays before Christmas.
+    expect(byDate.has('2026-12-22')).toBe(false);
+    expect(byDate.has('2026-12-23')).toBe(false);
+  });
+
+  test('Motegi: an open or close that recurs is refused, not guessed at', () => {
+    const recurring = [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT',
+      'UID:recurring-open',
+      'DTSTART:20270101T003000Z',
+      'RRULE:FREQ=WEEKLY;BYDAY=SA',
+      'SUMMARY:OPEN',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:recurring-close',
+      'DTSTART:20270101T073000Z',
+      'RRULE:FREQ=WEEKLY;BYDAY=SA',
+      'SUMMARY:CLOSE',
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n');
+    expect(() => motegiHours(recurring, 'Asia/Tokyo')).toThrow(/recur/);
+    // One that ran out long ago is simply in the past.
+    const past = recurring.replaceAll('RRULE:FREQ=WEEKLY;BYDAY=SA', 'RRULE:FREQ=WEEKLY;BYDAY=SA;UNTIL=20151002T010000Z');
+    expect(motegiHours(past, 'Asia/Tokyo')).toEqual([]);
+  });
+
+  test('Motegi: a calendar with no open events is a failure', () => {
+    expect(() => motegiHours('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:New Year HANABI\r\nDTSTART;VALUE=DATE:20270102\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n', 'Asia/Tokyo')).toThrow(/no open days/);
+  });
+
+  test('Suzuka: a day cell gives the hours, a closed day has none', () => {
+    const byDate = days(suzukaHours(suzukaCalendar, 'Asia/Tokyo', '2026-12-30'));
+    expect(byDate.get('2026-12-30')).toEqual({
+      date: '2026-12-30', openingTime: '2026-12-30T10:00:00+09:00', closingTime: '2026-12-30T17:00:00+09:00',
+    });
+    expect(byDate.has('2027-01-11')).toBe(true);
+    expect(byDate.get('2027-01-22')).toMatchObject({openingTime: '2027-01-22T10:00:00+09:00'});
+    // パーク休園日 from 12 to 21 January and from 26 to 29 January.
+    for (const shut of ['2027-01-12', '2027-01-21', '2027-01-26', '2027-01-29']) expect(byDate.has(shut)).toBe(false);
+    // The calendar ends in June.
+    expect(byDate.has('2027-06-25') || byDate.has('2027-06-24')).toBe(true);
+    expect(byDate.has('2027-07-01')).toBe(false);
+    expect([...byDate.keys()]).toEqual([...byDate.keys()].sort());
+  });
+
+  test('Suzuka: the cells carry no year, so it is placed by the day the calendar is read', () => {
+    // Read in January: December is the month just gone.
+    expect(days(suzukaHours(suzukaCalendar, 'Asia/Tokyo', '2027-01-15')).has('2026-12-30')).toBe(true);
+    expect(days(suzukaHours(suzukaCalendar, 'Asia/Tokyo', '2027-01-15')).has('2027-06-25') || days(suzukaHours(suzukaCalendar, 'Asia/Tokyo', '2027-01-15')).has('2027-06-24')).toBe(true);
+    // Read in November, before it starts: December is the month to come.
+    expect(days(suzukaHours(suzukaCalendar, 'Asia/Tokyo', '2026-11-15')).has('2026-12-30')).toBe(true);
+  });
+
+  test('Suzuka: a calendar with no day cells is a failure', () => {
+    expect(() => suzukaHours('<html><body>メンテナンス中</body></html>', 'Asia/Tokyo', '2026-12-30')).toThrow(/no days/);
   });
 });
