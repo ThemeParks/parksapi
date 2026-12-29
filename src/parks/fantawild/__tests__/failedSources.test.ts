@@ -159,6 +159,104 @@ describe('live data', () => {
   });
 });
 
+describe('withheld rides: the ones a run could not read', () => {
+  const ids = (dest: any) => [...dest.withheldIds()].sort();
+  const later = (minutes: number) => vi.setSystemTime(new Date(Date.parse('2026-12-28T04:00:00Z') + minutes * 60_000));
+  const twoRides = (id: number) => itemList(item(id * 10, 20), item(id * 10 + 1));
+
+  test('nothing is withheld before the first run, or when every park answers', async () => {
+    const {dest} = chain();
+    expect(ids(dest)).toEqual([]);
+    await dest.getLiveData();
+    expect(ids(dest)).toEqual([]);
+  });
+
+  test.each([
+    ['in opening hours', '2026-12-28T04:02:00Z'],
+    ['at night, when every ride was last published CLOSED', '2026-12-28T15:31:00Z'],
+  ])('a park whose item list fails %s has all its known rides named, and only its own', async (_label, at) => {
+    const {dest, items} = chain({defaultItems: twoRides});
+    await dest.getLiveData();
+    vi.setSystemTime(new Date(at));
+    items.set(WUHU, down());
+    const live = await dest.getLiveData();
+    expect(ofPark(live, WUHU)).toEqual([]);
+    expect(ids(dest)).toEqual(['fantawild_attraction_19_190', 'fantawild_attraction_19_191']);
+    expect(ofPark(live, QINGDAO)).toHaveLength(2);
+  });
+
+  test('a park whose opening hours fail has its rides named too', async () => {
+    const {dest, times} = chain();
+    await dest.getLiveData();
+    vi.setSystemTime(new Date('2026-12-28T11:00:00Z')); // past the 6h the hours are kept
+    times.set(WUHU, down());
+    await dest.getLiveData();
+    expect(ids(dest)).toEqual(['fantawild_attraction_19_190']);
+  });
+
+  test('published and withheld rides together are every ride a healthy run publishes', async () => {
+    const {dest, items} = chain({defaultItems: twoRides});
+    const healthy = (await dest.getLiveData()).map((l: any) => l.id).sort();
+    later(2);
+    items.set(WUHU, down());
+    items.set(QINGDAO, API_ERROR);
+    const published = (await dest.getLiveData()).map((l: any) => l.id);
+    expect([...published, ...ids(dest)].sort()).toEqual(healthy);
+  });
+
+  test('the list is for the last run only: it empties once the park answers', async () => {
+    const {dest, items} = chain();
+    await dest.getLiveData();
+    later(2);
+    items.set(WUHU, down());
+    await dest.getLiveData();
+    expect(ids(dest)).toHaveLength(1);
+    later(4);
+    items.delete(WUHU);
+    await dest.getLiveData();
+    expect(ids(dest)).toEqual([]);
+  });
+
+  test('a run still under way does not disturb the last finished run\'s list', async () => {
+    const {dest, items} = chain();
+    await dest.getLiveData();
+    later(2);
+    items.set(WUHU, down());
+    await dest.getLiveData();
+    later(4);
+    items.delete(WUHU);
+    const next = dest.getLiveData();
+    expect(ids(dest)).toHaveLength(1);
+    await next;
+    expect(ids(dest)).toEqual([]);
+  });
+
+  test('a park that answers is never named, even with no rides or with one gone', async () => {
+    const {dest, items} = chain({defaultItems: twoRides});
+    await dest.getLiveData();
+    later(2);
+    items.set(WUHU, itemList());
+    items.set(QINGDAO, itemList(item(210, 20)));
+    await dest.getLiveData();
+    expect(ids(dest)).toEqual([]);
+  });
+
+  test('a listing that is not a ride is not named: it never had a live row', async () => {
+    const {dest, items} = chain({items: new Map([[WUHU, itemList(item(190), {...item(191), itemName: '卡丁车【增值服务】'}, item(0))]])});
+    await dest.getLiveData();
+    later(2);
+    items.set(WUHU, down());
+    await dest.getLiveData();
+    expect(ids(dest)).toEqual(['fantawild_attraction_19_190']);
+  });
+
+  test('a park that has never been read has no rides to name', async () => {
+    const {dest} = chain({items: new Map([[WUHU, down()]])});
+    await dest.getLiveData();
+    expect(ids(dest)).toEqual([]);
+  });
+});
+
 describe('entity list', () => {
   test('a failed park keeps the rides it is known to have', async () => {
     const {dest, items} = chain();
