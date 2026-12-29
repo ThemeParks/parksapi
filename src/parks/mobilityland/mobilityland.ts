@@ -111,3 +111,97 @@ export function parseWaitPage(html: string): MobilitylandWaitPage {
     lastEntryEnded: list('closed'),
   };
 }
+
+// ── Attractions ─────────────────────────────────────────────────
+
+const MOTEGI_ID = 'mobilityresortmotegi';
+const SUZUKA_ID = 'suzukacircuitpark';
+
+/** An attraction as it is published. */
+export type MobilitylandAttraction = {
+  id: string;
+  nameJa: string;
+  /** The Latin name the wait page prints in brackets, when it prints one for this attraction. */
+  nameEn: string | null;
+  link: string;
+  /** The wait page's row number when the wait page lists it, else null. */
+  row: number | null;
+};
+
+/**
+ * Attractions of the Motegi guide that are not operating, by what tells their
+ * pages apart:
+ *
+ * - `forest-driving-school`: closed for good on 12 October 2026;
+ * - `motegi-mirai-uni-one`: ended on 31 July 2026;
+ * - `hellodriving`: opens on 6 March 2027, in the first one's place.
+ *
+ * The last joins the others on the day it opens.
+ */
+const MOTEGI_NOT_OPERATING: ReadonlySet<string> = new Set(['forest-driving-school', 'motegi-mirai-uni-one', 'hellodriving']);
+
+/**
+ * Mobility Resort Motegi's attractions, from the guide that lists every one of
+ * them with its fee. Anything the guide lists is published, new items included.
+ * A name is taken from the wait page when the attraction is on it, and from the
+ * guide's own title otherwise.
+ *
+ * The id ends in what tells the attraction's page apart, which is all an
+ * attraction has: the guide and the wait page both link to these pages.
+ */
+export function motegiAttractions(guideHtml: string, page: MobilitylandWaitPage): MobilitylandAttraction[] {
+  const rowsByLink = new Map(page.rows.map((row) => [row.link, row]));
+  const attractions: MobilitylandAttraction[] = [];
+  for (const item of guideHtml.matchAll(/<li class="guide-items"[^>]*>([\s\S]*?)<\/li>/g)) {
+    const title = item[1].match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] ?? '';
+    const href = title.match(/<a\b[^>]*href="([^"]*)"/)?.[1] ?? '';
+    const link = linkKey(decodeHtmlEntities(href));
+    if (!link || MOTEGI_NOT_OPERATING.has(link)) continue;
+    const row = rowsByLink.get(link) ?? null;
+    attractions.push({
+      id: `${MOTEGI_ID}_${link}`,
+      nameJa: row?.nameJa ?? flat(title),
+      nameEn: row?.nameEn ?? null,
+      link,
+      row: row?.row ?? null,
+    });
+  }
+  if (attractions.length === 0) throw new Error('Motegi attraction guide lists no attractions');
+  return attractions;
+}
+
+/**
+ * Suzuka Circuit Park's attractions: its own list, then every attraction only
+ * the wait page knows, which so far is its two licence centres.
+ *
+ * A listed attraction takes the list's id. The list has none for the others, and
+ * the wait page's row number is not the list's id (its row 9 and the list's 9
+ * are different attractions), so those end in `w` and the row number.
+ */
+export function suzukaAttractions(list: unknown, page: MobilitylandWaitPage): MobilitylandAttraction[] {
+  const items = Array.isArray(list) ? list : (list as {list?: unknown} | null)?.list;
+  if (!Array.isArray(items)) throw new Error('Suzuka attraction list has no attractions');
+  const attractions: MobilitylandAttraction[] = [];
+  for (const item of items) {
+    const {id, name, link} = (item ?? {}) as {id?: unknown; name?: unknown; link?: unknown};
+    if (typeof id !== 'string' || id === '' || typeof name !== 'string') continue;
+    const key = linkKey(typeof link === 'string' ? link : '');
+    const row = page.rows.find((candidate) => candidate.link === key) ?? null;
+    attractions.push({
+      id: `${SUZUKA_ID}_${id}`,
+      nameJa: name,
+      nameEn: row?.nameEn ?? null,
+      link: key,
+      row: row?.row ?? null,
+    });
+  }
+  // Told apart by row, not by page: the two licence centres share one page.
+  const listed = new Set(attractions.map((attraction) => attraction.row));
+  for (const row of page.rows) {
+    if (listed.has(row.row)) continue;
+    listed.add(row.row);
+    attractions.push({id: `${SUZUKA_ID}_w${row.row}`, nameJa: row.nameJa, nameEn: row.nameEn, link: row.link, row: row.row});
+  }
+  if (attractions.length === 0) throw new Error('Suzuka attraction list lists no attractions');
+  return attractions;
+}

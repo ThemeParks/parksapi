@@ -2,7 +2,7 @@ import {describe, test, expect, vi, beforeEach, afterEach} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
-import {linkKey, parseWaitPage} from '../mobilityland.js';
+import {linkKey, motegiAttractions, parseWaitPage, suzukaAttractions} from '../mobilityland.js';
 import {CacheLib} from '../../../cache.js';
 import type {HTTPObj} from '../../../http.js';
 
@@ -20,6 +20,9 @@ const motegiGuide = fixture('motegi-guide.html');
 const motegiCalendar = fixture('motegi-calendar-2026-12-20-to-2027-01-20.ics');
 const suzukaCalendar = fixture('suzuka-fee-calendar.html');
 const suzukaList = fixture('suzuka-attractions.json');
+const suzukaListParsed = JSON.parse(suzukaList);
+const motegiAfterClosePage = parseWaitPage(motegiAfterClose);
+const suzukaDatedTomorrowPage = parseWaitPage(suzukaDatedTomorrow);
 
 const byId = <T extends {id: string}>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
 
@@ -94,5 +97,80 @@ describe('wait page', () => {
 
   test('a page with no wait table is no page', () => {
     expect(() => parseWaitPage('<html><body>メンテナンス中</body></html>')).toThrow(/wait table/);
+  });
+});
+
+describe('roster', () => {
+  test('Motegi: every attraction on the guide except the three not operating, named as the wait page or the guide names it', () => {
+    const attractions = motegiAttractions(motegiGuide, motegiAfterClosePage);
+    expect(attractions).toHaveLength(25);
+    // Closed for good on 12 October 2026, ended on 31 July 2026, and opening on 6 March 2027.
+    for (const gone of ['森の教習所', '森の調査隊 UNI-ONE×AR', 'Hello Driving']) {
+      expect(attractions.map((a) => a.nameJa)).not.toContain(gone);
+    }
+    expect(attractions.map((a) => a.link)).not.toEqual(expect.arrayContaining(['forest-driving-school', 'motegi-mirai-uni-one', 'hellodriving']));
+
+    // On the wait page: the page's names, Japanese and Latin, and its row.
+    expect(attractions.find((a) => a.id === 'mobilityresortmotegi_wild-racer')).toEqual({
+      id: 'mobilityresortmotegi_wild-racer', nameJa: 'ワイルドレーサー', nameEn: 'Wild Racer', link: 'wild-racer', row: 6,
+    });
+    // Two attractions on one page are two entities.
+    expect(attractions.find((a) => a.id === 'mobilityresortmotegi_rindobike-bike1')).toMatchObject({
+      nameJa: 'オフロードツーリングRINDO BIKE', nameEn: 'Off-road Touring RINDO BIKE', row: 11,
+    });
+    expect(attractions.find((a) => a.id === 'mobilityresortmotegi_rindobike-bike2')).toMatchObject({
+      nameJa: 'キッズバイク フィールド', nameEn: 'KIDS BIKE Field', row: 12,
+    });
+
+    // Not on the wait page: the guide's own title, and no Latin name.
+    expect(attractions.find((a) => a.id === 'mobilityresortmotegi_event-jet')).toEqual({
+      id: 'mobilityresortmotegi_event-jet', nameJa: 'HondaJet 搭乗体験', nameEn: null, link: 'event-jet', row: null,
+    });
+    expect(attractions.find((a) => a.id === 'mobilityresortmotegi_tsubasa')).toMatchObject({nameJa: 'メガジップライン つばさ', nameEn: null, row: null});
+    expect(attractions.find((a) => a.id === 'mobilityresortmotegi_challenge')).toMatchObject({nameJa: 'チャレンジカート', row: null});
+
+    // Fifteen on the wait page, ten only on the guide, and no two ids alike.
+    expect(attractions.filter((a) => a.row !== null)).toHaveLength(15);
+    expect(new Set(attractions.map((a) => a.id)).size).toBe(25);
+  });
+
+  test('Motegi: anything new on the guide is an attraction too', () => {
+    const item = motegiGuide.slice(motegiGuide.indexOf('<li class="guide-items"'), motegiGuide.indexOf('</li>') + 5);
+    const added = item.replaceAll('/konomi/', '/brand-new/').replace('空のアスレチック広場 KONOMI', '真新しい乗り物');
+    expect(added).not.toBe(item);
+    const attractions = motegiAttractions(motegiGuide.replace(item, item + added), motegiAfterClosePage);
+    expect(attractions).toHaveLength(26);
+    expect(attractions.find((a) => a.id === 'mobilityresortmotegi_brand-new')).toMatchObject({nameJa: '真新しい乗り物'});
+  });
+
+  test('Motegi: a guide with no attractions on it is a failure', () => {
+    expect(() => motegiAttractions('<html><body>メンテナンス中</body></html>', motegiAfterClosePage)).toThrow(/no attractions/);
+  });
+
+  test('Suzuka: the attraction list plus the two licence centres, which only the wait page knows', () => {
+    const attractions = suzukaAttractions(suzukaListParsed, suzukaDatedTomorrowPage);
+    expect(attractions).toHaveLength(33);
+    // The list's own ids for its 31.
+    expect(attractions.find((a) => a.id === 'suzukacircuitpark_2')).toEqual({
+      id: 'suzukacircuitpark_2', nameJa: 'コチラドライビングスクール', nameEn: "Kochira's Driving School", link: 'driving-school', row: 1,
+    });
+    expect(attractions.find((a) => a.id === 'suzukacircuitpark_12')).toMatchObject({nameJa: 'ene-1（エネワン）', nameEn: null, link: 'ene-1'});
+    // Four on the list are not on the wait page.
+    expect(attractions.find((a) => a.id === 'suzukacircuitpark_34')).toMatchObject({nameJa: 'カートアタッカー', nameEn: null, row: null});
+    expect(attractions.map((a) => a.id).filter((id) => /^suzukacircuitpark_\d+$/.test(id))).toHaveLength(31);
+
+    // The wait page's row number for the two it alone lists, where the list has no id.
+    expect(attractions.filter((a) => a.link === 'licence')).toEqual([
+      {id: 'suzukacircuitpark_w9', nameJa: 'メンキョセンター', nameEn: 'Menkyo Center', link: 'licence', row: 9},
+      {id: 'suzukacircuitpark_w20', nameJa: 'ライセンスセンター', nameEn: 'License Center', link: 'licence', row: 20},
+    ]);
+
+    // Every row of the wait page joins one attraction.
+    expect(attractions.filter((a) => a.row !== null)).toHaveLength(29);
+    expect(new Set(attractions.map((a) => a.id)).size).toBe(33);
+  });
+
+  test('Suzuka: a list that is not a list is a failure', () => {
+    expect(() => suzukaAttractions({error: 'maintenance'}, suzukaDatedTomorrowPage)).toThrow(/no attractions/);
   });
 });
