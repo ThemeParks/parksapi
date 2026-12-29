@@ -16,7 +16,8 @@
  *    the attraction's own public windows right now.
  *  - Every row carries a wait string and a numeric wait at all times, closed
  *    or not ("0-10" and 0 on a day the park is shut). A wait is only
- *    published for an open row that was stamped today.
+ *    published for an open row that was stamped today, and it is the top of
+ *    the range: the feed's number is the range's bottom.
  *  - Timestamps have no offset and are park-local wall-clock time. They are
  *    compared as strings against the park's wall clock, never parsed as
  *    instants.
@@ -129,11 +130,26 @@ export function prInsidePublicWindow(row: PRQueueRow, wallClock: string): boolea
   );
 }
 
+/** A range as the feed writes it for its guests: "0-10", "10-20". */
+const RANGE_TEXT = /^\s*(\d+)\s*-\s*(\d+)\s*$/;
+
 /**
- * The numeric wait of a row in minutes, or undefined when it has none.
- * The feed also carries a display range ("0-10"); it is not used.
+ * The wait of a row in minutes, or undefined when it has none.
+ *
+ * The feed gives a number and a range it shows its guests, and the number is
+ * the bottom of that range: 0 with "0-10", 10 with "10-20". The top of the
+ * range is what is published, so that a ride reading "0-10" is not shown as
+ * a queue of no length. The range counts as a reading on its own. A text that
+ * is not a usable range (missing, malformed or inverted) is ignored, and the
+ * number is published as it stands.
  */
 export function prWaitMinutes(row: PRQueueRow): number | undefined {
+  const range = typeof row.queueTimeText === 'string' ? row.queueTimeText.match(RANGE_TEXT) : null;
+  if (range) {
+    const bottom = Number(range[1]);
+    const top = Number(range[2]);
+    if (Number.isFinite(top) && top >= 0 && top >= bottom) return top;
+  }
   const raw = row.queueTime;
   if (raw === null || raw === undefined || raw === '') return undefined;
   const minutes = typeof raw === 'number' ? raw : Number(raw);

@@ -109,21 +109,36 @@ describe('prPublicWindows', () => {
 });
 
 describe('prWaitMinutes', () => {
-  test('reads the numeric wait', () => {
+  test('publishes the top of the range the park shows its guests', () => {
+    // The feed's number is the bottom of that range.
+    expect(prWaitMinutes({queueTime: 0, queueTimeText: '0-10'})).toBe(10);
+    expect(prWaitMinutes({queueTime: 10, queueTimeText: '10-20'})).toBe(20);
+    expect(prWaitMinutes({queueTime: 0, queueTimeText: '0-14'})).toBe(14);
+  });
+
+  test('the range is a reading of its own, with or without the number', () => {
+    expect(prWaitMinutes({queueTime: null, queueTimeText: '20-30'})).toBe(30);
+    expect(prWaitMinutes({queueTimeText: '20-30'})).toBe(30);
+  });
+
+  test('without a range, reads the numeric wait', () => {
     expect(prWaitMinutes({queueTime: 0})).toBe(0);
     expect(prWaitMinutes({queueTime: 25})).toBe(25);
     expect(prWaitMinutes({queueTime: '25'})).toBe(25);
     expect(prWaitMinutes({queueTime: 12.6})).toBe(13);
   });
 
+  test('a text that is not a usable range is not used', () => {
+    expect(prWaitMinutes({queueTime: 25, queueTimeText: '25 min'})).toBe(25);
+    expect(prWaitMinutes({queueTime: 25, queueTimeText: '10-'})).toBe(25);
+    expect(prWaitMinutes({queueTime: 25, queueTimeText: '20-10'})).toBe(25);
+    expect(prWaitMinutes({queueTime: null, queueTimeText: '10-x'})).toBeUndefined();
+  });
+
   test('an empty, missing, negative or non-numeric wait is no wait, never zero', () => {
     for (const bad of ['', null, undefined, -1, 'abc', Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(prWaitMinutes({queueTime: bad as any})).toBeUndefined();
     }
-  });
-
-  test('the display range is not used', () => {
-    expect(prWaitMinutes({queueTime: null, queueTimeText: '20-30'})).toBeUndefined();
   });
 });
 
@@ -150,20 +165,24 @@ describe('prDecideLive: closed-day capture', () => {
 });
 
 describe('prDecideLive: state 0 (open)', () => {
-  test('stamped today, inside its window: OPERATING with the numeric wait', () => {
-    expect(prDecideLive(row({}), NOON)).toEqual({status: 'OPERATING', waitTime: 15});
+  test('stamped today, inside its window: OPERATING with the top of the range', () => {
+    expect(prDecideLive(row({}), NOON)).toEqual({status: 'OPERATING', waitTime: 20});
   });
 
-  test('stamped today with a zero wait publishes zero', () => {
-    expect(prDecideLive(row({queueTime: 0, queueTimeText: '0-10'}), NOON)).toEqual({status: 'OPERATING', waitTime: 0});
+  test('stamped today with no range text: OPERATING with the numeric wait', () => {
+    expect(prDecideLive(row({queueTime: 15, queueTimeText: null}), NOON)).toEqual({status: 'OPERATING', waitTime: 15});
+  });
+
+  test('stamped today at the bottom of its range: the top is published, not zero', () => {
+    expect(prDecideLive(row({queueTime: 0, queueTimeText: '0-10'}), NOON)).toEqual({status: 'OPERATING', waitTime: 10});
   });
 
   test('stamped today but outside any window (early opening, private hire): still OPERATING', () => {
     // The live reading wins over the calendar.
     const r = row({lastUpdated: '2026-12-05T18:05:00'});
-    expect(prDecideLive(r, '2026-12-05T18:06:00')).toEqual({status: 'OPERATING', waitTime: 15});
+    expect(prDecideLive(r, '2026-12-05T18:06:00')).toEqual({status: 'OPERATING', waitTime: 20});
     const noSchedule = row({schedule: null});
-    expect(prDecideLive(noSchedule, NOON)).toEqual({status: 'OPERATING', waitTime: 15});
+    expect(prDecideLive(noSchedule, NOON)).toEqual({status: 'OPERATING', waitTime: 20});
   });
 
   test('stale stamp, inside its window: OPERATING, but the old wait is not published', () => {
@@ -424,7 +443,7 @@ describe('GronaLund against a stub of the three feeds', () => {
     const live = await park('2026-12-05T11:31:00Z').getLiveData();
     const byId = Object.fromEntries(live.map((l) => [l.id, l]));
     expect(byId['gronalund_48'].status).toBe('OPERATING');
-    expect(byId['gronalund_48'].queue?.STANDBY?.waitTime).toBe(20);
+    expect(byId['gronalund_48'].queue?.STANDBY?.waitTime).toBe(25);
     expect(byId['gronalund_57'].status).toBe('DOWN');
     expect(byId['gronalund_57'].queue).toBeUndefined();
     expect(byId['gronalund_29'].status).toBe('CLOSED');
