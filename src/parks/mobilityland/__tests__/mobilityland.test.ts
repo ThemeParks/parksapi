@@ -17,6 +17,7 @@ import {
 } from '../mobilityland.js';
 import {CacheLib} from '../../../cache.js';
 import type {HTTPObj} from '../../../http.js';
+import {AttractionTypeEnum} from '@themeparks/typelib';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name: string) => readFileSync(resolve(here, 'fixtures', name), 'utf8');
@@ -128,7 +129,7 @@ describe('roster', () => {
 
     // On the wait page: the page's names, Japanese and Latin, and its row.
     expect(attractions.find((a) => a.id === 'mobilityresortmotegi_wild-racer')).toEqual({
-      id: 'mobilityresortmotegi_wild-racer', nameJa: 'ワイルドレーサー', nameEn: 'Wild Racer', link: 'wild-racer', row: 6,
+      id: 'mobilityresortmotegi_wild-racer', nameJa: 'ワイルドレーサー', nameEn: 'Wild Racer', link: 'wild-racer', row: 6, attractionType: AttractionTypeEnum.RIDE,
     });
     // Two attractions on one page are two entities.
     expect(attractions.find((a) => a.id === 'mobilityresortmotegi_rindobike-bike1')).toMatchObject({
@@ -140,7 +141,7 @@ describe('roster', () => {
 
     // Not on the wait page at all: the guide's own title, and no Latin name.
     expect(attractions.find((a) => a.id === 'mobilityresortmotegi_event-jet')).toEqual({
-      id: 'mobilityresortmotegi_event-jet', nameJa: 'HondaJet 搭乗体験', nameEn: null, link: 'event-jet', row: null,
+      id: 'mobilityresortmotegi_event-jet', nameJa: 'HondaJet 搭乗体験', nameEn: null, link: 'event-jet', row: null, attractionType: AttractionTypeEnum.OTHER,
     });
     // Off the table but on the page, in a list: the Latin name from the list.
     expect(attractions.find((a) => a.id === 'mobilityresortmotegi_tsubasa')).toMatchObject({nameJa: 'メガジップライン つばさ', nameEn: 'Mega Zipline, Tsubasa', row: null});
@@ -169,7 +170,7 @@ describe('roster', () => {
     expect(attractions).toHaveLength(33);
     // The list's own ids for its 31.
     expect(attractions.find((a) => a.id === 'suzukacircuitpark_2')).toEqual({
-      id: 'suzukacircuitpark_2', nameJa: 'コチラドライビングスクール', nameEn: "Kochira's Driving School", link: 'driving-school', row: 1,
+      id: 'suzukacircuitpark_2', nameJa: 'コチラドライビングスクール', nameEn: "Kochira's Driving School", link: 'driving-school', row: 1, attractionType: AttractionTypeEnum.RIDE,
     });
     expect(attractions.find((a) => a.id === 'suzukacircuitpark_12')).toMatchObject({nameJa: 'ene-1（エネワン）', nameEn: null, link: 'ene-1'});
     // Four on the list are not on the wait page.
@@ -178,8 +179,8 @@ describe('roster', () => {
 
     // The wait page's row number for the two it alone lists, where the list has no id.
     expect(attractions.filter((a) => a.link === 'licence')).toEqual([
-      {id: 'suzukacircuitpark_w9', nameJa: 'メンキョセンター', nameEn: 'Menkyo Center', link: 'licence', row: 9},
-      {id: 'suzukacircuitpark_w20', nameJa: 'ライセンスセンター', nameEn: 'License Center', link: 'licence', row: 20},
+      {id: 'suzukacircuitpark_w9', nameJa: 'メンキョセンター', nameEn: 'Menkyo Center', link: 'licence', row: 9, attractionType: AttractionTypeEnum.OTHER},
+      {id: 'suzukacircuitpark_w20', nameJa: 'ライセンスセンター', nameEn: 'License Center', link: 'licence', row: 20, attractionType: AttractionTypeEnum.OTHER},
     ]);
 
     // Every row of the wait page joins one attraction.
@@ -189,6 +190,27 @@ describe('roster', () => {
 
   test('Suzuka: a list that is not a list is a failure', () => {
     expect(() => suzukaAttractions({error: 'maintenance'}, suzukaDatedTomorrowPage)).toThrow(/no attractions/);
+  });
+
+  test('Motegi: its play structures, walks, exhibits, tour and workshop are OTHER, and its thirteen rides are RIDE', () => {
+    const types = new Map(motegiAttractions(motegiGuide, motegiAfterClosePage).map((a) => [a.link, a.attractionType]));
+    expect(types).toHaveLength(25);
+    expect([...types].filter(([, type]) => type === AttractionTypeEnum.OTHER).map(([link]) => link).sort()).toEqual([
+      'dokidoki', 'event-guide', 'event-jet', 'event-pit', 'event-uni-one_touch',
+      'itadaki', 'konomi', 'labo-aqua-labo', 'labo-mammal-labo', 'program-free-walk', 'program-tekuteku', 'sumika',
+    ]);
+    expect([...types.values()].filter((type) => type !== AttractionTypeEnum.OTHER)).toEqual(Array(13).fill(AttractionTypeEnum.RIDE));
+  });
+
+  test('Suzuka: its gallery, its play area and its two licence centres are OTHER, and its twenty-nine rides are RIDE', () => {
+    const attractions = suzukaAttractions(suzukaListParsed, suzukaDatedTomorrowPage);
+    expect(attractions.filter((a) => a.attractionType === AttractionTypeEnum.OTHER).map((a) => [a.id, a.nameJa])).toEqual([
+      ['suzukacircuitpark_29', 'Honda RACING Gallery'],
+      ['suzukacircuitpark_32', 'アクア・アドベンチャー'],
+      ['suzukacircuitpark_w9', 'メンキョセンター'],
+      ['suzukacircuitpark_w20', 'ライセンスセンター'],
+    ]);
+    expect(attractions.filter((a) => a.attractionType === AttractionTypeEnum.RIDE)).toHaveLength(29);
   });
 });
 
@@ -467,9 +489,15 @@ describe('Mobility Resort Motegi', () => {
     });
     expect(entities.get('mobilityresortmotegi_wild-racer')).toMatchObject({
       entityType: 'ATTRACTION', name: {ja: 'ワイルドレーサー', en: 'Wild Racer'}, parentId: 'mobilityresortmotegi-park', destinationId: 'mobilityresortmotegi', timezone: 'Asia/Tokyo',
+      attractionType: AttractionTypeEnum.RIDE,
     });
     // The ten the wait page does not name keep the guide's title, in Japanese only.
-    expect(entities.get('mobilityresortmotegi_event-jet')).toMatchObject({entityType: 'ATTRACTION', name: {ja: 'HondaJet 搭乗体験'}});
+    expect(entities.get('mobilityresortmotegi_event-jet')).toMatchObject({entityType: 'ATTRACTION', name: {ja: 'HondaJet 搭乗体験'}, attractionType: AttractionTypeEnum.OTHER});
+    // Every attraction carries one of the attraction types, and nothing else does.
+    const attractions = [...entities.values()].filter((entity) => entity.entityType === 'ATTRACTION');
+    expect(attractions.filter((entity) => entity.attractionType === AttractionTypeEnum.OTHER)).toHaveLength(12);
+    expect(attractions.every((entity) => entity.attractionType === AttractionTypeEnum.RIDE || entity.attractionType === AttractionTypeEnum.OTHER)).toBe(true);
+    expect(entities.get('mobilityresortmotegi-park')?.attractionType).toBeUndefined();
   });
 
   test('before the park opens, everything the page names is closed', async () => {

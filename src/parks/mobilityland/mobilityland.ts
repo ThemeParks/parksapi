@@ -33,7 +33,7 @@ import {http, HTTPObj} from '../../http.js';
 import {destinationController} from '../../destinationRegistry.js';
 import {decodeHtmlEntities, stripHtmlTags} from '../../htmlUtils.js';
 import {constructDateTime, formatDate, formatInTimezone} from '../../datetime.js';
-import {type Entity, type EntitySchedule, type LiveData, ScheduleTypeEnum} from '@themeparks/typelib';
+import {AttractionTypeEnum, type Entity, type EntitySchedule, type LiveData, ScheduleTypeEnum} from '@themeparks/typelib';
 
 // ── The wait pages ──────────────────────────────────────────────
 
@@ -167,6 +167,8 @@ export type MobilitylandAttraction = {
   link: string;
   /** The wait page's row number when the wait page lists it, else null. */
   row: number | null;
+  /** RIDE for anything ridden, OTHER for the rest. Every attraction has one. */
+  attractionType: AttractionTypeEnum;
 };
 
 /**
@@ -180,6 +182,24 @@ export type MobilitylandAttraction = {
  * The last joins the others on the day it opens.
  */
 const MOTEGI_NOT_OPERATING: ReadonlySet<string> = new Set(['forest-driving-school', 'motegi-mirai-uni-one', 'hellodriving']);
+
+/**
+ * Mobility Resort Motegi's attractions that are not rides, by what tells their
+ * pages apart: four play structures in the woods (a climbing course, an
+ * obstacle course, a labyrinth and a net), two walks, two small exhibits, an
+ * aircraft's boarding experience, the touch-and-try of a personal mobility
+ * device, the guided tour and the workshop. Its garden ride on that device is
+ * ridden, so it stays a ride.
+ */
+const MOTEGI_NOT_RIDES: ReadonlySet<string> = new Set([
+  'konomi', 'dokidoki', 'itadaki', 'sumika',
+  'program-tekuteku', 'program-free-walk',
+  'labo-mammal-labo', 'labo-aqua-labo',
+  'event-jet', 'event-uni-one_touch', 'event-guide', 'event-pit',
+]);
+
+/** Suzuka Circuit Park's attractions that are not rides, by the list's own id: its gallery and its water play area. */
+const SUZUKA_NOT_RIDES: ReadonlySet<string> = new Set(['29', '32']);
 
 /**
  * Mobility Resort Motegi's attractions, from the guide that lists every one of
@@ -207,6 +227,7 @@ export function motegiAttractions(guideHtml: string, page: MobilitylandWaitPage)
       nameEn: row?.nameEn ?? listedByName.get(nameKey(nameJa)) ?? null,
       link,
       row: row?.row ?? null,
+      attractionType: MOTEGI_NOT_RIDES.has(link) ? AttractionTypeEnum.OTHER : AttractionTypeEnum.RIDE,
     });
   }
   if (attractions.length === 0) throw new Error('Motegi attraction guide lists no attractions');
@@ -237,14 +258,17 @@ export function suzukaAttractions(list: unknown, page: MobilitylandWaitPage): Mo
       nameEn: row?.nameEn ?? listedByName.get(nameKey(name)) ?? null,
       link: key,
       row: row?.row ?? null,
+      attractionType: SUZUKA_NOT_RIDES.has(id) ? AttractionTypeEnum.OTHER : AttractionTypeEnum.RIDE,
     });
   }
-  // Told apart by row, not by page: the two licence centres share one page.
+  // Told apart by row, not by page: the two licence centres share one page. A counter is not a ride.
   const listed = new Set(attractions.map((attraction) => attraction.row));
   for (const row of page.rows) {
     if (listed.has(row.row)) continue;
     listed.add(row.row);
-    attractions.push({id: `${SUZUKA_ID}_w${row.row}`, nameJa: row.nameJa, nameEn: row.nameEn, link: row.link, row: row.row});
+    attractions.push({
+      id: `${SUZUKA_ID}_w${row.row}`, nameJa: row.nameJa, nameEn: row.nameEn, link: row.link, row: row.row, attractionType: AttractionTypeEnum.OTHER,
+    });
   }
   if (attractions.length === 0) throw new Error('Suzuka attraction list lists no attractions');
   return attractions;
@@ -630,6 +654,7 @@ abstract class MobilitylandBase extends Destination {
       id: attraction.id,
       name: attraction.nameEn === null ? {ja: attraction.nameJa} : {ja: attraction.nameJa, en: attraction.nameEn},
       entityType: 'ATTRACTION',
+      attractionType: attraction.attractionType,
       parentId: this.parkId,
       parkId: this.parkId,
       destinationId: this.destinationId,
