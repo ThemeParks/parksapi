@@ -15,6 +15,17 @@ const PARK_NAME = 'Tokyo Dome City Attractions';
 const PARK_NAME_JA = '東京ドームシティ アトラクションズ';
 const PARK_LOCATION = {latitude: 35.7052, longitude: 139.7535};
 
+/**
+ * Cards of the attraction index that are not attractions with a queue, by the
+ * site's id. Both are free, open to everybody, and their wait fragment is only
+ * ever a dash, so it is not asked for either. Any other card is published, new
+ * ones included.
+ *
+ * - `681`: Water Symphony, a fountain show set to music.
+ * - `593`: Magical Mist, an area of water jets and mist.
+ */
+const NOT_ATTRACTIONS: ReadonlySet<string> = new Set(['681', '593']);
+
 /** How long the live data waits for the calendar, which it can do without. */
 const CALENDAR_WAIT_MS = 10_000;
 
@@ -182,8 +193,8 @@ export function parseHeightLimits(restrictions: string): {min?: number; max?: nu
  */
 export function parseWaitFragment(html: string): TdcWaitStatus | null | 'unknown' {
   const text = plainText(html).replace(/\s+/g, '');
-  // A lone dash is what the free, unqueued attractions (the fountain show, the
-  // mist garden) carry around the clock: no reading, not a closure.
+  // A lone dash is what the site shows, around the clock, for something with no
+  // queue to report (the fountain show, the mist area): no reading, not a closure.
   if (!text || /^[-－ー―]+$/.test(text)) return null;
 
   const wait = text.match(/(?:(\d+)分?[～〜~\-－])?(\d+)分待ち/);
@@ -297,8 +308,9 @@ export class TokyoDomeCity extends Destination {
   @cache({callback: (attractions: TdcAttraction[]) => (attractions.some((a) => a.nameEn) ? 43200 : 600)})
   async getAttractions(): Promise<TdcAttraction[]> {
     const resp = await bypassHttpCache(() => this.fetchAttractionIndex(''));
-    const attractions = parseAttractionIndex(await resp.text());
-    if (attractions.length === 0) throw new Error('Tokyo Dome City attraction index lists no attractions');
+    const cards = parseAttractionIndex(await resp.text());
+    if (cards.length === 0) throw new Error('Tokyo Dome City attraction index lists no attractions');
+    const attractions = cards.filter(({id}) => !NOT_ATTRACTIONS.has(id));
 
     // The English index is the same page with the same ids, so names are
     // joined on id. Losing it costs the translation, never the attraction.
@@ -441,7 +453,7 @@ export class TokyoDomeCity extends Destination {
     return out;
   }
 
-  /** Whether an attraction only ever shows a dash, as the free, unqueued ones do. */
+  /** Whether an attraction only ever shows a dash. */
   private isSilent({last, spokeAt}: TdcReading, now: number): boolean {
     return last === null && (spokeAt === undefined || now - spokeAt >= SILENT_AFTER_MS);
   }
