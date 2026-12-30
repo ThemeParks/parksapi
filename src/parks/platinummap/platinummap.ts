@@ -37,9 +37,11 @@
  *   a row it has stopped stamping in words instead (a next start time, out of
  *   operation). The feed does not carry the words.
  *
- * Shima Spain Village is read as Nagashima Spa Land is. Every attraction's
- * record says its status is a waiting time and that it shows no label, so no
- * label is read there and a ride without a current wait runs with no wait.
+ * Shima Spain Village is read as Nagashima Spa Land is, with two differences.
+ * No label is read there: its attractions show a waiting time, but for a few
+ * walk-throughs whose status has no kind. And a wait the park has hidden is a
+ * ride running with no wait, not a closed one, because the park flags the
+ * attractions it closes.
  *
  * The rows outlive the day. Hours after the park shut, rides still show the
  * wait they were last stamped with, and "0 minute" rows linger for weeks.
@@ -360,7 +362,9 @@ export async function platinumLabels(
  *   the label (see platinumCrowdStatus);
  * - a visible wait on a current waiting-time row (kind 2) is OPERATING with
  *   its number, "at most 15" and "15 or more" published as 15. A current
- *   waiting-time row with no number to show is CLOSED;
+ *   waiting-time row with no number to show is CLOSED, unless
+ *   `hiddenWaitRuns` is set: then, inside the hours, one whose wait the park
+ *   has hidden is OPERATING with no wait;
  * - a ride the park's own calendar closes right now (`closed`, see
  *   platinumClosedRides) and that shows nothing of the above is CLOSED. On
  *   2026-12-16 the calendar closed Space Shot for the day, and the map showed
@@ -399,6 +403,7 @@ export function platinumLiveData(
   crowd: {items: PlatinumCrowdItem[]; table: PlatinumCrowdTable} = {items: [], table: {}},
   display: PlatinumWaitDisplay = 'kind',
   closed: ReadonlySet<number> = new Set(),
+  hiddenWaitRuns = false,
 ): LiveData[] {
   const byId = rowsById(rows);
   const crowdById = new Map<number, PlatinumCrowdItem>();
@@ -463,6 +468,8 @@ export function platinumLiveData(
     }
     if (current && row.waitingTimeVisible && waitTime !== null) {
       out.push({id, status: 'OPERATING', queue: {STANDBY: {waitTime}}} as LiveData);
+    } else if (hiddenWaitRuns && window === 'open' && !row.waitingTimeVisible && !closed.has(ride.id)) {
+      out.push({id, status: 'OPERATING'} as LiveData);
     } else {
       out.push({id, status: current || closed.has(ride.id) ? 'CLOSED' : 'OPERATING'} as LiveData);
     }
@@ -747,6 +754,8 @@ class PlatinumMapBase extends Destination {
   protected ridesAtParkPin: boolean = false;
   /** Whether a ride must say how its status is shown: see platinumRides. */
   protected ridesNeedStatus: boolean = false;
+  /** Whether a wait the park has hidden inside the hours is a running ride, not a closed one: see platinumLiveData. */
+  protected hiddenWaitRuns: boolean = false;
   /** Whether each ride's title starts with its number on the park's map, which is not part of its name. */
   protected titlesCarryMapNumber: boolean = false;
 
@@ -1019,6 +1028,7 @@ class PlatinumMapBase extends Destination {
       {items: labels, table: this.crowdTable},
       this.waitDisplay,
       closed,
+      this.hiddenWaitRuns,
     );
   }
 
@@ -1182,9 +1192,10 @@ export class TokyoJoypolis extends PlatinumMapBase {
  * titles start with the ride's number on the park's map ("⑬オバケハンター３Ｄ",
  * "(13) Ghost Hunter 3D"), which is not part of the name.
  *
- * Every attraction's record says its status is a waiting time (2) and that it
- * shows no label, so its feed is read as Nagashima Spa Land's is: a wait is a
- * waiting-time row the park is showing, stamped today inside the hours. Read
+ * Its attractions show a waiting time (2), so its feed is read as Nagashima
+ * Spa Land's is: a wait is a waiting-time row the park is showing, stamped
+ * today inside the hours. Four walk-throughs have no kind of status (0) and get
+ * no live data. Read
  * on 2026-12-30 with the park open, 13 rows showed a wait of 5 to 60 minutes
  * stamped that morning. The feed also keeps what the park has stopped
  * stamping: rows of the day before on rides showing no wait, stamps back to
@@ -1205,6 +1216,10 @@ export class ShimaSpainVillage extends PlatinumMapBase {
     this.longitude = 136.844278;
     this.rideCategories = ['attractions'];
     this.titlesCarryMapNumber = true;
+    // Read every ten minutes on 2026-12-30, five rides had their wait hidden for
+    // a while during the day and shown again later. The closed flag was on the two
+    // attractions the park listed as suspended, and on no other.
+    this.hiddenWaitRuns = true;
   }
 
   /** One month of the calendar, by the id the strip on every page gives it. */

@@ -299,7 +299,7 @@ describe('Shima Spain Village rides', () => {
 
 describe('Shima Spain Village live data', () => {
   const liveAt = (rows: PlatinumWaitRow[], window: 'open' | 'closed' | 'unknown', now: Date) =>
-    byId(platinumLiveData(RIDES, rows, window, now, 60, TZ));
+    byId(platinumLiveData(RIDES, rows, window, now, 60, TZ, undefined, 'kind', undefined, true));
 
   test('inside the hours, a wait the park is showing and stamped today is the ride\'s wait', () => {
     const live = liveAt(DAY, 'open', DAY_AT);
@@ -314,6 +314,19 @@ describe('Shima Spain Village live data', () => {
     for (const id of ['218235', '218212', '218219', '218221']) {
       expect(live.get(id), id).toEqual({id, status: 'OPERATING'});
     }
+  });
+
+  test('inside the hours, a wait stamped today that the park has hidden is a running ride with no wait, unless the ride is flagged', () => {
+    const hidden = (extra: Partial<PlatinumWaitRow>) =>
+      DAY.map((row) => (row.spotId === 203751 ? {...row, waitingTimeVisible: false, ...extra} : row));
+    expect(liveAt(hidden({}), 'open', DAY_AT).get('203751')).toEqual({id: '203751', status: 'OPERATING'});
+    expect(liveAt(hidden({isTemporallyClosed: true}), 'open', DAY_AT).get('203751')).toEqual({id: '203751', status: 'CLOSED'});
+    expect(liveAt(hidden({isTemporallyPaused: true}), 'open', DAY_AT).get('203751')).toEqual({id: '203751', status: 'DOWN'});
+    expect(liveAt(hidden({}), 'closed', DAY_AT).get('203751')).toEqual({id: '203751', status: 'CLOSED'});
+    // With no hours to judge by, a hidden wait still says nothing for the ride.
+    expect(liveAt(hidden({}), 'unknown', DAY_AT).get('203751')).toEqual({id: '203751', status: 'CLOSED'});
+    // It is this park's reading only: Nagashima Spa Land's hidden wait is a closed ride.
+    expect(byId(platinumLiveData(RIDES, hidden({}), 'open', DAY_AT, 60, TZ)).get('203751')).toEqual({id: '203751', status: 'CLOSED'});
   });
 
   test('before the park opens, every ride is closed', () => {
@@ -366,6 +379,13 @@ describe('the park', () => {
     expect(live.get('426629')).toEqual({id: '426629', status: 'OPERATING', queue: {STANDBY: {waitTime: 60}}});
     expect(live.get('203751')).toEqual({id: '203751', status: 'OPERATING', queue: {STANDBY: {waitTime: 40}}});
     expect([...live.values()].filter((entry) => entry.queue?.STANDBY)).toHaveLength(3);
+  });
+
+  test('live data inside the hours: a hidden wait is a running ride with no wait', async () => {
+    at(DAY_AT);
+    const waitingtime = DAY.map((row) => (row.spotId === 203751 ? {...row, waitingTimeVisible: false} : row));
+    const live = byId<LiveData>(await serve({waitingtime}).getLiveData());
+    expect(live.get('203751')).toEqual({id: '203751', status: 'OPERATING'});
   });
 
   test('live data before the park opens: every ride closed, whatever its row says', async () => {
