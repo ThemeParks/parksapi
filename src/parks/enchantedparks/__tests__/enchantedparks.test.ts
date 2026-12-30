@@ -1,4 +1,8 @@
 import {describe, test, expect, vi, beforeEach, afterEach} from 'vitest';
+import {createServer, type Server} from 'node:http';
+import type {AddressInfo} from 'node:net';
+import {CacheLib} from '../../../cache.js';
+import {isRefusal} from '../enchantedparks.js';
 import {EnchantedParks, parseTribeEvents, scrapeTtl, type TribeEvent, type TribeEventsResponse} from '../enchantedparks.js';
 import {parseICalFeed} from '../enchantedparks.js';
 import {parseAttractionsPage} from '../enchantedparks.js';
@@ -1451,4 +1455,127 @@ describe('water-park category config', () => {
     const ParkClass = Object.values(mod)[0] as new () => EnchantedParks;
     expect(new ParkClass().waterPark?.ridesCategory).toBe(expected);
   });
+});
+
+describe('live feed refusals', () => {
+  const MIN = 60_000;
+  const START = Date.parse('2027-06-01T15:00:00Z');
+  const REFUSED = new Error('POST https://example.invalid/graphql: HTTP request not OK: 403 Forbidden');
+  const TIMEOUT = new Error('The operation was aborted due to timeout');
+  const RIDE = {name: 'WOF - Mamba', parentAssignmentId: 'site', operationalStatus: 'Open'};
+  const answer = (items: unknown[]) => ({json: async () => ({data: {listFeatures: {items, nextToken: null}}})});
+
+  type Outcome = Error | ReturnType<typeof answer>;
+
+  const PARKS = {
+    worldsoffun: async () => (await import('../worldsoffun.js')).WorldsOfFun,
+    valleyfair: async () => (await import('../valleyfair.js')).Valleyfair,
+  };
+
+  async function makePark(name: keyof typeof PARKS, next: () => Outcome) {
+    const ParkClass = await PARKS[name]();
+    const park = new ParkClass() as any;
+    CacheLib.clearByClassName(park.constructor.name);
+    park.liveStatusEndpoint = 'https://example.invalid/graphql';
+    park.liveStatusApiKey = 'test-key';
+    park.liveStatusSiteIds = ['site'];
+    park.scrapeAttractions = async (path: string) =>
+      path === 'oceans-of-fun' ? [{slug: 'typhoon', name: 'Typhoon'}] : [{slug: 'mamba', name: 'Mamba'}];
+    const calls: number[] = [];
+    park.fetchFeatures = async () => {
+      calls.push((Date.now() - START) / MIN);
+      const outcome = next();
+      if (outcome instanceof Error) throw outcome;
+      return outcome;
+    };
+    return {park, calls};
+  }
+
+  /** Live checks every `everyMin` minutes; returns what each one published. */
+  async function poll(park: any, checks: number, everyMin = 3) {
+    const published: unknown[][] = [];
+    for (let i = 0; i < checks; i++) {
+      published.push(await park.buildLiveData());
+      vi.setSystemTime(Date.now() + everyMin * MIN);
+    }
+    return published;
+  }
+
+  beforeEach(() => { vi.useFakeTimers({toFake: ['Date'], now: START}); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('after three in a row, asks once every 30 minutes and publishes nothing', async () => {
+    const {park, calls} = await makePark('worldsoffun', () => REFUSED);
+    const published = await poll(park, 480);
+    expect(calls.slice(0, 5)).toEqual([0, 3, 6, 36, 66]);
+    expect(calls.length).toBeLessThanOrEqual(3 + 48);
+    expect(published.every(rows => rows.length === 0)).toBe(true);
+  });
+
+  test('a good answer brings back the normal rate at once', async () => {
+    const script: Outcome[] = [REFUSED, REFUSED, REFUSED, answer([RIDE]), answer([RIDE]), REFUSED, answer([RIDE])];
+    const {park, calls} = await makePark('worldsoffun', () => script.shift() ?? answer([RIDE]));
+    const published = await poll(park, 17);
+    expect(calls).toEqual([0, 3, 6, 36, 39, 42, 45, 48]);
+    expect(published[12]).toMatchObject([{id: 'enchantedparks_attraction_WOF_mamba', status: 'OPERATING'}]);
+  });
+
+  test.each([
+    ['one or two refusals', () => [REFUSED, REFUSED, answer([RIDE]), REFUSED, REFUSED, answer([RIDE])]],
+    ['timeouts', () => [TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT]],
+    ['a refusal run broken by a timeout', () => [REFUSED, REFUSED, TIMEOUT, REFUSED, REFUSED, TIMEOUT]],
+    ['empty answers from a working feed', () => [answer([]), answer([]), answer([]), answer([]), answer([]), answer([])]],
+  ])('%s do not delay the next check', async (_name, outcomes) => {
+    const script: Outcome[] = outcomes();
+    const {park, calls} = await makePark('worldsoffun', () => script.shift()!);
+    await poll(park, 6);
+    expect(calls).toEqual([0, 3, 6, 9, 12, 15]);
+  });
+
+  test('refusals hours apart are not counted together', async () => {
+    const {park, calls} = await makePark('worldsoffun', () => REFUSED);
+    await poll(park, 5, 150);
+    expect(calls).toEqual([0, 150, 300, 450, 600]);
+  });
+
+  test('one park waiting does not hold back another, and the wait survives a restart', async () => {
+    const wof = await makePark('worldsoffun', () => REFUSED);
+    await poll(wof.park, 3);
+    const valleyfair = await makePark('valleyfair', () => answer([]));
+    await valleyfair.park.buildLiveData();
+    expect(valleyfair.calls).toHaveLength(1);
+
+    const restarted = new wof.park.constructor();
+    Object.assign(restarted, {liveStatusEndpoint: 'https://example.invalid/graphql', liveStatusApiKey: 'k'});
+    restarted.fetchFeatures = vi.fn();
+    expect(await restarted.getFeatures()).toEqual([]);
+    expect(restarted.fetchFeatures).not.toHaveBeenCalled();
+  });
+
+  test('the ride list is still built while the park waits', async () => {
+    const {park} = await makePark('worldsoffun', () => REFUSED);
+    await poll(park, 4);
+    const ids = (await park.getAttractionStubs()).map((r: {id: string}) => r.id);
+    expect(ids).toEqual(['enchantedparks_attraction_OOF_typhoon', 'enchantedparks_attraction_WOF_mamba']);
+  });
+
+  // The count depends on the wording of the HTTP layer's own error, so read it
+  // from a real response and not from a copy of the text.
+  test.each([[403, true], [429, true], [401, true], [500, false], [404, false]])(
+    'a real %i answer is a refusal: %s', async (status, expected) => {
+      vi.useRealTimers();
+      const server: Server = createServer((_req, res) => { res.statusCode = status; res.end('{}'); });
+      await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+      try {
+        const {WorldsOfFun} = await import('../worldsoffun.js');
+        const park = new WorldsOfFun() as any;
+        park.liveStatusEndpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}/graphql`;
+        park.liveStatusApiKey = 'test-key';
+        const error = await park.fetchFeatures(null).then(() => null, (e: unknown) => e);
+        expect(error).toBeInstanceOf(Error);
+        expect(isRefusal(error)).toBe(expected);
+      } finally {
+        await new Promise(resolve => server.close(resolve));
+      }
+    });
 });
