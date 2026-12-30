@@ -287,8 +287,10 @@ describe('Shima Spain Village rides', () => {
     // In Japanese the number is a circled digit.
     expect(park.rideTitle('⑬オバケハンター３Ｄ ～360°の大決戦～')).toBe('オバケハンター３Ｄ ～360°の大決戦～');
     expect(park.rideTitle('㉑ピエロ・ザ・サーカス')).toBe('ピエロ・ザ・サーカス');
-    // A number inside a name is part of it.
-    expect(park.rideTitle('Aerial Circus Adventure ((2) Inside the Clown the Circus)')).toBe('Aerial Circus Adventure ((2) Inside the Clown the Circus)');
+    // Where a ride is, in brackets after its name, is not part of it. Other brackets are.
+    expect(park.rideTitle('Aerial Circus Adventure ((2) Inside the Clown the Circus)')).toBe('Aerial Circus Adventure');
+    expect(park.rideTitle('Fire Shoot ((2) inside Pierrot the Circus)')).toBe('Fire Shoot');
+    expect(park.rideTitle('Ice Castle (Castillo)')).toBe('Ice Castle (Castillo)');
     expect(park.rideTitle('(13)')).toBe('(13)');
   });
 
@@ -352,7 +354,7 @@ describe('the park', () => {
     expect(entities.size).toBe(9); // destination, park, seven rides
     expect(entities.get('shimaspainvillage')).toMatchObject({entityType: 'DESTINATION', name: 'Shima Spain Village', timezone: TZ});
     expect(entities.get('shimaspainvillagepark')).toMatchObject({
-      entityType: 'PARK', parentId: 'shimaspainvillage', destinationId: 'shimaspainvillage',
+      entityType: 'PARK', name: 'Parque España', parentId: 'shimaspainvillage', destinationId: 'shimaspainvillage',
       location: {latitude: 34.361806, longitude: 136.844278},
     });
     expect(entities.get('426629')).toMatchObject({
@@ -362,6 +364,28 @@ describe('the park', () => {
     expect(entities.get('426629')!.name).toBe('Ghost Hunter 3D ~360° Great Showdown~');
     // The restaurant is on the map and in the feed, but is not a ride.
     expect(entities.has('219591')).toBe(false);
+  });
+
+  test('attractions that are not ridden are typed OTHER', async () => {
+    at(DAY_AT);
+    const entities = byId<Entity>(await serve().getEntities());
+    expect(entities.get('218219')).toMatchObject({name: 'Ice Castle', attractionType: 'OTHER'});
+    expect(entities.get('218221')).toMatchObject({attractionType: 'OTHER'});
+    expect(entities.get('203751')).toMatchObject({attractionType: 'RIDE'});
+  });
+
+  test('the prize games and the photo spots have no entity and no live data', async () => {
+    at(DAY_AT);
+    const template = RECORDS['218219'];
+    const waitingtime = [...DAY];
+    const records: Records = {...RECORDS};
+    for (const id of [220292, 220323]) {
+      records[String(id)] = {...template, id};
+      if (!waitingtime.some((row) => row.spotId === id)) waitingtime.push({...DAY[0], spotId: id});
+    }
+    const park = serve({waitingtime, records});
+    expect(byId<Entity>(await park.getEntities()).size).toBe(9);
+    expect((await park.getLiveData()).some((entry: LiveData) => ['220292', '220323'].includes(entry.id))).toBe(false);
   });
 
   test('a ride the map no longer has is left out, though the feed still lists it', async () => {

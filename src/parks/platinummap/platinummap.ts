@@ -762,10 +762,16 @@ class PlatinumMapBase extends Destination {
   protected destinationId: string = '';
   protected parkId: string = '';
   protected parkName: string = '';
+  /** The park's own name, where it differs from the destination's. */
+  protected themeParkName: string = '';
   protected latitude: number = 0;
   protected longitude: number = 0;
   /** The map categories that mark a spot as a ride, as the map spells them. */
   protected rideCategories: string[] = [];
+  /** Spots filed under a ride category that are not published, by spot id. */
+  protected leftOutSpots: ReadonlySet<number> = new Set();
+  /** Attractions that are not ridden, by spot id. */
+  protected notRides: ReadonlySet<number> = new Set();
   /** How the park's map turns a row into a wait. */
   protected waitDisplay: PlatinumWaitDisplay = 'kind';
   /** What the park's crowd-status labels mean. Empty: the park shows none, and none are read. */
@@ -957,7 +963,8 @@ class PlatinumMapBase extends Destination {
   /** This park's rides, from the map's categories. */
   @cache({ttlSeconds: 43200})
   async getRides(): Promise<PlatinumSpot[]> {
-    return platinumRides(await this.getSpots(), this.rideCategories, {needStatus: this.ridesNeedStatus});
+    const rides = platinumRides(await this.getSpots(), this.rideCategories, {needStatus: this.ridesNeedStatus});
+    return rides.filter((ride) => !this.leftOutSpots.has(ride.id));
   }
 
   /**
@@ -1013,7 +1020,7 @@ class PlatinumMapBase extends Destination {
   protected async buildEntityList(): Promise<Entity[]> {
     const park: Entity = {
       id: this.parkId,
-      name: this.parkName,
+      name: this.themeParkName || this.parkName,
       entityType: 'PARK',
       parentId: this.destinationId,
       destinationId: this.destinationId,
@@ -1026,7 +1033,7 @@ class PlatinumMapBase extends Destination {
         id: String(ride.id),
         name: this.rideTitle(ride.title),
         entityType: 'ATTRACTION',
-        attractionType: AttractionTypeEnum.RIDE,
+        attractionType: this.notRides.has(ride.id) ? AttractionTypeEnum.OTHER : AttractionTypeEnum.RIDE,
         parentId: this.parkId,
         destinationId: this.destinationId,
         timezone: this.timezone,
@@ -1222,7 +1229,33 @@ export class TokyoJoypolis extends PlatinumMapBase {
 }
 
 /**
- * Shima Spain Village, Mie. Its map files rides under attractions, and their
+ * Spots Shima Spain Village's map files under attractions that are left out:
+ * its prize games, and the five photo spots of its 3D Trick Tour.
+ */
+const SHIMA_LEFT_OUT: ReadonlySet<number> = new Set([
+  220292, // Carnival House
+  220323, 220325, 220321, 231242, 432724, // 3D Trick Tour, a to e
+]);
+
+/** Shima Spain Village's attractions that are not ridden. */
+const SHIMA_NOT_RIDES: ReadonlySet<number> = new Set([
+  426929, // Alice in Darkland, a walk-through
+  218219, // Ice Castle, a walk-through
+  218221, // Treasure hunting in the Dragon Castle, a walk-through
+  218229, // Chockey's Mysterious House, a walk-through
+  218220, // European Travelogue of Wine and Beer, an exhibition
+  218222, // Character Hall, an exhibition
+  432742, // 30th Anniversary Hall, an exhibition
+  218232, // Javier Castle Museum
+  493438, // Casa Dulcinea, a character's house
+  218234, // Cambron Theater
+  432797, // Circus House, a play area
+  218223, // Chap Chap Lagoon, a water play area
+]);
+
+/**
+ * Shima Spain Village, Mie. The village is the whole resort. Its theme park is
+ * Parque España, and the park asks not to be called by the village's name. Its map files rides under attractions, and their
  * titles start with the ride's number on the park's map ("⑬オバケハンター３Ｄ",
  * "(13) Ghost Hunter 3D"), which is not part of the name.
  *
@@ -1246,6 +1279,9 @@ export class ShimaSpainVillage extends PlatinumMapBase {
     this.destinationId = 'shimaspainvillage';
     this.parkId = 'shimaspainvillagepark';
     this.parkName = 'Shima Spain Village';
+    this.themeParkName = 'Parque España';
+    this.leftOutSpots = SHIMA_LEFT_OUT;
+    this.notRides = SHIMA_NOT_RIDES;
     this.latitude = 34.361806;
     this.longitude = 136.844278;
     this.rideCategories = ['attractions'];
@@ -1255,6 +1291,12 @@ export class ShimaSpainVillage extends PlatinumMapBase {
     // attractions the park listed as suspended, and on no other.
     this.hiddenWaitRuns = true;
     this.slowWhileShut = true;
+  }
+
+  /** Some titles end in where the ride is, "((2) Inside the Clown the Circus)", which is not part of the name. */
+  protected override rideTitle(title: string): string {
+    const name = super.rideTitle(title);
+    return name.replace(/\s*\(\(\d+\)\s*inside\b.*\)$/i, '').trim() || name;
   }
 
   /** One month of the calendar, by the id the strip on every page gives it. */
