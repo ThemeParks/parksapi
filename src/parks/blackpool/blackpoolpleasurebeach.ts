@@ -7,7 +7,6 @@ import {destinationController} from '../../destinationRegistry.js';
 import {Entity, LiveData, EntitySchedule} from '@themeparks/typelib';
 import {constructDateTime, hostnameFromUrl} from '../../datetime.js';
 import {TagBuilder} from '../../tags/index.js';
-import {decodeHtmlEntities} from '../../htmlUtils.js';
 
 const TOKEN_CACHE_KEY = 'blackpoolpleasurebeach:accessToken';
 
@@ -46,13 +45,58 @@ interface BpbMarker {
   linkable_id?: number | null;
 }
 
-interface BpbWnDate {
-  open_date: string;
-  time_from: string;
-  time_to: string;
-  is_peak?: number;
-  is_ten_day?: number;
-  date_name?: string;
+/** One open day, as the calendar feed writes it. The rest of a row is ticket prices and adverts. */
+export interface BpbOpenDay {
+  date: string;
+  opens: string;
+  closes: string;
+}
+
+/** "11:00 am", "5:00pm", "11:00" or "11:00:00" as HH:mm:ss, or null when it is not a time of day. */
+export function parseBpbTime(value: unknown): string | null {
+  const m = String(value ?? '').trim().toLowerCase().match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?\s*(am|pm)?$/);
+  if (!m) return null;
+  let hour = parseInt(m[1], 10);
+  if (hour > 23 || (m[4] && (hour < 1 || hour > 12))) return null;
+  if (m[4]) hour = (hour % 12) + (m[4] === 'pm' ? 12 : 0);
+  return `${String(hour).padStart(2, '0')}:${m[2]}:${m[3] ?? '00'}`;
+}
+
+/**
+ * The open days in the calendar feed. The park lists only the days it opens, so
+ * a day that is missing, or listed with no hours, is a closed day.
+ *
+ * An empty calendar reads as "shut all year", so an answer that is not a list of
+ * days, or in which no day can be read, is an error. An empty list is one too:
+ * the feed held all of 2027 while the park was shut for the winter. A few
+ * unreadable days among good ones are left out with a warning.
+ */
+export function parseBpbCalendar(body: unknown): BpbOpenDay[] {
+  const days = (body as {days?: unknown} | null)?.days;
+  if (!Array.isArray(days)) throw new Error('Blackpool Pleasure Beach: the calendar feed has no list of days');
+
+  const open: BpbOpenDay[] = [];
+  const unreadable: string[] = [];
+  for (const day of days) {
+    const {date, opens, closes} = (day ?? {}) as Partial<Record<keyof BpbOpenDay, unknown>>;
+    const isDate = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date));
+    if (isDate && opens === '' && closes === '') continue;
+    const from = parseBpbTime(opens);
+    const to = parseBpbTime(closes);
+    if (!isDate || !from || !to || from === to) {
+      unreadable.push(JSON.stringify({date, opens, closes}));
+      continue;
+    }
+    open.push({date, opens: from, closes: to});
+  }
+
+  if (open.length === 0) {
+    throw new Error(`Blackpool Pleasure Beach: no opening hours in the calendar feed's ${days.length} days (first unreadable: ${unreadable[0] ?? 'none'})`);
+  }
+  if (unreadable.length) {
+    console.warn(`[BlackpoolPleasureBeach] left out ${unreadable.length} of ${days.length} calendar days, first: ${unreadable[0]}`);
+  }
+  return open;
 }
 
 const DESTINATION_ID = 'blackpoolpleasurebeach';
@@ -162,15 +206,21 @@ export class BlackpoolPleasureBeach extends Destination {
     } as any as HTTPObj;
   }
 
-  @http({cacheSeconds: 21600, retries: 1})
-  async fetchOpeningTimesHtml(): Promise<HTTPObj> {
+  /**
+   * The feed behind the calendar on the park's opening times page. Not kept in
+   * the HTTP cache: getCalendar() keeps the hours, and an answer it refuses must
+   * be asked for again rather than read back for hours.
+   */
+  @http({retries: 1})
+  async fetchCalendar(): Promise<HTTPObj> {
     return {
       method: 'GET',
-      url: `${this.websiteBase}/opening-times-prices/`,
+      url: `${this.websiteBase}/wp-json/pleasure-beach-calendar/v2/dates`,
       headers: {
         'user-agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       },
+      options: {json: true},
       tags: ['website'],
     } as any as HTTPObj;
   }
@@ -189,18 +239,11 @@ export class BlackpoolPleasureBeach extends Destination {
     return Array.isArray(data) ? data : [];
   }
 
-  @cache({ttlSeconds: 21600})
-  async getCalendar(): Promise<BpbWnDate[]> {
-    const resp = await this.fetchOpeningTimesHtml();
-    const html = await resp.text();
-    const match = html.match(/wn_dates\s*=\s*(\[[\s\S]*?\])\s*;/);
-    if (!match) return [];
-    try {
-      return JSON.parse(decodeHtmlEntities(match[1])) as BpbWnDate[];
-    } catch (err) {
-      console.warn('[BlackpoolPleasureBeach] Failed to parse wn_dates:', err);
-      return [];
-    }
+  // Versioned: the empty list stored while the old page was read must not outlive it.
+  @cache({ttlSeconds: 21600, cacheVersion: 2})
+  async getCalendar(): Promise<BpbOpenDay[]> {
+    const resp = await this.fetchCalendar();
+    return parseBpbCalendar(await resp.json());
   }
 
   // ===== Helpers =====
@@ -216,20 +259,6 @@ export class BlackpoolPleasureBeach extends Destination {
     } catch {
       return {};
     }
-  }
-
-  private parseTimeOfDay(t: string): string | null {
-    // Accepts "11:00am", "5:00pm", "11:00", "11:00:00"
-    const m = t.trim().toLowerCase().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?$/);
-    if (!m) return null;
-    let h = parseInt(m[1], 10);
-    const mm = m[2];
-    const ss = m[3] ?? '00';
-    const ap = m[4];
-    if (!Number.isFinite(h)) return null;
-    if (ap === 'pm' && h < 12) h += 12;
-    if (ap === 'am' && h === 12) h = 0;
-    return `${String(h).padStart(2, '0')}:${mm}:${ss}`;
   }
 
   // ===== Entities =====
@@ -379,21 +408,13 @@ export class BlackpoolPleasureBeach extends Destination {
   // ===== Schedules =====
 
   protected async buildSchedules(): Promise<EntitySchedule[]> {
-    const dates = await this.getCalendar();
-    const schedule: NonNullable<EntitySchedule['schedule']> = [];
-
-    for (const d of dates) {
-      if (!d.open_date) continue;
-      const openHm = this.parseTimeOfDay(d.time_from);
-      const closeHm = this.parseTimeOfDay(d.time_to);
-      if (!openHm || !closeHm) continue;
-      schedule.push({
-        date: d.open_date,
-        type: 'OPERATING',
-        openingTime: constructDateTime(d.open_date, openHm, this.timezone),
-        closingTime: constructDateTime(d.open_date, closeHm, this.timezone),
-      } as any);
-    }
+    // A close past midnight is moved to the next day by getSchedules().
+    const schedule: EntitySchedule['schedule'] = (await this.getCalendar()).map((day) => ({
+      date: day.date,
+      type: 'OPERATING',
+      openingTime: constructDateTime(day.date, day.opens, this.timezone),
+      closingTime: constructDateTime(day.date, day.closes, this.timezone),
+    }));
 
     return [{id: PARK_ID, schedule} as EntitySchedule];
   }
