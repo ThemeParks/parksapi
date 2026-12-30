@@ -190,6 +190,7 @@ Run `npm run dev -- --list` for the same list with categories.
 | Plopsaland Deutschland | `plopsalanddeutschland` |
 | Port Aventura World | `portaventuraworld` |
 | Qiddiya City | `qiddiyacity` |
+| Sea Paradise | `seaparadise` |
 | Sea World Gold Coast | `seaworldgoldcoast` |
 | Seaworld Orlando | `seaworldorlando` |
 | Seaworld San Antonio | `seaworldsanantonio` |
@@ -197,6 +198,7 @@ Run `npm run dev -- --list` for the same list with categories.
 | Sesame Place Philadelphia | `sesameplacephiladelphia` |
 | Sesame Place San Diego | `sesameplacesandiego` |
 | Shanghai Disneyland Resort | `shanghaidisneylandresort` |
+| Shima Spain Village | `shimaspainvillage` |
 | Silver Dollar City | `silverdollarcity` |
 | Six Flags | `sixflags` |
 | Suzuka Circuit Park | `suzukacircuitpark` |
