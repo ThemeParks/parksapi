@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <title>鈴鹿サーキット 本日のアトラクション営業案内</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-param" content="authenticity_token" />
+<meta name="csrf-token" content="REDACTED" />
+  <script src="/assets/application-a1803781b639761e3fdfe5a110033e7aa81e05ea95f84e410517d2f183ff306d.js"></script>
+  <link href='https://fonts.googleapis.com/css?family=Open+Sans:700' rel='stylesheet' type='text/css'>
+  <link rel="stylesheet" type="text/css" href="/css/reset.css">
+  <link rel="stylesheet" type="text/css" href="/css/suzuka_norimono.css">
+</head>
+
+<body>
+  <div id="suzukanorimono">
+    <header>
+      <div class="js-language language-switcher-wrapper"></div>
+      <script src="/js/language.js"></script>
+      <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          typeof LanguageClass !== 'undefined' && new LanguageClass();
+        });
+      </script>
+      <div id="logo"><img src="/img/suzuka_norimono/logo.png?20220126"  alt="suzuka circuit"/></div>
+      <h1>
+        アトラクション営業案内
+        <p>12月30日（水）</p>
+      </h1>
+    </header>
+    <div id="suspend">
+      <h2>
+        運休アトラクション
+      </h2>
+        <p>全アトラクション通常通り運行しております。</p>
+    </div><!-- /#suspend -->
+    <div id="atrc">
+      <div class="comment">
+        <br>
+㉜カートアタッカーは電子整理券制です。<br>
+お客様のキャンセル状況により、空き枠が生じる場合がございます。<br>
+空き状況は、
+<a href="https://www.suzukacircuit.jp/park/attraction/kart-attacker/ " target="_blank">こちらのWEB予約より</a>ご確認ください。<br>
+<font color="black">
+<br>
+※待ち時間はその時々により大きく変動しますので<br>目安としてご覧ください。<br><font color="black">
+<br>
+※メンキョセンター・ライセンスセンターは<br>閉園間際、混雑いたします。<br><font color="black">
+<br>
+※待ち時間が長いアトラクションに関しましては<br>新規受付を早く終了する可能性があります。<br><font color="black">
+<br>
+※整備・点検のため急遽営業を中止する場合があります。<br>予めご了承ください。<br><font color="black">
+<br>
+※その他、天候の状況により内容は<br>予告なく変更になる場合がございます。<br><font color="black">
+<br>
+      </div>
+      <div style="text-align: right">
+        <form id="sortform" action="">
+          <select id="sortorder" name="sortorder">
+            <option value="number">番号順</option>
+            <option value="waiting_minutes_asc">待ち時間が短い順</option>
+            <option value="waiting_minutes_desc">待ち時間が長い順</option>
+          </select>
+        </form>
+        <script>
+          const sortorder = "number";
+          $(function(){
+            $('#sortorder')
+              .val(sortorder)
+              .on('change', function(){
+                $('#sortform').trigger('submit');
+            });
+          });
+        </script>
+      </div>
+      <table class="waiting">
+            <tr class="attraction01">
+              <th>
+                <span class="park">&#x2460;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/driving-school/">コチラドライビングスクール(Kochira&#39;s Driving School)　乗車時間:約5分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">30</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction02">
+              <th>
+                <span class="park">&#x2461;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/tic-tac-train/">チクタクトレイン(Tic-Tac Train) 　乗車時間:約4分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">20</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction03">
+              <th>
+                <span class="park">&#x2462;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/test-flight/">テストフライト(Test Flight) 　乗車時間:約3分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction04">
+              <th>
+                <span class="park">&#x2463;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/putti-power-shovel/">プッチパワーショベル (Putti Power Shovel)　乗車時間:約3分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction05">
+              <th>
+                <span class="park">&#x2464;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/putti-patrol/">プッチパトロール(Putti Patrol)　乗車時間:約2分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction06">
+              <th>
+                <span class="park">&#x2465;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/putti-grandprix/">プッチグランプリ(Putti Grand Prix)　乗車時間:約5分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">80</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction07">
+              <th>
+                <span class="park">&#x2466;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/runrun-balloon/">ルンルンバルーン(Run-Run Balloon)　乗車時間:約5分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">30</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction08">
+              <th>
+                <span class="park">&#x2467;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/putti-parade/">プッチパレード(Putti Parade)　乗車時間:約2分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction09">
+              <th>
+                <span class="park">&#x2468;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/licence/">メンキョセンター(Menkyo Center)</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction10">
+              <th>
+                <span class="park">&#x2469;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/bunbun/">ぶんぶんばち(Bun Bun Bee)　乗車時間:約3分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction11">
+              <th>
+                <span class="park">&#x246a;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/flower-wagon/">チララのフラワーワゴン(Chirara&#39;s Flower Wagon)　乗車時間:約4分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction12">
+              <th>
+                <span class="park">&#x246b;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/denden/">でんでんむし(Den-Den-mushi)　乗車時間:約5分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction13">
+              <th>
+                <span class="park">&#x246c;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/potajenne/">菜園めいろ ポタジェンヌ(Garden Maze Potagenne)　体験時間:約40分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction14">
+              <th>
+                <span class="park">&#x246d;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/acro-x/">アクロエックス エボリューション(Acro-X Evolution)　乗車時間:約5分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">45</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction15">
+              <th>
+                <span class="park">&#x246e;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/dream-r/">ドリームR(Dream R)　乗車時間:約2分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">75</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction16">
+              <th>
+                <span class="park">&#x246f;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/ene-1/">ene-1（エネワン）　(乗車時間:約3分)</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">25</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction17">
+              <th>
+                <span class="park">&#x2470;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/acro-bike/">アクロバイク(Acro Bike)　乗車時間:約2分30秒、説明･準備:約40分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">60</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction18">
+              <th>
+                <span class="park">&#x2471;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/kids-bike-training/">キッズバイクトレーニング(Kid&#39;s Bike Training)　乗車時間:約1分40秒、説明･準備･練習:約40分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime3">120</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction19">
+              <th>
+                <span class="park">&#x2472;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/pinky-bike-plus/">ピンキーバイクプラス(Pinky Bike Plus)　乗車時間:約2分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction20">
+              <th>
+                <span class="park">&#x2473;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/licence/">ライセンスセンター(License Center)</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction21">
+              <th>
+                <span class="park">&#x3251;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/adventure-drive/">アドベンチャードライブ(Adventure Drive)　乗車時間:約3分40秒</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">20</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction22">
+              <th>
+                <span class="park">&#x3252;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/smog-rush-adventure/">スモッグラッシュアドベンチャー (SMOG RUSH ADVENTURE)　乗車時間:約4分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction23">
+              <th>
+                <span class="park">&#x3253;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/adven-boat-frontier/">アドベンボート フロンティア(Adven Boat Frontier)　乗車時間:約5分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction24">
+              <th>
+                <span class="park">&#x3254;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/para-sailor/">パラ・セイラー(Para-Sailor)　乗車時間:約2分30秒</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction25">
+              <th>
+                <span class="park">&#x3255;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/rocky-coaster/">ロッキーコースター(Rocky Coaster)　乗車時間:約1分30秒</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction26">
+              <th>
+                <span class="park">&#x3257;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/circuit-wheel/">サーキットホイール(Circuit Wheel)　乗車時間:約12分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime1">10</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction27">
+              <th>
+                <span class="park">&#x3259;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/gp-racers/">GP レーサーズ(GP Racers)　乗車時間:約2分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime3">90</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction28">
+              <th>
+                <span class="park">&#x325a;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/duel-gp/">デュエル GP (DUEL GP)　 乗車時間:約1分30秒</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">30</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+            <tr class="attraction29">
+              <th>
+                <span class="park">&#x325b;</span>
+                <a target="_blank" href="https://www.suzukacircuit.jp/park/attraction/moto-fighter/">モトファイター(MOTO Fighter)　乗車時間:約2分、説明･準備･テスト:30分</a>
+              </th>
+              <td>
+                待ち時間 
+                <span class="time waitingtime2">30</span> 
+                <span class="clr">分以内</span>
+              </td>
+            </tr>
+      </table>
+      <p class="schedule"><a class="btn-lg" href="https://www.suzukacircuit.jp/park/schedule/" target="_blank">
+        アトラクション運休スケジュールはこちら
+      </a></p>
+    </div><!-- /#atrc -->
+    <footer>
+      (c) Honda Mobilityland Co. All Rights Reserved.
+      Kochira (Kochira family) is an original character of Honda Mobilityland designed by Mr. Osamu Tezuka. (c)TEZUKA PRODUCTIONS
+    </footer>
+  </div><!-- /#suzukanorimono -->
+</boby>
+</html>
