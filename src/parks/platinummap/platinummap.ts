@@ -1,7 +1,8 @@
 /**
- * Nagashima Spa Land and Tokyo Joypolis on the Platinum Map feed.
+ * Nagashima Spa Land, Tokyo Joypolis and Shima Spain Village on the Platinum
+ * Map feed.
  *
- * Both parks publish their waits on one digital-map platform. Three requests
+ * The parks publish their waits on one digital-map platform. Three requests
  * serve a park:
  *
  * - a wait feed: one row per spot that reports anything, with a wait number,
@@ -12,7 +13,9 @@
  * - a per-spot request: the spot's name, its place, the map's categories for
  *   it, and the label it shows. A spot is a ride when one of those is a
  *   category the park files its rides under;
- * - the park's hours: a monthly calendar, or a page that states today's.
+ * - the park's hours: a monthly calendar, or a page that states today's, or,
+ *   for Shima Spain Village, a calendar of one page per month whose strip names
+ *   the page of each month it lists.
  *
  * Nagashima Spa Land also publishes, on its status page, the one ride it
  * closes each day for routine maintenance, sometimes only until a stated
@@ -33,6 +36,10 @@
  *   stamping as the attraction's wait, whatever kind the row says, and prints
  *   a row it has stopped stamping in words instead (a next start time, out of
  *   operation). The feed does not carry the words.
+ *
+ * Shima Spain Village is read as Nagashima Spa Land is. Every attraction's
+ * record says its status is a waiting time and that it shows no label, so no
+ * label is read there and a ride without a current wait runs with no wait.
  *
  * The rows outlive the day. Hours after the park shut, rides still show the
  * wait they were last stamped with, and "0 minute" rows linger for weeks.
