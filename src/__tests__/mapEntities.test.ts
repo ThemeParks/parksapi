@@ -1048,6 +1048,17 @@ describe('Destination.mapEntities()', () => {
       expect(entities.find(e => e.id === 'test-1')?.name).toBe('When the Pages Turn');
     });
 
+    test.each([
+      ['New in 2027: Buddenbrook-Turm', 'Buddenbrook-Turm'],
+      ['NEW FOR 2027! Buddenbrook-Turm', 'Buddenbrook-Turm'],
+      ['New in 2027 – Buddenbrook-Turm', 'Buddenbrook-Turm'],
+      ['NEW: Winni Splash', 'Winni Splash'],
+    ])('strips the announcement in front of "%s"', async (raw, clean) => {
+      dest.setEntities([makeEntity(raw)]);
+      const entities = await dest.getEntities();
+      expect(entities.find(e => e.id === 'test-1')?.name).toBe(clean);
+    });
+
     test('strips " — Opening May 26" with em-dash', async () => {
       dest.setEntities([makeEntity("Soarin' Across America — Opening May 26")]);
       const entities = await dest.getEntities();
@@ -1087,6 +1098,11 @@ describe('Destination.mapEntities()', () => {
         'Escape from Pompeii',
         'InvadR',
         'The New Revolution',  // "New" in the middle is fine
+        'NEW LÜBECK Derby',  // "New" at the start is part of the name
+        'New Texas Giant',
+        'New in Town',
+        'New in 2027',  // nothing left without it
+        'Mass Effect: New Earth',
         'Journey to Atlantis',
         'Mako',
         'Kraken Unleashed - Virtual Reality',  // dash separating subtitle

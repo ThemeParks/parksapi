@@ -46,6 +46,9 @@ const NAME_PREFIX_PATTERNS = [
   // Only strip when followed by "!" to avoid false positives
   /^(?:all-)?new!?\s+show!\s+/i,
   /^new!\s+/i,
+  // Announcements: "New in 2027: Buddenbrook-Turm" (Hansa-Park), "NEW: Winni Splash"
+  // (Phantasialand). The colon or the year is required: "New Texas Giant" is a name.
+  /^new(?:\s+(?:in|for)\s+20\d{2}\s*[-–—:!]|:)\s+/i,
 ];
 
 /**
