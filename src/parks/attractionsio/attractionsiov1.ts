@@ -2392,14 +2392,160 @@ export class HeidePark extends HeideParkBase {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Knoebels — no schedule API
+// Knoebels — hours from the park's own events feed
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** One part of the resort's hours on one day. `opens` and `closes` are park-local "HH:MM". */
+type KnoebelsHours = {
+  operation: string;
+  name: string;
+  /** The hours as the park words them, e.g. "12:00 PM - 8:00 PM", "8:00 AM - Dusk" or "Closed". */
+  text: string;
+  status: string;
+  opens: string;
+  closes: string;
+};
+
+/** The parts of the park's events feed that are read. */
+type KnoebelsFeed = {
+  /** Every part of the resort the park keeps hours for, whether or not it has any in the window asked for. */
+  operations: Record<string, unknown>;
+  /** Hours by date (YYYY-MM-DD). PHP writes an empty map as an empty array. */
+  hours: Record<string, KnoebelsHours[]> | [];
+};
+
+type ScheduleEntry = EntitySchedule['schedule'][number];
+
+/**
+ * What each part of the resort is to the park's calendar.
+ *
+ * `park` is the summer season. On the October weekends the same grounds and
+ * rides open as `hallo-fun` instead, free to enter and with ride passes on
+ * sale, so that is the park being open too, and the event is named beside it.
+ * `joy-through-the-grove` is a winter light display driven through by car on a
+ * ticket per vehicle: no ride runs, so it never says the park is open.
+ */
+const KNOEBELS_OPERATIONS: Record<string, Array<{type: ScheduleEntry['type']; description?: string}>> = {
+  'park': [{type: 'OPERATING'}],
+  'hallo-fun': [{type: 'OPERATING'}, {type: 'INFO', description: 'Hallo-Fun'}],
+  'joy-through-the-grove': [{type: 'TICKETED_EVENT', description: 'Joy Through the Grove'}],
+  'pool': [{type: 'INFO', description: 'Crystal Pool'}],
+};
+
+/** Parts of the resort outside the amusement park: a golf course, its restaurant and a Christmas market. */
+const KNOEBELS_NOT_THE_PARK = new Set(['three-ponds-golf-course', 'nickle-plate-bar-grill', 'christmas-village']);
+
+const CLOCK_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Opening hours from Knoebels' events feed.
+ *
+ * A day the park lists as closed, or does not list, publishes nothing. A day
+ * listed as open without two clock times is left out and named in `skipped`,
+ * never given guessed hours. No open day at all is a valid answer (the park
+ * shuts from November to April), but a feed that is not in the shape read here
+ * throws, so that a change on the park's side is not mistaken for a closed
+ * season.
+ */
+export function knoebelsCalendar(feed: unknown, timezone: string): {schedule: EntitySchedule['schedule']; skipped: string[]} {
+  if (!isRecord(feed) || !isRecord(feed.operations) || !('park' in feed.operations)) {
+    throw new Error('Knoebels calendar feed no longer lists the park among its operations');
+  }
+  const {hours} = feed as KnoebelsFeed;
+  if (!isRecord(hours) && !(Array.isArray(hours) && hours.length === 0)) {
+    throw new Error('Knoebels calendar feed no longer carries hours by date');
+  }
+
+  const schedule: EntitySchedule['schedule'] = [];
+  const skipped: string[] = [];
+  let openDays = 0;
+  let readDays = 0;
+
+  for (const [date, listed] of Object.entries(hours)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Array.isArray(listed)) {
+      throw new Error(`Knoebels calendar feed has an unreadable day: ${JSON.stringify(date)}`);
+    }
+    for (const {operation, text, status, opens, closes} of listed) {
+      if (status === 'closed' || KNOEBELS_NOT_THE_PARK.has(operation)) continue;
+
+      const entries = Object.hasOwn(KNOEBELS_OPERATIONS, operation) ? KNOEBELS_OPERATIONS[operation] : undefined;
+      if (entries?.[0].type === 'OPERATING') openDays++;
+      if (!entries || status !== 'open' || !CLOCK_TIME.test(opens) || !CLOCK_TIME.test(closes) || opens === closes) {
+        skipped.push(`${date} ${operation} ${JSON.stringify(text)} (${status})`);
+        continue;
+      }
+      if (entries[0].type === 'OPERATING') readDays++;
+
+      // Closing at midnight or later is on the next calendar day.
+      const closeDate = closes < opens ? shiftDateString(date, 1) : date;
+      for (const {type, description} of entries) {
+        schedule.push({
+          date,
+          type,
+          openingTime: constructDateTime(date, opens, timezone),
+          closingTime: constructDateTime(closeDate, closes, timezone),
+          ...(description ? {description} : {}),
+        });
+      }
+    }
+  }
+
+  if (openDays > 0 && readDays === 0) {
+    throw new Error(`Knoebels calendar feed lists ${openDays} open day(s), none with readable hours: ${skipped[0]}`);
+  }
+
+  schedule.sort((a, b) => a.date.localeCompare(b.date)
+    || Number(b.type === 'OPERATING') - Number(a.type === 'OPERATING'));
+  return {schedule, skipped};
+}
+
+/** How far ahead the feed is asked for, in days. Unasked, it answers with four months. */
+const KNOEBELS_CALENDAR_DAYS = 365;
 
 @config
 class KnoebelsBase extends AttractionsIOV1 {
+  /**
+   * Fetch the events feed of the park's website. Not cached here:
+   * loadCalendar() keeps the hours, a small part of the answer.
+   */
+  @http({healthCheckArgs: []})
+  async fetchEventsFeed(): Promise<HTTPObj> {
+    if (!URL.canParse(this.calendarURL)) {
+      throw new Error('Knoebels requires KNOEBELS_CALENDARURL to be set to the address of the park\'s events feed');
+    }
+    return {
+      method: 'GET',
+      url: this.calendarURL,
+      queryParams: {days: String(KNOEBELS_CALENDAR_DAYS)},
+      options: {json: true},
+      tags: ['calendar'],
+    } as any as HTTPObj;
+  }
+
+  /**
+   * The park's hours, kept for 12 hours. A failure is kept too, for an hour and
+   * as a failure, so that a broken feed is not asked again on every refresh.
+   */
+  @cache({callback: ({error}: {error?: string}) => (error === undefined ? 12 : 1) * 60 * 60})
+  async loadCalendar(): Promise<{schedule: EntitySchedule['schedule']; error?: string}> {
+    try {
+      const {schedule, skipped} = knoebelsCalendar(await (await this.fetchEventsFeed()).json(), this.timezone);
+      if (skipped.length) {
+        console.warn(`[${this.constructor.name}] left out ${skipped.length} calendar entries without usable hours: ${skipped.slice(0, 5).join(', ')}`);
+      }
+      return {schedule};
+    } catch (e) {
+      return {schedule: [], error: e instanceof Error ? e.message : String(e)};
+    }
+  }
+
   protected async buildSchedules(): Promise<EntitySchedule[]> {
-    // Knoebels has no machine-readable schedule API
-    return [];
+    const {schedule, error} = await this.loadCalendar();
+    if (error !== undefined) throw new Error(`Knoebels calendar could not be read: ${error}`);
+    return [{id: this.parkId, schedule}];
   }
 }
 

@@ -1,0 +1,454 @@
+{
+ "generated": "2026-12-30T13:02:22-05:00",
+ "from": "2026-12-30",
+ "to": "2027-12-30",
+ "count": 500,
+ "operations": {
+  "park": {
+   "id": 25,
+   "name": "Park",
+   "slug": "park"
+  },
+  "hallo-fun": {
+   "id": 23,
+   "name": "Hallo-Fun",
+   "slug": "hallo-fun"
+  },
+  "joy-through-the-grove": {
+   "id": 37,
+   "name": "Joy Through the Grove",
+   "slug": "joy-through-the-grove"
+  },
+  "christmas-village": {
+   "id": 19,
+   "name": "Christmas Village",
+   "slug": "christmas-village"
+  },
+  "pool": {
+   "id": 28,
+   "name": "Pool",
+   "slug": "pool"
+  },
+  "nickle-plate-bar-grill": {
+   "id": 331,
+   "name": "Nickle Plate Bar & Grill",
+   "slug": "nickle-plate-bar-grill"
+  },
+  "three-ponds-golf-course": {
+   "id": 328,
+   "name": "Three Ponds Golf Course",
+   "slug": "three-ponds-golf-course"
+  }
+ },
+ "hours": {
+  "2026-12-30": [
+   {
+    "operation": "joy-through-the-grove",
+    "name": "Joy Through the Grove",
+    "text": "5:30 PM - 9:00 PM",
+    "status": "open",
+    "opens": "17:30",
+    "closes": "21:00",
+    "link": "/joy-through-the-grove/"
+   },
+   {
+    "operation": "nickle-plate-bar-grill",
+    "name": "Nickle Plate Bar & Grill",
+    "text": "Closed",
+    "status": "closed",
+    "opens": "",
+    "closes": "",
+    "link": "/nickle-plate-bar-grill/"
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "10:00 AM - 4:00 PM",
+    "status": "open",
+    "opens": "10:00",
+    "closes": "16:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2026-12-31": [
+   {
+    "operation": "joy-through-the-grove",
+    "name": "Joy Through the Grove",
+    "text": "5:30 PM - 9:00 PM",
+    "status": "open",
+    "opens": "17:30",
+    "closes": "21:00",
+    "link": "/joy-through-the-grove/"
+   },
+   {
+    "operation": "nickle-plate-bar-grill",
+    "name": "Nickle Plate Bar & Grill",
+    "text": "Closed",
+    "status": "closed",
+    "opens": "",
+    "closes": "",
+    "link": "/nickle-plate-bar-grill/"
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "10:00 AM - 4:00 PM",
+    "status": "open",
+    "opens": "10:00",
+    "closes": "16:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-01-01": [
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "Closed",
+    "status": "closed",
+    "opens": "",
+    "closes": "",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-04-23": [
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "9:00 AM - 5:00 PM",
+    "status": "open",
+    "opens": "09:00",
+    "closes": "17:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-04-24": [
+   {
+    "operation": "park",
+    "name": "Park",
+    "text": "12:00 PM - 7:00 PM",
+    "status": "open",
+    "opens": "12:00",
+    "closes": "19:00",
+    "link": ""
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "9:00 AM - 5:00 PM",
+    "status": "open",
+    "opens": "09:00",
+    "closes": "17:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-04-25": [
+   {
+    "operation": "park",
+    "name": "Park",
+    "text": "12:00 PM - 6:00 PM",
+    "status": "open",
+    "opens": "12:00",
+    "closes": "18:00",
+    "link": ""
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "9:00 AM - 5:00 PM",
+    "status": "open",
+    "opens": "09:00",
+    "closes": "17:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-04-26": [
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "9:00 AM - 5:00 PM",
+    "status": "open",
+    "opens": "09:00",
+    "closes": "17:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-05-20": [
+   {
+    "operation": "park",
+    "name": "Park",
+    "text": "10:00 AM - 6:00 PM",
+    "status": "open",
+    "opens": "10:00",
+    "closes": "18:00",
+    "link": ""
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "8:00 AM - Dusk",
+    "status": "open",
+    "opens": "08:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-05-28": [
+   {
+    "operation": "park",
+    "name": "Park",
+    "text": "12:00 PM - 9:00 PM",
+    "status": "open",
+    "opens": "12:00",
+    "closes": "21:00",
+    "link": ""
+   },
+   {
+    "operation": "pool",
+    "name": "Pool",
+    "text": "11:00 AM - 6:00 PM",
+    "status": "open",
+    "opens": "11:00",
+    "closes": "18:00",
+    "link": "https://knoebels.com/crystal-pool/"
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "7:00 AM - Dusk",
+    "status": "open",
+    "opens": "07:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-06-19": [
+   {
+    "operation": "park",
+    "name": "Park",
+    "text": "12:00 PM - 10:00 PM",
+    "status": "open",
+    "opens": "12:00",
+    "closes": "22:00",
+    "link": ""
+   },
+   {
+    "operation": "pool",
+    "name": "Pool",
+    "text": "11:00 AM - 6:00 PM",
+    "status": "open",
+    "opens": "11:00",
+    "closes": "18:00",
+    "link": "https://knoebels.com/crystal-pool/"
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "7:00 AM - Dusk",
+    "status": "open",
+    "opens": "07:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-07-04": [
+   {
+    "operation": "park",
+    "name": "Park",
+    "text": "12:00 PM - 8:00 PM",
+    "status": "open",
+    "opens": "12:00",
+    "closes": "20:00",
+    "link": ""
+   },
+   {
+    "operation": "pool",
+    "name": "Pool",
+    "text": "11:00 AM - 6:00 PM",
+    "status": "open",
+    "opens": "11:00",
+    "closes": "18:00",
+    "link": "https://knoebels.com/crystal-pool/"
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "7:00 AM - Dusk",
+    "status": "open",
+    "opens": "07:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-09-06": [
+   {
+    "operation": "park",
+    "name": "Park",
+    "text": "12:00 PM - 7:00 PM",
+    "status": "open",
+    "opens": "12:00",
+    "closes": "19:00",
+    "link": ""
+   },
+   {
+    "operation": "pool",
+    "name": "Pool",
+    "text": "11:00 AM - 6:00 PM",
+    "status": "open",
+    "opens": "11:00",
+    "closes": "18:00",
+    "link": "https://knoebels.com/crystal-pool/"
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "7:00 AM - Dusk",
+    "status": "open",
+    "opens": "07:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-09-07": [
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "8:00 AM - Dusk",
+    "status": "open",
+    "opens": "08:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-09-26": [
+   {
+    "operation": "park",
+    "name": "Park",
+    "text": "12:00 PM - 7:00 PM",
+    "status": "open",
+    "opens": "12:00",
+    "closes": "19:00",
+    "link": ""
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "8:00 AM - Dusk",
+    "status": "open",
+    "opens": "08:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-10-08": [
+   {
+    "operation": "hallo-fun",
+    "name": "Hallo-Fun",
+    "text": "6:00 PM - 10:00 PM",
+    "status": "open",
+    "opens": "18:00",
+    "closes": "22:00",
+    "link": "https://knoebels.com/hallo-fun/"
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "8:00 AM - Dusk",
+    "status": "open",
+    "opens": "08:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-10-09": [
+   {
+    "operation": "hallo-fun",
+    "name": "Hallo-Fun",
+    "text": "2:00 PM - 10:00 PM",
+    "status": "open",
+    "opens": "14:00",
+    "closes": "22:00",
+    "link": "https://knoebels.com/hallo-fun/"
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "8:00 AM - Dusk",
+    "status": "open",
+    "opens": "08:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-10-10": [
+   {
+    "operation": "hallo-fun",
+    "name": "Hallo-Fun",
+    "text": "12:00 PM - 6:00 PM",
+    "status": "open",
+    "opens": "12:00",
+    "closes": "18:00",
+    "link": "https://knoebels.com/hallo-fun/"
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "8:00 AM - Dusk",
+    "status": "open",
+    "opens": "08:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-10-31": [
+   {
+    "operation": "hallo-fun",
+    "name": "Hallo-Fun",
+    "text": "12:00 PM - 6:00 PM",
+    "status": "open",
+    "opens": "12:00",
+    "closes": "18:00",
+    "link": "https://knoebels.com/hallo-fun/"
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "8:00 AM - Dusk",
+    "status": "open",
+    "opens": "08:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-11-01": [
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "9:00 AM - Dusk",
+    "status": "open",
+    "opens": "09:00",
+    "closes": "21:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ],
+  "2027-11-26": [
+   {
+    "operation": "joy-through-the-grove",
+    "name": "Joy Through the Grove",
+    "text": "5:30 PM - 9:00 PM",
+    "status": "open",
+    "opens": "17:30",
+    "closes": "21:00",
+    "link": "/joy-through-the-grove/"
+   },
+   {
+    "operation": "three-ponds-golf-course",
+    "name": "Three Ponds Golf Course",
+    "text": "10:00 AM - 4:00 PM",
+    "status": "open",
+    "opens": "10:00",
+    "closes": "16:00",
+    "link": "https://knoebels.com/golf/"
+   }
+  ]
+ }
+}
