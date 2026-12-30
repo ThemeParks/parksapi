@@ -13,7 +13,7 @@ export class GalvestonIslandWaterpark extends EnchantedParks {
       ...options,
       config: {
         destinationId: 'enchantedparks_galvestonislandwaterpark',
-        destinationName: 'Galveston Island Waterpark',
+        destinationName: 'Texas Tides Water Park',
         timezone: 'America/Chicago',
         ...(options?.config ?? {}),
       },
@@ -28,7 +28,7 @@ export class GalvestonIslandWaterpark extends EnchantedParks {
     this.waterPark ??= {
       id: 'enchantedparks_park_GIWP',
       code: 'GIWP',
-      name: 'Galveston Island Waterpark',
+      name: 'Texas Tides Water Park',
       ridesPath: 'attractions',
       scheduleCategory: 'Waterpark Hours',
       location: {latitude: 29.2767, longitude: -94.8231},

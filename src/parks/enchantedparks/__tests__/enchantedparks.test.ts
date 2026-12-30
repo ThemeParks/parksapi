@@ -1305,6 +1305,27 @@ describe('Great Escape water-park listing', () => {
   });
 });
 
+describe('names after the rebrand', () => {
+  // As the parks' own sites name them (read 2026-12-30). Ids are unchanged.
+  test('Great Escape and its water park', async () => {
+    const {GreatEscapeParks} = await import('../greatescapeparks.js');
+    const dest = new GreatEscapeParks();
+    expect([dest.destinationName, dest.themePark?.name, dest.waterPark?.name])
+      .toEqual(['Great Escape', 'Great Escape', 'Outdoor Waterpark']);
+    expect([dest.destinationId, dest.themePark?.id, dest.waterPark?.id])
+      .toEqual(['enchantedparks_greatescapeparks', 'enchantedparks_park_GE', 'enchantedparks_park_HHGE']);
+  });
+
+  test('Texas Tides Water Park, formerly Schlitterbahn Galveston', async () => {
+    const {GalvestonIslandWaterpark} = await import('../galvestonislandwaterpark.js');
+    const dest = new GalvestonIslandWaterpark();
+    expect([dest.destinationName, dest.waterPark?.name])
+      .toEqual(['Texas Tides Water Park', 'Texas Tides Water Park']);
+    expect([dest.destinationId, dest.waterPark?.id])
+      .toEqual(['enchantedparks_galvestonislandwaterpark', 'enchantedparks_park_GIWP']);
+  });
+});
+
 describe('schedule look-ahead', () => {
   // The operator publishes next season's calendar months before opening. The
   // events API lists every day; the iCal feed lists only the first event of
