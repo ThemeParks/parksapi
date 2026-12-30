@@ -35,6 +35,7 @@ import {
   NagashimaSpaLand,
   ShimaSpainVillage,
   TokyoJoypolis,
+  platinumKeepSeconds,
   platinumLiveData,
   platinumRides,
   platinumSpot,
@@ -262,7 +263,8 @@ describe('Shima Spain Village hours', () => {
     await park.getWaitRows();
     await park.fetchCalendarPage('11');
     expect(urls[0]).toBe(`${API}/map/api/maps/584/waitingtime`);
-    expect(urls.filter((url) => url.startsWith(CALENDAR))).toEqual([`${CALENDAR}?id=11`]);
+    // The calendar as it stands is read with the feed, to tell how long to keep the feed's answer.
+    expect(urls.filter((url) => url.startsWith(CALENDAR))).toEqual([CALENDAR, `${CALENDAR}?id=11`]);
   });
 });
 
@@ -403,5 +405,57 @@ describe('the park', () => {
     expect(live.get('426629')).toEqual({id: '426629', status: 'OPERATING', queue: {STANDBY: {waitTime: 60}}});
     expect(live.get('218212')).toEqual({id: '218212', status: 'CLOSED'});
     expect(await park.getSchedules()).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('how often the wait feed is asked', () => {
+  /** Reads of the feed when live data is asked for at each of these times. */
+  const reads = async (park: any, times: string[]) => {
+    for (const time of times) {
+      at(new Date(`${time}+09:00`));
+      await park.getLiveData();
+    }
+    return vi.mocked(park.fetchWaitingTime).mock.calls.length;
+  };
+
+  test('shut: once per half hour, and again when the opening is half an hour off', async () => {
+    const park = serve({waitingtime: EARLY});
+    expect(await reads(park, ['2026-12-30T05:00:00', '2026-12-30T05:29:00'])).toBe(1);
+    expect(await reads(park, ['2026-12-30T05:31:00'])).toBe(2);
+    // It opens at 09:30: an answer of 08:45 is not kept past 09:00.
+    expect(await reads(park, ['2026-12-30T08:45:00', '2026-12-30T08:59:00'])).toBe(3);
+    expect(await reads(park, ['2026-12-30T09:00:01'])).toBe(4);
+  });
+
+  test('open: once per minute', async () => {
+    const park = serve();
+    expect(await reads(park, ['2026-12-30T10:40:00', '2026-12-30T10:40:50'])).toBe(1);
+    expect(await reads(park, ['2026-12-30T10:41:01'])).toBe(2);
+  });
+
+  test('hours that cannot be read keep the open rate', async () => {
+    const park = serve({calendar: new Error('calendar down')});
+    expect(await reads(park, ['2026-12-30T22:00:00', '2026-12-30T22:01:01'])).toBe(2);
+  });
+
+  test('a day the calendar lists as shut, unless a row is being stamped', () => {
+    const schedule = shimaCalendar(JANUARY, TZ);
+    const now = new Date('2027-01-20T12:00:00+09:00');
+    const row = (stamp: string): PlatinumWaitRow => ({spotId: 1, statusType: 2, waitingTime: 5, waitingTimeUpdatedAt: stamp});
+    expect(platinumKeepSeconds([], schedule, now, 60, TZ)).toBe(1800);
+    expect(platinumKeepSeconds([row('2027-01-11T06:00:00Z')], schedule, now, 60, TZ)).toBe(1800);
+    expect(platinumKeepSeconds([row('2027-01-20T02:50:00Z')], schedule, now, 60, TZ)).toBe(60);
+    // February is not in it, so nothing says the park is shut then.
+    expect(platinumKeepSeconds([], schedule, new Date('2027-02-03T12:00:00+09:00'), 60, TZ)).toBe(60);
+  });
+
+  test('the two parks that share this code keep the open rate day and night', async () => {
+    for (const Park of [NagashimaSpaLand, TokyoJoypolis]) {
+      const park = new Park({config: {apiBase: API}}) as any;
+      park.fetchWaitingTime = vi.fn(async () => ({json: async () => []}) as any);
+      at(new Date('2026-12-30T02:00:00+09:00'));
+      expect((await park.getWaitFeed()).keepSeconds).toBe(60);
+    }
   });
 });

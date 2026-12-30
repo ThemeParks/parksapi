@@ -37,6 +37,7 @@ import {http, HTTPObj} from '../../http.js';
 import {destinationController} from '../../destinationRegistry.js';
 import {decodeHtmlEntities, stripHtmlTags} from '../../htmlUtils.js';
 import {constructDateTime, formatDate, formatInTimezone} from '../../datetime.js';
+import {feedKeepSeconds} from '../../feedPace.js';
 import {AttractionTypeEnum, type Entity, type EntitySchedule, type LiveData, ScheduleTypeEnum} from '@themeparks/typelib';
 
 // ── The wait pages ──────────────────────────────────────────────
@@ -560,6 +561,9 @@ export function mobilitylandLiveData(attractions: MobilitylandAttraction[], page
   return out;
 }
 
+/** How long one read of a wait page is kept while its park is open, or about to be. */
+const WAIT_PAGE_OPEN_SECONDS = 60;
+
 // ── Shared base class (not registered as a destination) ────────
 
 /** A destination on its own: the base class is not registered. */
@@ -613,9 +617,27 @@ abstract class MobilitylandBase extends Destination {
   // Each read rejects when its page does not say what it should, and a
   // rejected @cache call is not stored, so the next run asks again.
 
-  @cache({ttlSeconds: 60})
+  /**
+   * The wait page, kept for `keepSeconds`: longer while the park is shut, when
+   * every attraction is closed whatever the page says.
+   */
+  @cache({callback: ({keepSeconds}: {keepSeconds: number}) => keepSeconds})
+  async getWaitFeed(): Promise<{page: MobilitylandWaitPage; keepSeconds: number}> {
+    const page = parseWaitPage(String(await (await this.fetchWaitPage()).text()));
+    // Without the hours the park may be open, so the open rate is used. This
+    // must not reject: a rejected read is not stored, and the page would then
+    // be asked for again on every run.
+    let keepSeconds = WAIT_PAGE_OPEN_SECONDS;
+    try {
+      keepSeconds = feedKeepSeconds(await this.getSchedule(), new Date(), WAIT_PAGE_OPEN_SECONDS);
+    } catch (err) {
+      console.warn(`[${this.parkName.en}] No hours to time the wait page by: ${(err as Error).message}`);
+    }
+    return {page, keepSeconds};
+  }
+
   async getWaitPage(): Promise<MobilitylandWaitPage> {
-    return parseWaitPage(String(await (await this.fetchWaitPage()).text()));
+    return (await this.getWaitFeed()).page;
   }
 
   @cache({ttlSeconds: 43200})

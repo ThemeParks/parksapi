@@ -709,3 +709,40 @@ describe('the two parks side by side', () => {
     expect(motegiLive.get(MOTEGI('wild-racer'))).toMatchObject({status: 'CLOSED'}); // the Motegi page is dated the 29th and today is the 30th
   });
 });
+
+describe('how often the wait page is asked for', () => {
+  /** Reads of the page when live data is asked for at each of these times, in Tokyo. */
+  const reads = async (park: MobilityResortMotegi | SuzukaCircuitPark, times: string[]) => {
+    for (const time of times) {
+      vi.setSystemTime(new Date(`${time}+09:00`));
+      await park.getLiveData();
+    }
+    return vi.mocked(park.fetchWaitPage).mock.calls.length;
+  };
+
+  test('shut: once per half hour, and again half an hour before the park opens', async () => {
+    const motegi = motegiPark({wait: motegiBeforeOpening});
+    expect(await reads(motegi, ['2026-12-30T05:00:00', '2026-12-30T05:29:00'])).toBe(1);
+    expect(await reads(motegi, ['2026-12-30T05:31:00'])).toBe(2);
+    // It opens at 09:30: an answer of 08:45 is not kept past 09:00.
+    expect(await reads(motegi, ['2026-12-30T08:45:00', '2026-12-30T08:59:00'])).toBe(3);
+    expect(await reads(motegi, ['2026-12-30T09:00:01'])).toBe(4);
+  });
+
+  test('open: once per minute, then at the shut rate from the close', async () => {
+    const suzuka = suzukaPark();
+    expect(await reads(suzuka, ['2026-12-30T12:00:00', '2026-12-30T12:00:50'])).toBe(1);
+    expect(await reads(suzuka, ['2026-12-30T12:01:01'])).toBe(2);
+    expect(await reads(suzuka, ['2026-12-30T17:01:00', '2026-12-30T17:30:00'])).toBe(3);
+  });
+
+  test('hours that cannot be read keep the open rate, and the page is still kept', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const motegi = motegiPark({motegiCalendar: new Error('calendar down')});
+    vi.setSystemTime(new Date('2026-12-30T22:00:00+09:00'));
+    expect((await motegi.getWaitFeed()).keepSeconds).toBe(60);
+    await motegi.getWaitFeed();
+    expect(motegi.fetchWaitPage).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/No hours/));
+  });
+});

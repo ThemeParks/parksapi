@@ -60,6 +60,7 @@ import {http, HTTPObj} from '../../http.js';
 import {destinationController} from '../../destinationRegistry.js';
 import {AttractionTypeEnum, ScheduleTypeEnum, type Entity, type EntitySchedule, type LiveData} from '@themeparks/typelib';
 import {addDays, constructDateTime, formatDate, formatInTimezone} from '../../datetime.js';
+import {feedKeepSeconds} from '../../feedPace.js';
 
 // ── Types ───────────────────────────────────────────────────────
 
@@ -720,6 +721,28 @@ export function platinumTodayWindow(schedule: ScheduleEntry[], now: Date, timezo
   return sawToday ? 'closed' : 'unknown';
 }
 
+/** How long one read of the wait feed is kept while the park is open, or may be. */
+const WAIT_FEED_OPEN_SECONDS = 60;
+
+/**
+ * Seconds to keep the wait rows just read, for a park whose calendar lists the
+ * days it is open.
+ *
+ * Outside today's hours every ride is closed whatever the feed says, so the
+ * rows are kept for longer. A day the calendar does not list is a shut day when
+ * the calendar was read for its month. The feed still speaks on such a day (see
+ * platinumTodayWindow), so a row stamped within `staleMinutes` keeps the open
+ * rate, and an opening nobody published is noticed at the next read. With no
+ * calendar for the month the open rate is used.
+ */
+export function platinumKeepSeconds(rows: PlatinumWaitRow[], schedule: ScheduleEntry[], now: Date, staleMinutes: number, timezone: string): number {
+  const today = formatDate(now, timezone);
+  if (!schedule.some((entry) => entry.date.startsWith(today.slice(0, 7)))) return WAIT_FEED_OPEN_SECONDS;
+  if (platinumTodayWindow(schedule, now, timezone) === 'unknown'
+    && rows.some((row) => platinumRowIsCurrent(row, 'unknown', now, staleMinutes * 60_000, timezone))) return WAIT_FEED_OPEN_SECONDS;
+  return feedKeepSeconds(schedule, now, WAIT_FEED_OPEN_SECONDS);
+}
+
 // ── Shared base class (not registered as a destination) ────────
 
 @config
@@ -756,6 +779,8 @@ class PlatinumMapBase extends Destination {
   protected ridesNeedStatus: boolean = false;
   /** Whether a wait the park has hidden inside the hours is a running ride, not a closed one: see platinumLiveData. */
   protected hiddenWaitRuns: boolean = false;
+  /** Whether the wait feed is asked less often while the park is shut. For a park whose calendar lists its open days: see platinumKeepSeconds. */
+  protected slowWhileShut: boolean = false;
   /** Whether each ride's title starts with its number on the park's map, which is not part of its name. */
   protected titlesCarryMapNumber: boolean = false;
 
@@ -840,10 +865,19 @@ class PlatinumMapBase extends Destination {
 
   // ── Cached Data ──────────────────────────────────────────────
 
-  @cache({ttlSeconds: 60})
+  /** The wait rows, kept for `keepSeconds`: longer while the park is shut, where `slowWhileShut` is set. */
+  @cache({callback: ({keepSeconds}: {keepSeconds: number}) => keepSeconds})
+  async getWaitFeed(): Promise<{rows: PlatinumWaitRow[]; keepSeconds: number}> {
+    const rows = platinumWaitRows(await (await this.fetchWaitingTime()).json());
+    // getSchedule gives no hours when they cannot be read, which keeps the open rate.
+    const keepSeconds = this.slowWhileShut
+      ? platinumKeepSeconds(rows, await this.getSchedule(), new Date(), Number(this.staleMinutes) || 0, this.timezone)
+      : WAIT_FEED_OPEN_SECONDS;
+    return {rows, keepSeconds};
+  }
+
   async getWaitRows(): Promise<PlatinumWaitRow[]> {
-    const data = await (await this.fetchWaitingTime()).json();
-    return platinumWaitRows(data);
+    return (await this.getWaitFeed()).rows;
   }
 
   /** A spot's record, or null for a spot the map cannot give: one it no longer has, or answers oddly for. */
@@ -1220,6 +1254,7 @@ export class ShimaSpainVillage extends PlatinumMapBase {
     // a while during the day and shown again later. The closed flag was on the two
     // attractions the park listed as suspended, and on no other.
     this.hiddenWaitRuns = true;
+    this.slowWhileShut = true;
   }
 
   /** One month of the calendar, by the id the strip on every page gives it. */
