@@ -13,6 +13,8 @@ interface POIEntry {
   id: number;
   title: string;
   type: string;
+  /** CMS state: `published`, `hidden` (out of season), `archived` or `draft`. */
+  status?: string;
   orms_id?: number;
   entrance_location?: {type: string; coordinates: number[]};
   location?: {type: string; coordinates: number[]};
@@ -30,6 +32,21 @@ interface QueueTimeEntry {
 interface OpeningHoursEntry {
   start: string;
   end: string;
+}
+
+/**
+ * Drop archived copies of a place the feed still lists.
+ *
+ * The CMS never removes a row, it only marks it `archived`. Raven is in the
+ * feed twice: the real ride, and a copy that was archived minutes after it was
+ * made. A row goes only when it is archived AND a row of the same type and
+ * title is not. Status alone is not enough: rides closed for the season are
+ * `hidden`, and a seasonal show is archived when its run ends.
+ */
+function withoutArchivedCopies(pois: POIEntry[]): POIEntry[] {
+  const key = (poi: POIEntry) => `${poi.type}:${String(poi.title ?? '').trim().toLowerCase()}`;
+  const listed = new Set(pois.filter(poi => poi.status !== 'archived').map(key));
+  return pois.filter(poi => poi.status !== 'archived' || !listed.has(key(poi)));
 }
 
 // ── Implementation ─────────────────────────────────────────────
@@ -153,7 +170,7 @@ export class PaultonsPark extends Destination {
   }
 
   protected async buildEntityList(): Promise<Entity[]> {
-    const pois = await this.getPOIData();
+    const pois = withoutArchivedCopies(await this.getPOIData());
     const destId = 'paultonsparkresort';
     const parkId = 'paultonspark';
 
@@ -202,7 +219,7 @@ export class PaultonsPark extends Destination {
 
     // Build orms_id → entity id map
     const ormsMap = new Map<number, string>();
-    for (const poi of pois) {
+    for (const poi of withoutArchivedCopies(pois)) {
       if (poi.orms_id) {
         ormsMap.set(poi.orms_id, String(poi.id));
       }
