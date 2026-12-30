@@ -25,10 +25,14 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
 import type {EntitySchedule} from '@themeparks/typelib';
-import {stopHttpQueue} from '../../../http.js';
+
+type ScheduleEntry = EntitySchedule['schedule'][number];
+import {stopHttpQueue, type HTTPObj} from '../../../http.js';
 import {CacheLib} from '../../../cache.js';
+import {setHttpTransport} from '../../../httpProxy.js';
 import {getDestinationById} from '../../../destinationRegistry.js';
 import {
+  ShimaSpainVillage,
   platinumRides,
   platinumSpot,
   shimaCalendar,
@@ -64,6 +68,7 @@ const byId = (rows: Array<{id: string}>) => new Map(rows.map((row) => [row.id, r
 
 afterEach(() => {
   vi.useRealTimers();
+  setHttpTransport(null);
   // The cache is keyed by address, so one test's answers must not serve the next.
   CacheLib.clear();
 });
@@ -121,5 +126,137 @@ describe('Shima Spain Village calendar', () => {
 
   test('a page that is not a calendar yields nothing', () => {
     expect(shimaCalendar('<html><body>メンテナンス中</body></html>', TZ)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+const at = (date: Date) => {
+  vi.useFakeTimers({toFake: ['Date']});
+  vi.setSystemTime(date);
+};
+
+type Pages = {waitingtime?: PlatinumWaitRow[] | Error; records?: Records; calendar?: string | Error; month?: string | Error};
+
+/** The park with each of its requests answered by a kept page, or failed. */
+function serve(pages: Pages = {}) {
+  const park = new ShimaSpainVillage({config: {apiBase: API, scheduleUrl: CALENDAR}}) as any;
+  const page = (body: string | Error | undefined, fallback: string) => async () => {
+    const answer = body === undefined ? fallback : body;
+    if (answer instanceof Error) throw answer;
+    return {text: async () => answer} as any as HTTPObj;
+  };
+  park.fetchWaitingTime = vi.fn(async () => {
+    const feed = pages.waitingtime ?? DAY;
+    if (feed instanceof Error) throw feed;
+    return {json: async () => feed} as any as HTTPObj;
+  });
+  const records = pages.records ?? RECORDS;
+  park.fetchSpot = vi.fn(async (id: number) => ({json: async () => ({spot: records[String(id)] ?? null})}) as any as HTTPObj);
+  // The first calendar page is December 2026, the month of the first fixture; the id 11 is January 2027.
+  park.fetchHoursPage = vi.fn(page(pages.calendar, DECEMBER));
+  park.fetchCalendarPage = vi.fn(page(pages.month, JANUARY));
+  return park;
+}
+
+describe('Shima Spain Village', () => {
+  test('it is its own destination', async () => {
+    const entry = await getDestinationById('shimaspainvillage');
+    expect(entry?.name).toBe('Shima Spain Village');
+  });
+
+  test('published in Tokyo time at its own pin', async () => {
+    const [park] = await new ShimaSpainVillage().getDestinations();
+    expect(park).toMatchObject({
+      id: 'shimaspainvillage',
+      name: 'Shima Spain Village',
+      entityType: 'DESTINATION',
+      timezone: TZ,
+      location: {latitude: 34.361806, longitude: 136.844278},
+    });
+  });
+
+  test('its map, its ride category, and a row read as at Nagashima Spa Land', () => {
+    // Every attraction record says its status is a waiting time and that it shows no label.
+    const park = new ShimaSpainVillage() as any;
+    expect(park.mapId).toBe(584);
+    expect(park.rideCategories).toEqual(['attractions']);
+    expect(park.waitDisplay).toBe('kind');
+    expect(park.crowdTable).toEqual({});
+    expect(park.ridesAtParkPin).toBe(false);
+    expect(park.ridesNeedStatus).toBe(false);
+    expect(park.staleMinutes).toBe(60);
+  });
+
+  test('reads its calendar from its own name first, then the shared address', () => {
+    process.env.PLATINUMMAP_APIBASE = 'https://shared.example.invalid';
+    expect(new ShimaSpainVillage().apiBase).toBe('https://shared.example.invalid');
+    expect(new ShimaSpainVillage().scheduleUrl).toBe('');
+    process.env.SHIMASPAINVILLAGE_SCHEDULEURL = CALENDAR;
+    expect(new ShimaSpainVillage().scheduleUrl).toBe(CALENDAR);
+    for (const key of ['PLATINUMMAP_APIBASE', 'SHIMASPAINVILLAGE_SCHEDULEURL']) delete process.env[key];
+  });
+});
+
+describe('Shima Spain Village hours', () => {
+  test('the calendar as it stands, then next month by the id the strip gives it', async () => {
+    at(DAY_AT);
+    const park = serve();
+    const [parkSchedule, ...others] = await park.getSchedules();
+    expect(others).toEqual([]);
+    expect(parkSchedule.id).toBe('shimaspainvillagepark');
+    // 31 open days of December 2026 and the 11 of January 2027, the month it shuts on the 12th.
+    expect(parkSchedule.schedule).toHaveLength(42);
+    expect(parkSchedule.schedule[0]).toMatchObject({date: '2026-12-01', openingTime: '2026-12-01T10:00:00+09:00'});
+    expect(parkSchedule.schedule[30]).toMatchObject({date: '2026-12-31', openingTime: '2026-12-31T09:30:00+09:00'});
+    expect(parkSchedule.schedule[41]).toMatchObject({date: '2027-01-11'});
+    // December's page is the one asked for as it stands, so it is not asked for again.
+    expect(vi.mocked(park.fetchHoursPage)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(park.fetchCalendarPage).mock.calls).toEqual([['11']]);
+  });
+
+  test('a month the strip does not list is not asked for, and yields nothing', async () => {
+    at(new Date('2027-12-15T12:00:00+09:00'));
+    // The page as it stands then is still the strip's own: it lists to December 2027 and not January 2028.
+    const december2027 = JANUARY.replace('class="cale-month">2027年1月', 'class="cale-month">2027年12月');
+    expect(december2027).not.toBe(JANUARY);
+    const park = serve({month: december2027});
+    const [parkSchedule] = await park.getSchedules();
+    expect(parkSchedule.schedule).toHaveLength(11);
+    expect(parkSchedule.schedule[0]).toMatchObject({date: '2027-12-01'});
+    expect(vi.mocked(park.fetchCalendarPage).mock.calls).toEqual([['22']]);
+  });
+
+  test('none with no calendar set, and nothing asked', async () => {
+    at(DAY_AT);
+    const park = new ShimaSpainVillage({config: {apiBase: API}}) as any;
+    park.fetchHoursPage = vi.fn(async () => ({text: async () => DECEMBER}) as any);
+    expect(await park.getSchedules()).toEqual([]);
+    expect(vi.mocked(park.fetchHoursPage)).not.toHaveBeenCalled();
+  });
+
+  test('a month that cannot be read yields nothing, and the other month still stands', async () => {
+    at(DAY_AT);
+    const [parkSchedule] = await serve({month: new Error('calendar down')}).getSchedules();
+    expect(parkSchedule.schedule).toHaveLength(31);
+    expect(parkSchedule.schedule.every((entry: ScheduleEntry) => entry.date.startsWith('2026-12'))).toBe(true);
+  });
+
+  test('a first page that cannot be read yields no hours at all', async () => {
+    at(DAY_AT);
+    expect(await serve({calendar: new Error('calendar down')}).getSchedules()).toEqual([]);
+  });
+
+  test('asks for the feed at its own map and for a month with the id in the query', async () => {
+    // The clock stays real here: the HTTP queue paces its requests by it.
+    const urls: string[] = [];
+    setHttpTransport(async (request) => {
+      urls.push(request.url);
+      return new Response('[]');
+    });
+    const park = new ShimaSpainVillage({config: {apiBase: API, scheduleUrl: CALENDAR}});
+    await park.getWaitRows();
+    await park.fetchCalendarPage('11');
+    expect(urls[0]).toBe(`${API}/map/api/maps/584/waitingtime`);
+    expect(urls.filter((url) => url.startsWith(CALENDAR))).toEqual([`${CALENDAR}?id=11`]);
   });
 });

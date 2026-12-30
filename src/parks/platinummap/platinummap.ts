@@ -1159,3 +1159,71 @@ export class TokyoJoypolis extends PlatinumMapBase {
     return joypolisHours(html, formatDate(new Date(), this.timezone), this.timezone);
   }
 }
+
+/**
+ * Shima Spain Village, Mie. Its map files rides under attractions, and their
+ * titles start with the ride's number on the park's map ("⑬オバケハンター３Ｄ",
+ * "(13) Ghost Hunter 3D"), which is not part of the name.
+ *
+ * Every attraction's record says its status is a waiting time (2) and that it
+ * shows no label, so its feed is read as Nagashima Spa Land's is: a wait is a
+ * waiting-time row the park is showing, stamped today inside the hours. Read
+ * on 2026-12-30 with the park open, 13 rows showed a wait of 5 to 60 minutes
+ * stamped that morning. The feed also keeps what the park has stopped
+ * stamping: rows of the day before on rides showing no wait, stamps back to
+ * 2023, and rows for spots the map no longer has (the map answers 404 for
+ * those, so they are left out).
+ *
+ * Its hours are on its own calendar, one page per month (see shimaCalendar).
+ */
+@destinationController({category: 'Shima Spain Village'})
+export class ShimaSpainVillage extends PlatinumMapBase {
+  constructor(options?: DestinationConstructor) {
+    super(options);
+    this.mapId = 584;
+    this.destinationId = 'shimaspainvillage';
+    this.parkId = 'shimaspainvillagepark';
+    this.parkName = 'Shima Spain Village';
+    this.latitude = 34.361806;
+    this.longitude = 136.844278;
+    this.rideCategories = ['attractions'];
+  }
+
+  /** One month of the calendar, by the id the strip on every page gives it. */
+  @http({cacheSeconds: 43200, retries: 1, healthCheckArgs: ['1']})
+  async fetchCalendarPage(id: string): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: this.scheduleUrl,
+      queryParams: {id},
+      options: {json: false},
+    } as any as HTTPObj;
+  }
+
+  /** This month's hours and the next's, each from the page the calendar's strip names for it. */
+  protected override async readSchedule(): Promise<ScheduleEntry[]> {
+    const now = new Date();
+    const months = [now, addDays(now, 31)].map((day) => formatDate(day, this.timezone).slice(0, 7));
+    const first = String(await (await this.fetchHoursPage()).text());
+    const pages = shimaCalendarMonths(first);
+    const shown = shimaCalendarMonth(first);
+    const out: ScheduleEntry[] = [];
+    const seen = new Set<string>();
+    for (const month of months) {
+      const id = pages.get(month);
+      if (id === undefined) continue;
+      try {
+        // The page asked for as it stands is kept for its own month and not asked for again.
+        const html = shown === month ? first : String(await (await this.fetchCalendarPage(id)).text());
+        for (const entry of shimaCalendar(html, this.timezone)) {
+          if (seen.has(entry.date)) continue;
+          seen.add(entry.date);
+          out.push(entry);
+        }
+      } catch {
+        // a month that could not be read yields nothing; the other month still stands
+      }
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  }
+}
