@@ -1,7 +1,8 @@
 /**
- * Nagashima Spa Land and Tokyo Joypolis on the Platinum Map feed.
+ * Nagashima Spa Land, Tokyo Joypolis and Shima Spain Village on the Platinum
+ * Map feed.
  *
- * Both parks publish their waits on one digital-map platform. Three requests
+ * The parks publish their waits on one digital-map platform. Three requests
  * serve a park:
  *
  * - a wait feed: one row per spot that reports anything, with a wait number,
@@ -12,7 +13,9 @@
  * - a per-spot request: the spot's name, its place, the map's categories for
  *   it, and the label it shows. A spot is a ride when one of those is a
  *   category the park files its rides under;
- * - the park's hours: a monthly calendar, or a page that states today's.
+ * - the park's hours: a monthly calendar, or a page that states today's, or,
+ *   for Shima Spain Village, a calendar of one page per month whose strip names
+ *   the page of each month it lists.
  *
  * Nagashima Spa Land also publishes, on its status page, the one ride it
  * closes each day for routine maintenance, sometimes only until a stated
@@ -33,6 +36,12 @@
  *   stamping as the attraction's wait, whatever kind the row says, and prints
  *   a row it has stopped stamping in words instead (a next start time, out of
  *   operation). The feed does not carry the words.
+ *
+ * Shima Spain Village is read as Nagashima Spa Land is, with two differences.
+ * No label is read there: its attractions show a waiting time, but for a few
+ * walk-throughs whose status has no kind. And a wait the park has hidden is a
+ * ride running with no wait, not a closed one, because the park flags the
+ * attractions it closes.
  *
  * The rows outlive the day. Hours after the park shut, rides still show the
  * wait they were last stamped with, and "0 minute" rows linger for weeks.
@@ -353,7 +362,9 @@ export async function platinumLabels(
  *   the label (see platinumCrowdStatus);
  * - a visible wait on a current waiting-time row (kind 2) is OPERATING with
  *   its number, "at most 15" and "15 or more" published as 15. A current
- *   waiting-time row with no number to show is CLOSED;
+ *   waiting-time row with no number to show is CLOSED, unless
+ *   `hiddenWaitRuns` is set: then, inside the hours, one whose wait the park
+ *   has hidden is OPERATING with no wait;
  * - a ride the park's own calendar closes right now (`closed`, see
  *   platinumClosedRides) and that shows nothing of the above is CLOSED. On
  *   2026-12-16 the calendar closed Space Shot for the day, and the map showed
@@ -392,6 +403,7 @@ export function platinumLiveData(
   crowd: {items: PlatinumCrowdItem[]; table: PlatinumCrowdTable} = {items: [], table: {}},
   display: PlatinumWaitDisplay = 'kind',
   closed: ReadonlySet<number> = new Set(),
+  hiddenWaitRuns = false,
 ): LiveData[] {
   const byId = rowsById(rows);
   const crowdById = new Map<number, PlatinumCrowdItem>();
@@ -456,6 +468,8 @@ export function platinumLiveData(
     }
     if (current && row.waitingTimeVisible && waitTime !== null) {
       out.push({id, status: 'OPERATING', queue: {STANDBY: {waitTime}}} as LiveData);
+    } else if (hiddenWaitRuns && window === 'open' && !row.waitingTimeVisible && !closed.has(ride.id)) {
+      out.push({id, status: 'OPERATING'} as LiveData);
     } else {
       out.push({id, status: current || closed.has(ride.id) ? 'CLOSED' : 'OPERATING'} as LiveData);
     }
@@ -640,6 +654,55 @@ export function joypolisHours(html: string, date: string, timezone: string): Sch
 }
 
 /**
+ * The months a calendar page's strip names, as YYYY-MM → the id of the page
+ * that holds that month.
+ *
+ * Shima Spain Village's calendar is one page per month. A strip on every page
+ * links each month the calendar lists (`index.html?id=11`, "2027年1月"), and
+ * an id is nothing but a counter: December 2026 is 1 and January 2027 is 11.
+ * A page without the strip names no month.
+ */
+export function shimaCalendarMonths(html: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const link = /<a\b[^>]*href="[^"#[\]]*[?&]id=(\d+)[^"#[\]]*"[^>]*>\s*(\d{4})年(\d{1,2})月\s*<\/a>/g;
+  for (const match of html.matchAll(link)) {
+    out.set(`${match[2]}-${match[3].padStart(2, '0')}`, match[1]);
+  }
+  return out;
+}
+
+/** The month a calendar page shows, as YYYY-MM, or null when the page does not say. */
+export function shimaCalendarMonth(html: string): string | null {
+  const head = /class="cale-month">\s*(\d{4})年(\d{1,2})月\s*</.exec(html);
+  return head ? `${head[1]}-${head[2].padStart(2, '0')}` : null;
+}
+
+/**
+ * Opening hours from one month of Shima Spain Village's calendar.
+ *
+ * Each day is a cell with its number and its times. A day the park is shut
+ * (休園) has the word where the times would be, and yields nothing. A day is
+ * dated by the month the page says it shows.
+ */
+export function shimaCalendar(html: string, timezone: string): ScheduleEntry[] {
+  const month = shimaCalendarMonth(html);
+  if (!month) return [];
+  const out: ScheduleEntry[] = [];
+  const cell = /<td\b[^>]*>\s*<span class="calendar-day-number">\s*(\d{1,2})\s*<\/span>([\s\S]*?)<\/td>/g;
+  for (const match of html.matchAll(cell)) {
+    const times = /<div class="time">\s*(\d{1,2}):(\d{2})\s*[〜~]\s*(\d{1,2}):(\d{2})\s*<\/div>/.exec(match[2]);
+    if (!times) continue;
+    const date = `${month}-${match[1].padStart(2, '0')}`;
+    // The calendar writes "9:30": the hour is padded for the time builder.
+    const openingTime = constructDateTime(date, `${times[1].padStart(2, '0')}:${times[2]}`, timezone);
+    const closingTime = constructDateTime(date, `${times[3].padStart(2, '0')}:${times[4]}`, timezone);
+    if (!(Date.parse(closingTime) > Date.parse(openingTime))) continue;
+    out.push({date, type: ScheduleTypeEnum.OPERATING, openingTime, closingTime});
+  }
+  return out;
+}
+
+/**
  * Whether `now` falls inside the park's hours. A day with hours but not
  * around now is `closed`; a day with none is `unknown`, which closes nothing.
  */
@@ -691,10 +754,22 @@ class PlatinumMapBase extends Destination {
   protected ridesAtParkPin: boolean = false;
   /** Whether a ride must say how its status is shown: see platinumRides. */
   protected ridesNeedStatus: boolean = false;
+  /** Whether a wait the park has hidden inside the hours is a running ride, not a closed one: see platinumLiveData. */
+  protected hiddenWaitRuns: boolean = false;
+  /** Whether each ride's title starts with its number on the park's map, which is not part of its name. */
+  protected titlesCarryMapNumber: boolean = false;
 
   constructor(options?: DestinationConstructor) {
     super(options);
     this.addConfigPrefix('PLATINUMMAP');
+  }
+
+  /** The name a ride goes by: its title without what is not a name. */
+  protected rideTitle(title: string): string {
+    const name = platinumRideTitle(title);
+    if (!this.titlesCarryMapNumber) return name;
+    // The map writes its number as a circled digit (① to ㊿) or in brackets, and in English a space follows it.
+    return name.replace(/^(?:[\u2460-\u2473\u3251-\u325F\u32B1-\u32BF]|[(（]\d{1,3}[)）]\s*)/, '').trim() || name;
   }
 
   getCacheKeyPrefix(): string {
@@ -915,7 +990,7 @@ class PlatinumMapBase extends Destination {
     const attractions = (await this.getRides()).map((ride): Entity => {
       const entity: Entity = {
         id: String(ride.id),
-        name: platinumRideTitle(ride.title),
+        name: this.rideTitle(ride.title),
         entityType: 'ATTRACTION',
         attractionType: AttractionTypeEnum.RIDE,
         parentId: this.parkId,
@@ -953,6 +1028,7 @@ class PlatinumMapBase extends Destination {
       {items: labels, table: this.crowdTable},
       this.waitDisplay,
       closed,
+      this.hiddenWaitRuns,
     );
   }
 
@@ -1108,5 +1184,79 @@ export class TokyoJoypolis extends PlatinumMapBase {
   protected override async readSchedule(): Promise<ScheduleEntry[]> {
     const html = String(await (await this.fetchHoursPage()).text());
     return joypolisHours(html, formatDate(new Date(), this.timezone), this.timezone);
+  }
+}
+
+/**
+ * Shima Spain Village, Mie. Its map files rides under attractions, and their
+ * titles start with the ride's number on the park's map ("⑬オバケハンター３Ｄ",
+ * "(13) Ghost Hunter 3D"), which is not part of the name.
+ *
+ * Its attractions show a waiting time (2), so its feed is read as Nagashima
+ * Spa Land's is: a wait is a waiting-time row the park is showing, stamped
+ * today inside the hours. Four walk-throughs have no kind of status (0) and get
+ * no live data. Read
+ * on 2026-12-30 with the park open, 13 rows showed a wait of 5 to 60 minutes
+ * stamped that morning. The feed also keeps what the park has stopped
+ * stamping: rows of the day before on rides showing no wait, stamps back to
+ * 2023, and rows for spots the map no longer has (the map answers 404 for
+ * those, so they are left out).
+ *
+ * Its hours are on its own calendar, one page per month (see shimaCalendar).
+ */
+@destinationController({category: 'Shima Spain Village'})
+export class ShimaSpainVillage extends PlatinumMapBase {
+  constructor(options?: DestinationConstructor) {
+    super(options);
+    this.mapId = 584;
+    this.destinationId = 'shimaspainvillage';
+    this.parkId = 'shimaspainvillagepark';
+    this.parkName = 'Shima Spain Village';
+    this.latitude = 34.361806;
+    this.longitude = 136.844278;
+    this.rideCategories = ['attractions'];
+    this.titlesCarryMapNumber = true;
+    // Read every ten minutes on 2026-12-30, five rides had their wait hidden for
+    // a while during the day and shown again later. The closed flag was on the two
+    // attractions the park listed as suspended, and on no other.
+    this.hiddenWaitRuns = true;
+  }
+
+  /** One month of the calendar, by the id the strip on every page gives it. */
+  @http({cacheSeconds: 43200, retries: 1, healthCheckArgs: ['1']})
+  async fetchCalendarPage(id: string): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: this.scheduleUrl,
+      queryParams: {id},
+      options: {json: false},
+    } as any as HTTPObj;
+  }
+
+  /** This month's hours and the next's, each from the page the calendar's strip names for it. */
+  protected override async readSchedule(): Promise<ScheduleEntry[]> {
+    const now = new Date();
+    const months = [now, addDays(now, 31)].map((day) => formatDate(day, this.timezone).slice(0, 7));
+    const first = String(await (await this.fetchHoursPage()).text());
+    const pages = shimaCalendarMonths(first);
+    const shown = shimaCalendarMonth(first);
+    const out: ScheduleEntry[] = [];
+    const seen = new Set<string>();
+    for (const month of months) {
+      const id = pages.get(month);
+      if (id === undefined) continue;
+      try {
+        // The page asked for as it stands is kept for its own month and not asked for again.
+        const html = shown === month ? first : String(await (await this.fetchCalendarPage(id)).text());
+        for (const entry of shimaCalendar(html, this.timezone)) {
+          if (seen.has(entry.date)) continue;
+          seen.add(entry.date);
+          out.push(entry);
+        }
+      } catch {
+        // a month that could not be read yields nothing; the other month still stands
+      }
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date));
   }
 }

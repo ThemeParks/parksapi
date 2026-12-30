@@ -197,6 +197,7 @@ Run `npm run dev -- --list` for the same list with categories.
 | Sesame Place Philadelphia | `sesameplacephiladelphia` |
 | Sesame Place San Diego | `sesameplacesandiego` |
 | Shanghai Disneyland Resort | `shanghaidisneylandresort` |
+| Shima Spain Village | `shimaspainvillage` |
 | Silver Dollar City | `silverdollarcity` |
 | Six Flags | `sixflags` |
 | Thorpe Park | `thorpepark` |
