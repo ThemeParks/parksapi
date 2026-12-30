@@ -1,6 +1,6 @@
 import {Destination, type DestinationConstructor} from '../../destination.js';
 import {http, type HTTPObj} from '../../http.js';
-import {cache} from '../../cache.js';
+import {cache, CacheLib} from '../../cache.js';
 import config from '../../config.js';
 import type {Entity, LiveData, EntitySchedule, ScheduleEntry} from '@themeparks/typelib';
 import {constructDateTime, formatDate} from '../../datetime.js';
@@ -454,6 +454,24 @@ const WP_PER_PAGE = 100;
 const LIST_FEATURES_QUERY =
   'query($nextToken:String){ listFeatures(limit:300, nextToken:$nextToken){ nextToken items{ name parentAssignmentId operationalStatus } } }';
 
+/** Refusals in a row from the live feed before a park starts to wait between requests. */
+const LIVE_REFUSALS_BEFORE_WAIT = 3;
+/** How long a refused park then waits before it asks the live feed again. */
+const LIVE_REFUSAL_WAIT_MS = 30 * 60 * 1000;
+/** Refusals further apart than this are not "in a row". Longer than the wait, so the count survives it. */
+const LIVE_REFUSAL_MEMORY_SECONDS = 2 * 60 * 60;
+
+type LiveRefusals = {count: number; waitUntil: number};
+
+/**
+ * Whether a failed request was turned away by the server (401, 403, 429), as
+ * opposed to a timeout, a server fault or an unreadable answer.
+ */
+export function isRefusal(error: unknown): boolean {
+  const status = error instanceof Error ? /HTTP request not OK: (\d{3})/.exec(error.message)?.[1] : undefined;
+  return status === '401' || status === '403' || status === '429';
+}
+
 /**
  * How long an empty scrape is worth remembering.
  *
@@ -556,6 +574,16 @@ class EnchantedParks extends Destination {
    */
   liveStatusSiteIds?: string[];
 
+  /**
+   * How many days ahead {@link scrapeSchedule} asks the events API for.
+   *
+   * A window that ends before opening day gets no events back, and the iCal
+   * fallback then answers with only the first day of each recurring run, so a
+   * park whose next season is further off than this publishes a calendar with
+   * most of its days missing.
+   */
+  protected scheduleDaysAhead = 90;
+
   constructor(options?: DestinationConstructor) {
     super(options);
     this.addConfigPrefix('ENCHANTEDPARKS');
@@ -647,7 +675,7 @@ class EnchantedParks extends Destination {
   // ===== Schedule scraping =====
 
   /**
-   * Schedule for the next 90 days for one specific category. Tries the
+   * Schedule for the next {@link scheduleDaysAhead} days for one specific category. Tries the
    * Tribe REST endpoint first (paginating through all pages, since the
    * server caps each at 50 events); on any failure or empty result, falls
    * back to the iCal feed. Returns [] when both sources fail.
@@ -657,7 +685,7 @@ class EnchantedParks extends Destination {
   @cache({callback: scrapeTtl(60 * 60 * 12)})
   async scrapeSchedule(category: string): Promise<ScheduleEntry[]> {
     const today = new Date();
-    const end = new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000);
+    const end = new Date(today.getTime() + this.scheduleDaysAhead * 24 * 60 * 60 * 1000);
     // Anchor the date-range window on the destination's local calendar day
     // rather than UTC. `toISOString().slice(0,10)` was off by ±1 day across
     // the local-midnight boundary, which could drop a day from the query
@@ -1104,10 +1132,18 @@ class EnchantedParks extends Destination {
    * Cached 2min so the feed is fetched once and reused by every park for the
    * window. Returns [] on any failure so live-data build degrades to "no
    * update" rather than throwing.
+   *
+   * After {@link LIVE_REFUSALS_BEFORE_WAIT} refusals in a row the feed is asked
+   * only once per {@link LIVE_REFUSAL_WAIT_MS}. A skipped request returns the
+   * same [] as a refused one, so it publishes nothing and closes nothing. Any
+   * other outcome, a good answer or a different failure, clears the count.
    */
   @cache({ttlSeconds: 120})
   async getFeatures(): Promise<LiveFeature[]> {
     if (!this.liveStatusEndpoint || !this.liveStatusApiKey) return [];
+    const refusalsKey = `${this.constructor.name}:liveFeedRefusals`;
+    const refusals = CacheLib.get(refusalsKey) as LiveRefusals | null;
+    if (refusals && Date.now() < refusals.waitUntil) return [];
     const out: LiveFeature[] = [];
     let nextToken: string | null = null;
     let guard = 0;
@@ -1127,9 +1163,17 @@ class EnchantedParks extends Destination {
         }
         nextToken = box.nextToken ?? null;
       } while (nextToken && ++guard < 20);
-    } catch {
+    } catch (error) {
+      if (isRefusal(error)) {
+        const count = (refusals?.count ?? 0) + 1;
+        const waitUntil = count >= LIVE_REFUSALS_BEFORE_WAIT ? Date.now() + LIVE_REFUSAL_WAIT_MS : 0;
+        CacheLib.set(refusalsKey, {count, waitUntil} satisfies LiveRefusals, LIVE_REFUSAL_MEMORY_SECONDS);
+      } else if (refusals) {
+        CacheLib.delete(refusalsKey);
+      }
       return [];
     }
+    if (refusals) CacheLib.delete(refusalsKey);
     return out;
   }
 

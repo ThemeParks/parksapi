@@ -5,12 +5,15 @@ import locations from './locations/galvestonislandwaterpark.json' with {type: 'j
 
 @destinationController({category: ['Enchanted Parks', 'Galveston Island Waterpark']})
 export class GalvestonIslandWaterpark extends EnchantedParks {
+  /** Summer only: next season is more than 90 days off for most of the winter. */
+  protected override scheduleDaysAhead = 365;
+
   constructor(options?: DestinationConstructor) {
     super({
       ...options,
       config: {
         destinationId: 'enchantedparks_galvestonislandwaterpark',
-        destinationName: 'Galveston Island Waterpark',
+        destinationName: 'Texas Tides Water Park',
         timezone: 'America/Chicago',
         ...(options?.config ?? {}),
       },
@@ -25,7 +28,7 @@ export class GalvestonIslandWaterpark extends EnchantedParks {
     this.waterPark ??= {
       id: 'enchantedparks_park_GIWP',
       code: 'GIWP',
-      name: 'Galveston Island Waterpark',
+      name: 'Texas Tides Water Park',
       ridesPath: 'attractions',
       scheduleCategory: 'Waterpark Hours',
       location: {latitude: 29.2767, longitude: -94.8231},

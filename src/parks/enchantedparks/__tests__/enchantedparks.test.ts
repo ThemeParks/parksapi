@@ -1,5 +1,9 @@
-import {describe, test, expect, vi} from 'vitest';
-import {EnchantedParks, parseTribeEvents, scrapeTtl, type TribeEventsResponse} from '../enchantedparks.js';
+import {describe, test, expect, vi, beforeEach, afterEach} from 'vitest';
+import {createServer, type Server} from 'node:http';
+import type {AddressInfo} from 'node:net';
+import {CacheLib} from '../../../cache.js';
+import {isRefusal} from '../enchantedparks.js';
+import {EnchantedParks, parseTribeEvents, scrapeTtl, type TribeEvent, type TribeEventsResponse} from '../enchantedparks.js';
 import {parseICalFeed} from '../enchantedparks.js';
 import {parseAttractionsPage} from '../enchantedparks.js';
 import {parseShowsPage} from '../enchantedparks.js';
@@ -1296,6 +1300,124 @@ describe('water-park listing paths', () => {
   });
 });
 
+describe('Great Escape water-park listing', () => {
+  // `hurricane-harbor-water-park` answered 404 on 2026-12-30, and this park
+  // has no category to fall back on, so the old value rejects every entity build.
+  test('points at the current page', async () => {
+    const {GreatEscapeParks} = await import('../greatescapeparks.js');
+    expect(new GreatEscapeParks().waterPark?.ridesPath).toBe('water-park');
+  });
+});
+
+describe('names after the rebrand', () => {
+  // As the parks' own sites name them (read 2026-12-30). Ids are unchanged.
+  test('Great Escape and its water park', async () => {
+    const {GreatEscapeParks} = await import('../greatescapeparks.js');
+    const dest = new GreatEscapeParks();
+    expect([dest.destinationName, dest.themePark?.name, dest.waterPark?.name])
+      .toEqual(['Great Escape', 'Great Escape', 'Outdoor Waterpark']);
+    expect([dest.destinationId, dest.themePark?.id, dest.waterPark?.id])
+      .toEqual(['enchantedparks_greatescapeparks', 'enchantedparks_park_GE', 'enchantedparks_park_HHGE']);
+  });
+
+  test('Texas Tides Water Park, formerly Schlitterbahn Galveston', async () => {
+    const {GalvestonIslandWaterpark} = await import('../galvestonislandwaterpark.js');
+    const dest = new GalvestonIslandWaterpark();
+    expect([dest.destinationName, dest.waterPark?.name])
+      .toEqual(['Texas Tides Water Park', 'Texas Tides Water Park']);
+    expect([dest.destinationId, dest.waterPark?.id])
+      .toEqual(['enchantedparks_galvestonislandwaterpark', 'enchantedparks_park_GIWP']);
+  });
+});
+
+describe('schedule look-ahead', () => {
+  // The operator publishes next season's calendar months before opening. The
+  // events API lists every day; the iCal feed lists only the first event of
+  // each recurring run. A window that ends before opening day gets nothing from
+  // the API, so the gappy iCal days are what would be published.
+  const NOW = new Date('2026-12-30T18:00:00Z');
+  const park = (date: string, open: string, close: string, name = 'Park Hours'): TribeEvent => ({
+    start_date: `${date} ${open}:00`, end_date: `${date} ${close}:00`, all_day: false, categories: [{name}],
+  });
+  // As the site served them on 2026-12-30.
+  const SEASON = [
+    park('2027-05-21', '10:00', '17:00'),
+    park('2027-05-22', '11:00', '18:00'),
+    park('2027-05-23', '11:00', '18:00'),
+    park('2027-06-18', '12:00', '17:00', 'Waterpark Hours'),
+    park('2027-10-31', '12:00', '20:00'),
+  ];
+  const ICAL = ['BEGIN:VEVENT', 'DTSTART;TZID=America/New_York:20270521T100000',
+    'DTEND;TZID=America/New_York:20270521T170000', 'CATEGORIES:Park Hours', 'END:VEVENT'].join('\n');
+  let run = 0;
+
+  /** Serve `events` the way the API does: only those inside the asked-for range. */
+  function serve(dest: EnchantedParks, events: TribeEvent[], ical: string) {
+    const prefix = `test-lookahead-${Date.now()}-${run++}`;
+    const ranges: Array<[string, string]> = [];
+    (dest as any).getCacheKeyPrefix = () => prefix;
+    (dest as any).fetchTribeEvents = async (start: string, end: string) => {
+      ranges.push([start, end]);
+      const inRange = events.filter(e => e.start_date.slice(0, 10) >= start && e.start_date.slice(0, 10) <= end);
+      return {json: async () => ({events: inRange, total_pages: inRange.length ? 1 : 0})};
+    };
+    (dest as any).fetchICalFeed = async () => ({text: async () => ical});
+    return ranges;
+  }
+
+  beforeEach(() => { vi.useFakeTimers({toFake: ['Date'], now: NOW}); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('Great Escape publishes every listed day of next season, for both parks', async () => {
+    const {GreatEscapeParks} = await import('../greatescapeparks.js');
+    const dest = new GreatEscapeParks();
+    serve(dest, SEASON, ICAL);
+    const out = await (dest as any).buildSchedules();
+    const days = Object.fromEntries(out.map((s: any) => [s.id, s.schedule.map((e: any) => e.date)]));
+    expect(days).toEqual({
+      enchantedparks_park_GE: ['2027-05-21', '2027-05-22', '2027-05-23', '2027-10-31'],
+      enchantedparks_park_HHGE: ['2027-06-18'],
+    });
+    expect(out[0].schedule[0]).toMatchObject({
+      type: 'OPERATING',
+      openingTime: '2027-05-21T10:00:00-04:00',
+      closingTime: '2027-05-21T17:00:00-04:00',
+    });
+  });
+
+  test('Galveston with an empty calendar publishes no hours, without failing', async () => {
+    const {GalvestonIslandWaterpark} = await import('../galvestonislandwaterpark.js');
+    const dest = new GalvestonIslandWaterpark();
+    const ranges = serve(dest, [], '');
+    expect(await (dest as any).buildSchedules()).toEqual([{id: 'enchantedparks_park_GIWP', schedule: []}]);
+    expect(ranges).toEqual([['2026-12-30', '2027-12-30']]);
+  });
+
+  test("Michigan's Adventure asks for the whole season too", async () => {
+    const {MichigansAdventure} = await import('../michigansadventure.js');
+    const dest = new MichigansAdventure();
+    serve(dest, [
+      park('2027-05-27', '10:00', '16:00'),
+      park('2027-06-01', '10:00', '16:00'),
+      park('2027-06-12', '12:00', '17:00', 'Waterpark Hours'),
+      park('2027-12-12', '12:00', '20:00'),
+    ], ICAL);
+    const out = await (dest as any).buildSchedules();
+    expect(out.map((s: any) => s.schedule.map((e: any) => e.date))).toEqual([
+      ['2027-05-27', '2027-06-01', '2027-12-12'],
+      ['2027-06-12'],
+    ]);
+  });
+
+  test('the other parks keep the 90-day window', async () => {
+    const {WorldsOfFun} = await import('../worldsoffun.js');
+    const dest = new WorldsOfFun();
+    const ranges = serve(dest, [], '');
+    await (dest as any).buildSchedules();
+    expect(ranges[0]).toEqual(['2026-12-30', '2027-03-30']);
+  });
+});
+
 describe('parseCategoryRideSlugs', () => {
   test('takes the slug from the attraction link, skipping non-attraction pages', () => {
     expect(parseCategoryRideSlugs([
@@ -1333,4 +1455,127 @@ describe('water-park category config', () => {
     const ParkClass = Object.values(mod)[0] as new () => EnchantedParks;
     expect(new ParkClass().waterPark?.ridesCategory).toBe(expected);
   });
+});
+
+describe('live feed refusals', () => {
+  const MIN = 60_000;
+  const START = Date.parse('2027-06-01T15:00:00Z');
+  const REFUSED = new Error('POST https://example.invalid/graphql: HTTP request not OK: 403 Forbidden');
+  const TIMEOUT = new Error('The operation was aborted due to timeout');
+  const RIDE = {name: 'WOF - Mamba', parentAssignmentId: 'site', operationalStatus: 'Open'};
+  const answer = (items: unknown[]) => ({json: async () => ({data: {listFeatures: {items, nextToken: null}}})});
+
+  type Outcome = Error | ReturnType<typeof answer>;
+
+  const PARKS = {
+    worldsoffun: async () => (await import('../worldsoffun.js')).WorldsOfFun,
+    valleyfair: async () => (await import('../valleyfair.js')).Valleyfair,
+  };
+
+  async function makePark(name: keyof typeof PARKS, next: () => Outcome) {
+    const ParkClass = await PARKS[name]();
+    const park = new ParkClass() as any;
+    CacheLib.clearByClassName(park.constructor.name);
+    park.liveStatusEndpoint = 'https://example.invalid/graphql';
+    park.liveStatusApiKey = 'test-key';
+    park.liveStatusSiteIds = ['site'];
+    park.scrapeAttractions = async (path: string) =>
+      path === 'oceans-of-fun' ? [{slug: 'typhoon', name: 'Typhoon'}] : [{slug: 'mamba', name: 'Mamba'}];
+    const calls: number[] = [];
+    park.fetchFeatures = async () => {
+      calls.push((Date.now() - START) / MIN);
+      const outcome = next();
+      if (outcome instanceof Error) throw outcome;
+      return outcome;
+    };
+    return {park, calls};
+  }
+
+  /** Live checks every `everyMin` minutes; returns what each one published. */
+  async function poll(park: any, checks: number, everyMin = 3) {
+    const published: unknown[][] = [];
+    for (let i = 0; i < checks; i++) {
+      published.push(await park.buildLiveData());
+      vi.setSystemTime(Date.now() + everyMin * MIN);
+    }
+    return published;
+  }
+
+  beforeEach(() => { vi.useFakeTimers({toFake: ['Date'], now: START}); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('after three in a row, asks once every 30 minutes and publishes nothing', async () => {
+    const {park, calls} = await makePark('worldsoffun', () => REFUSED);
+    const published = await poll(park, 480);
+    expect(calls.slice(0, 5)).toEqual([0, 3, 6, 36, 66]);
+    expect(calls.length).toBeLessThanOrEqual(3 + 48);
+    expect(published.every(rows => rows.length === 0)).toBe(true);
+  });
+
+  test('a good answer brings back the normal rate at once', async () => {
+    const script: Outcome[] = [REFUSED, REFUSED, REFUSED, answer([RIDE]), answer([RIDE]), REFUSED, answer([RIDE])];
+    const {park, calls} = await makePark('worldsoffun', () => script.shift() ?? answer([RIDE]));
+    const published = await poll(park, 17);
+    expect(calls).toEqual([0, 3, 6, 36, 39, 42, 45, 48]);
+    expect(published[12]).toMatchObject([{id: 'enchantedparks_attraction_WOF_mamba', status: 'OPERATING'}]);
+  });
+
+  test.each([
+    ['one or two refusals', () => [REFUSED, REFUSED, answer([RIDE]), REFUSED, REFUSED, answer([RIDE])]],
+    ['timeouts', () => [TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT]],
+    ['a refusal run broken by a timeout', () => [REFUSED, REFUSED, TIMEOUT, REFUSED, REFUSED, TIMEOUT]],
+    ['empty answers from a working feed', () => [answer([]), answer([]), answer([]), answer([]), answer([]), answer([])]],
+  ])('%s do not delay the next check', async (_name, outcomes) => {
+    const script: Outcome[] = outcomes();
+    const {park, calls} = await makePark('worldsoffun', () => script.shift()!);
+    await poll(park, 6);
+    expect(calls).toEqual([0, 3, 6, 9, 12, 15]);
+  });
+
+  test('refusals hours apart are not counted together', async () => {
+    const {park, calls} = await makePark('worldsoffun', () => REFUSED);
+    await poll(park, 5, 150);
+    expect(calls).toEqual([0, 150, 300, 450, 600]);
+  });
+
+  test('one park waiting does not hold back another, and the wait survives a restart', async () => {
+    const wof = await makePark('worldsoffun', () => REFUSED);
+    await poll(wof.park, 3);
+    const valleyfair = await makePark('valleyfair', () => answer([]));
+    await valleyfair.park.buildLiveData();
+    expect(valleyfair.calls).toHaveLength(1);
+
+    const restarted = new wof.park.constructor();
+    Object.assign(restarted, {liveStatusEndpoint: 'https://example.invalid/graphql', liveStatusApiKey: 'k'});
+    restarted.fetchFeatures = vi.fn();
+    expect(await restarted.getFeatures()).toEqual([]);
+    expect(restarted.fetchFeatures).not.toHaveBeenCalled();
+  });
+
+  test('the ride list is still built while the park waits', async () => {
+    const {park} = await makePark('worldsoffun', () => REFUSED);
+    await poll(park, 4);
+    const ids = (await park.getAttractionStubs()).map((r: {id: string}) => r.id);
+    expect(ids).toEqual(['enchantedparks_attraction_OOF_typhoon', 'enchantedparks_attraction_WOF_mamba']);
+  });
+
+  // The count depends on the wording of the HTTP layer's own error, so read it
+  // from a real response and not from a copy of the text.
+  test.each([[403, true], [429, true], [401, true], [500, false], [404, false]])(
+    'a real %i answer is a refusal: %s', async (status, expected) => {
+      vi.useRealTimers();
+      const server: Server = createServer((_req, res) => { res.statusCode = status; res.end('{}'); });
+      await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+      try {
+        const {WorldsOfFun} = await import('../worldsoffun.js');
+        const park = new WorldsOfFun() as any;
+        park.liveStatusEndpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}/graphql`;
+        park.liveStatusApiKey = 'test-key';
+        const error = await park.fetchFeatures(null).then(() => null, (e: unknown) => e);
+        expect(error).toBeInstanceOf(Error);
+        expect(isRefusal(error)).toBe(expected);
+      } finally {
+        await new Promise(resolve => server.close(resolve));
+      }
+    });
 });
