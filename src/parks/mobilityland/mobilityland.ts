@@ -115,6 +115,9 @@ function splitName(raw: string): {nameJa: string; nameEn: string | null; note: s
 
 const flat = (html: string): string => decodeHtmlEntities(stripHtmlTags(html)).replace(/\s+/g, ' ').trim();
 
+/** What a list prints after a name: how long the ride takes, or how it is booked. */
+const LIST_NOTE = /\s+(?:乗車時間|\S*(?:予約|受付)).*$/;
+
 /** One wait page. Throws when the page has no wait table. */
 export function parseWaitPage(html: string): MobilitylandWaitPage {
   const table = html.match(/<table class="waiting">([\s\S]*?)<\/table>/);
@@ -141,10 +144,14 @@ export function parseWaitPage(html: string): MobilitylandWaitPage {
   const list = (id: string): MobilitylandListedName[] => {
     const block = html.match(new RegExp(`<div id="${id}">([\\s\\S]*?)</div>`))?.[1] ?? '';
     const names: MobilitylandListedName[] = [];
-    for (const line of block.split(/<br\s*\/?>/).map(flat)) {
+    // The heading is not an entry. Suzuka's is text, and would run into the first one.
+    for (const line of block.replace(/<h2\b[\s\S]*?<\/h2>/g, '').split(/<br\s*\/?>/).map(flat)) {
       // A notice about the day comes first, in lenticular brackets.
       const name = splitName(line.replace(/^・/, '').replace(/^【[^】]*】/, ''));
-      if (name.nameEn !== null) names.push({nameJa: name.nameJa, nameEn: name.nameEn});
+      // Without a Latin name to end it, a name runs up to how long the ride takes or how it is booked.
+      const nameJa = name.nameEn === null ? name.nameJa.replace(LIST_NOTE, '') : name.nameJa;
+      // A sentence, such as the one that says everything is running, names nothing.
+      if (nameJa !== '' && !nameJa.endsWith('。')) names.push({nameJa, nameEn: name.nameEn});
     }
     return names;
   };
@@ -308,7 +315,7 @@ function icsMoment(params: string, value: string, timezone: string): {date: stri
   if (/(?:^|;)VALUE=DATE(?:;|$)/.test(params)) return null;
   const match = value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
   if (!match) return null;
-  if (match[6]) {
+  if (match[7]) {
     const instant = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]), Number(match[6] ?? '0')));
     const local = formatInTimezone(instant, timezone, 'iso');
     return {date: local.slice(0, 10), minutes: Number(local.slice(11, 13)) * 60 + Number(local.slice(14, 16))};
@@ -399,16 +406,18 @@ export function motegiHours(ics: string, timezone: string, today = formatDate(ne
  * read on inside it, or just before it.
  */
 function calendarYear(months: number[], today: string): number {
-  const todayStamp = today.replace(/-/g, '');
+  // Counted in days, so that the turn of the year is one day and not a jump.
+  const dayNumber = (year: number, month: number, day: number): number => Date.UTC(year, month - 1, day) / 86_400_000;
+  const todayNumber = dayNumber(Number(today.slice(0, 4)), Number(today.slice(5, 7)), Number(today.slice(8, 10)));
   const first = months[0];
   const last = months[months.length - 1];
   const thisYear = Number(today.slice(0, 4));
   let best = thisYear;
   let bestDistance = Infinity;
   for (const year of [thisYear - 1, thisYear, thisYear + 1]) {
-    const from = `${year}${pad(first)}01`;
-    const to = `${year + (last < first ? 1 : 0)}${pad(last)}32`; // the day after the last month
-    const distance = todayStamp < from ? Number(from) - Number(todayStamp) : todayStamp >= to ? Number(todayStamp) - Number(to) + 1 : 0;
+    const from = dayNumber(year, first, 1);
+    const to = dayNumber(year + (last < first ? 1 : 0), last + 1, 1); // the day after the last month
+    const distance = todayNumber < from ? from - todayNumber : todayNumber >= to ? todayNumber - to + 1 : 0;
     if (distance < bestDistance) {
       best = year;
       bestDistance = distance;

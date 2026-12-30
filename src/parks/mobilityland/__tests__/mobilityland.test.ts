@@ -236,6 +236,25 @@ describe('hours', () => {
     expect(byDate.get('2027-01-02')).toMatchObject({openingTime: '2027-01-02T09:30:00+09:00', closingTime: '2027-01-02T17:00:00+09:00'});
   });
 
+  test('Motegi: a local time is the park\'s own time, with its seconds or without, and in a named zone or none', () => {
+    for (const [zone, open, close] of [
+      [';TZID=Asia/Tokyo', '20270110T093000', '20270110T170000'],
+      ['', '20270110T093000', '20270110T170000'],
+      [';TZID=Asia/Tokyo', '20270110T0930', '20270110T1700'],
+      ['', '20270110T003000Z', '20270110T080000Z'],
+    ]) {
+      const calendar = [
+        'BEGIN:VCALENDAR',
+        'BEGIN:VEVENT', `DTSTART${zone}:${open}`, 'SUMMARY:OPEN', 'END:VEVENT',
+        'BEGIN:VEVENT', `DTSTART${zone}:${close}`, 'SUMMARY:CLOSE', 'END:VEVENT',
+        'END:VCALENDAR', '',
+      ].join('\r\n');
+      expect(motegiHours(calendar, 'Asia/Tokyo'), `${zone}:${open}`).toEqual([
+        {date: '2027-01-10', openingTime: '2027-01-10T09:30:00+09:00', closingTime: '2027-01-10T17:00:00+09:00'},
+      ]);
+    }
+  });
+
   test('Motegi: a closed day has no hours', () => {
     const byDate = days(motegiHours(motegiCalendar, 'Asia/Tokyo'));
     // Its winter closing days in December are the Tuesdays and Wednesdays before Christmas.
@@ -322,6 +341,11 @@ describe('hours', () => {
     expect(days(suzukaHours(suzukaCalendar, 'Asia/Tokyo', '2026-11-15')).has('2026-12-30')).toBe(true);
   });
 
+  test('Suzuka: a calendar that starts with January, read on the last day of December, is next year\'s', () => {
+    const cell = (month: number) => `<td data-month="${month}" data-day="1"><span class="fcal_time">10:00〜17:00</span></td>`;
+    expect(suzukaHours(cell(1) + cell(7), 'Asia/Tokyo', '2026-12-31').map((day) => day.date)).toEqual(['2027-01-01', '2027-07-01']);
+  });
+
   test('Suzuka: a calendar with no day cells is a failure', () => {
     expect(() => suzukaHours('<html><body>メンテナンス中</body></html>', 'Asia/Tokyo', '2026-12-30')).toThrow(/no days/);
   });
@@ -399,6 +423,24 @@ describe('live data', () => {
     expect(stopped).not.toBe(motegiInHours);
     const withStop = byId(mobilitylandLiveData(motegiOpen(), parseWaitPage(stopped), 'open'));
     expect(withStop.get(MOTEGI('program-free-walk'))).toEqual({id: MOTEGI('program-free-walk'), status: 'DOWN'});
+  });
+
+  test('Suzuka: a listed attraction is read whether or not it has a Latin name, first in its list or not', () => {
+    const other = suzukaOpen().find((attraction) => attraction.nameEn === 'Tic-Tac Train')!;
+    const without = (name: string) => suzukaInHours.replace(/<tr class="attraction\d+">[\s\S]*?<\/tr>/g, (row) => (row.includes(name) ? '' : row));
+    const listing = (html: string, list: 'suspend' | 'closed', entries: string) =>
+      parseWaitPage(html.replace(/<div id="suspend">[\s\S]*?<\/div>/, `<div id="${list}"><h2>\n 運休アトラクション\n </h2><p>\n${entries}</p></div>`));
+    for (const [list, status] of [['suspend', 'DOWN'], ['closed', 'CLOSED']] as const) {
+      // Its Japanese name has a bracket of its own, and what follows it is not part of the name.
+      for (const entry of ['・ene-1（エネワン）<br>', '・⑫ene-1（エネワン）　乗車時間:約3分<br>', '・ene-1（エネワン）(乗車時間:約3分)<br>', '・ene-1（エネワン）　WEB予約または当日現地受付<br>']) {
+        const live = byId(mobilitylandLiveData(suzukaOpen(), listing(without('エネワン'), list, entry), 'open'));
+        expect(live.get('suzukacircuitpark_12'), entry).toEqual({id: 'suzukacircuitpark_12', status});
+      }
+      const live = byId(mobilitylandLiveData(suzukaOpen(), listing(without(other.nameEn!), list, `・${other.nameJa}(${other.nameEn})<br>`), 'open'));
+      expect(live.get(other.id)).toEqual({id: other.id, status});
+    }
+    // The sentence that says everything is running names nothing.
+    expect(parseWaitPage(suzukaInHours).suspended).toEqual([]);
   });
 
   test('outside the hours every attraction on the page is closed, whatever band it shows', () => {
