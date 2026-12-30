@@ -34,6 +34,7 @@ import {destinationController} from '../../destinationRegistry.js';
 import {reusable} from '../../promiseReuse.js';
 import type {Entity, LiveData, EntitySchedule, ScheduleEntry} from '@themeparks/typelib';
 import {constructDateTime, formatInTimezone, formatDate} from '../../datetime.js';
+import {FANTAWILD_SHOW_ITEMS} from './showItems.js';
 
 // ── Curated park list ───────────────────────────────────────────────────────
 
@@ -184,18 +185,17 @@ export interface FantawildItem {
   latitude?: number;
   /**
    * Mixed-purpose. For attractions, typically a single "HH:MM-HH:MM" range of
-   * operating hours. For shows, a list of discrete "HH:MM" start times. Rides
-   * can list discrete dispatch times too, and the shape for one item changes
-   * between parks and days, so it is a weak signal on its own (see
-   * `hasHeightLimit`). We use this both to classify entity type and to surface
-   * SHOWTIMES.
+   * operating hours. For shows, often a list of discrete "HH:MM" start times.
+   * Rides can list discrete dispatch times too, and the shape for one item
+   * changes from day to day, so it is not read for the entity type (see
+   * `fantawildEntityType`).
    */
   showTimeList?: string[];
   nextShowTimeList?: string[];
   /**
    * Height requirement as the park words it: `适合1.2米或以上` (at least),
    * `适合1.2米到2.0米` (range), `适合1.2米或以下` (at most), or `适合所有身高`
-   * (all heights, which says nothing). See `hasHeightLimit`.
+   * (all heights, which says nothing).
    */
   heightStr?: string;
   featureList?: string[];
@@ -205,7 +205,10 @@ export interface FantawildItem {
 }
 
 export interface FantawildItemListResponse {
+  /** The items. Empty for a park closed for the day; missing when the API reports an error. */
   data?: FantawildItem[];
+  /** 0 for a good answer. The API reports its own errors with HTTP 200 and a negative code here. */
+  code?: number;
 }
 
 // ── Parsers ─────────────────────────────────────────────────────────────────
@@ -230,6 +233,44 @@ export function stripFantawildStars(name: string): string {
 const INVISIBLE_FILLER_RE = /[\u115F\u1160\u3164\uFFA0\u200B-\u200D\u2060\uFEFF]/gu;
 
 /**
+ * Wording that marks a trailing bracket as an operating note rather than part
+ * of the name. Park editors append these to an item's name and take them off
+ * again as conditions change, so the name itself flips:
+ *
+ *  - weather: \u53D7\u5929\u6C14\u5F71\u54CD / \u5F00\u653E\u53D7\u5929\u6C14\u5F71\u54CD ("affected by weather"), 7\u00B0\u4EE5\u4E0A
+ *    (runs only above 7 degrees);
+ *  - closure and maintenance: \u7EF4\u62A4, \u68C0\u4FEE, \u7EF4\u4FEE, \u4FDD\u517B, \u6682\u505C, \u6682\u7F13, \u505C\u8FD0, \u505C\u4E1A,
+ *    \u5173\u95ED, \u95ED\u56ED, \u95ED\u9986, \u5B63\u8282\u6027 (the same wording the feed puts in `statusStr`);
+ *  - queue and entry instructions: \u4E91\u6392\u961F / \u53D6\u53F7 (virtual queue), \u63D0\u524D\u5165\u573A
+ *    (enter early), \u5EA7\u6EE1 (entry closes when seats are full), \u51ED\u624B\u73AF (wristband
+ *    holders only), \u5355\u5C42\u63A5\u5F85 (one floor in use).
+ *
+ * Brackets that describe the item or label it the same way every day are not
+ * matched and stay in the name: \uFF08\u9B3C\u5C4B\uFF09 haunted house, \uFF08\u4E09\u73AF\u8FC7\u5C71\u8F66\uFF09 triple-loop
+ * coaster, \u3010\u523A\u6FC0\u60CA\u9669\u3011, \uFF08\u6838\u5FC3\u9879\u76EE\uFF09, \uFF08\u589E\u503C\u4F53\u9A8C\uFF09, \uFF08\u4ED8\u8D39\uFF09, \uFF08\u5168\u65B0\u5347\u7EA7\uFF09.
+ */
+const OPERATING_NOTE_WORDS = /\u5929\u6C14|\d+\s*\u00B0|\u7EF4\u62A4|\u68C0\u4FEE|\u7EF4\u4FEE|\u4FDD\u517B|\u6682\u505C|\u6682\u7F13|\u505C\u8FD0|\u505C\u4E1A|\u5173\u95ED|\u95ED\u56ED|\u95ED\u9986|\u5B63\u8282\u6027|\u4E91\u6392\u961F|\u53D6\u53F7|\u63D0\u524D\u5165\u573A|\u5EA7\u6EE1|\u51ED\u624B\u73AF|\u5355\u5C42\u63A5\u5F85/;
+
+/**
+ * One trailing bracket group in any of the feed's styles: full-width \uFF08\uFF09,
+ * half-width (), \u3010\u3011 or [], mixed pairs like `(\u2026\uFF09`, and a missing closer, which
+ * the feed produces when it cuts a name short (`\u718A\u718A\u5927\u8F6C\u76D8\uFF08\u53D7\u5929\u6C14\u5F71\u54CD`).
+ */
+const TRAILING_BRACKET_RE = /\s*[\uFF08(\u3010[]([^\uFF08()\uFF09\u3010\u3011[\]]*)[\uFF09)\u3011\]]?\s*$/u;
+
+/**
+ * Strip a trailing operating note (see OPERATING_NOTE_WORDS) from an item
+ * name: `\u5357\u5CAD\u96EA\u5883\uFF08\u53D7\u5929\u6C14\u5F71\u54CD\uFF09` becomes `\u5357\u5CAD\u96EA\u5883`. Any other bracket is kept.
+ * A name that would be left empty is returned unchanged.
+ */
+export function stripFantawildOperatingNote(name: string): string {
+  const m = TRAILING_BRACKET_RE.exec(name);
+  if (!m || !OPERATING_NOTE_WORDS.test(m[1])) return name.trim();
+  const rest = name.slice(0, m.index).trim();
+  return rest || name.trim();
+}
+
+/**
  * True when the park itself labels an item a paid add-on SERVICE.
  *
  * The label is 增值服务 ("value-added service"), written into the item name in
@@ -251,153 +292,149 @@ export function isValueAddedService(itemName: string | null | undefined): boolea
 /**
  * Fireworks shows: 烟花 and 焰火 both mean fireworks, and a fireworks display
  * is a show, so a name containing either makes the item a SHOW whatever its
- * tags and times. The rule is narrow on purpose: neither word occurs in the
- * name of any other item the parks list today, 烈焰神龙, 赤焰小摆锤 and
- * 穿越火焰山 are rides that contain neither, and 烟火 ("worldly life") is not
- * matched.
+ * tags. The rule is narrow on purpose: neither word occurs in the name of any
+ * other item the parks list today, 烈焰神龙, 赤焰小摆锤 and 穿越火焰山 are rides
+ * that contain neither, and 烟火 ("worldly life") is not matched.
  */
 const FIREWORKS_NAME_RE = /烟花|焰火/;
+
+/**
+ * Words in an item name that make it a show: 表演 (performance), 演出
+ * (performance), 剧 (theatre, play: 剧场, 剧院) and 座满 (from `座满截止`,
+ * "entry closes when the seats are full", which only a seated theatre says).
+ * Measured over the 1,601 items the parks listed in December 2026: every one
+ * of them whose name has any of these is a show. Words that looked likely and
+ * are not on the list: 戏 (马戏 circus is a ride theme here: 马戏飞车), 戏曲
+ * (opera: one park's 魅力戏曲 is a film exhibit), 秀 and 4D (4D轨道 is a dark
+ * ride). Cinema words are a rule of their own (CINEMA_NAME_RE).
+ */
+const SHOW_NAME_RE = /表演|演出|剧|座满/;
+
+/**
+ * Words in an item name that make it a cinema or a screen theatre, so a show:
+ * 影院 and 影城 (cinema), 巨幕 (giant screen), 球幕 (dome screen) and 环幕
+ * (surround screen). Measured over the 1,421 items the non-water parks listed
+ * in December 2026, with four cinemas the parks had published as rides
+ * corrected (FANTAWILD_SHOW_ITEMS): every item whose name has one of these is
+ * a show. 4D is not one of them: 4D轨道 is a dark ride. Applied after the
+ * water-park rule, so a water park's screen is not made a show by its name.
+ */
+const CINEMA_NAME_RE = /影院|影城|巨幕|球幕|环幕/;
+
+/**
+ * Productions the chain runs at many parks under the same title, each a
+ * theatre show wherever it runs: film theatres (生命之光, 海螺湾), dome and
+ * rotating theatres (九州神韵, 牛郎织女, 孟姜女, 华夏五千年) and stage shows
+ * (梨园游记, 巾帼, 东方欲晓). Their stable fields say nothing, so before this
+ * rule each needed its own FANTAWILD_SHOW_ITEMS entry, and a park that started
+ * running one published it as a ride until the table was updated.
+ *
+ * A title is here when FANTAWILD_SHOW_ITEMS lists it at two or more parks and
+ * no item at any park whose name holds it is a ride (December 2026, 1,421
+ * items). Left out: 大闹水晶宫, a show at two parks but a ride-through dark ride
+ * where it has been checked; 熊湾影城, a cinema that CINEMA_NAME_RE covers.
+ *
+ * Matched as a whole part of the name, not as a substring
+ * (fantawildNameParts): `生命之光-需提前入场`, `【牛郎织女】-爱情神话` and
+ * `东方欲晓（生命之光）` match; a ride named `海螺湾过山车` would not.
+ */
+export const FANTAWILD_CHAIN_SHOW_TITLES: ReadonlySet<string> = new Set([
+  '东方欲晓', '九州神韵', '华夏五千年', '孟姜女', '巾帼', '梨园游记', '海螺湾', '牛郎织女', '生命之光',
+]);
+
+/**
+ * The parts of an item name between its brackets and dashes, in any of the
+ * feed's bracket styles: `【牛郎织女】-爱情神话` gives 牛郎织女 and 爱情神话,
+ * `生命之光（座满截止）` gives 生命之光 and 座满截止.
+ */
+export function fantawildNameParts(name: string): string[] {
+  return name.split(/[（()）【】[\]\-—－]+/u).map(p => p.trim()).filter(p => p.length > 0);
+}
+
+/** True when a part of the name is a title in FANTAWILD_CHAIN_SHOW_TITLES. */
+function isChainShowTitle(name: string): boolean {
+  return fantawildNameParts(name).some(part => FANTAWILD_CHAIN_SHOW_TITLES.has(part));
+}
+
+/** Feature tag for a parade. */
+const PARADE_TAG = '巡游';
 
 /** Feature tag for a live performance (stunt show, theatre with actors). */
 const LIVE_PERFORMANCE_TAG = '真人表演';
 
 /**
- * Classify an item as SHOW vs RIDE based on showTimeList shape + feature tags.
- *
- * Precedence: an explicit `巡游` (parade) tag always wins. An explicit `真人表演`
- * (live performance) tag wins too — even when showTimeList holds several
- * `HH:MM-HH:MM` session windows — with one exception: a live-actor item whose
- * showTimeList is a single all-day window runs continuously from open to close,
- * which is how an attraction publishes its operating hours. That is the
- * walk-through with live actors (a scare maze such as `南洋诡校`), not a
- * performance, so it falls through to the shape test and is an ATTRACTION.
- * Otherwise falls back to showTimeList shape inspection.
- *
- * A fireworks name (FIREWORKS_NAME_RE) is checked straight after the parade
- * tag and makes the item a SHOW whatever its tags or times.
- *
- * Past those explicit tags, a numeric height limit (hasHeightLimit) makes the
- * item an ATTRACTION whatever its times: rides publish discrete dispatch times
- * that look exactly like show times.
+ * A scare attraction: the 惊吓 ("fright") or 鬼屋 ("haunted house") tag, or
+ * 鬼屋 / 尖叫屋 ("haunted house", "scream house") in the name, as the parks
+ * label their Halloween mazes (`新倩女幽魂（鬼屋）`, `生化研究所（尖叫屋）`).
+ * Beside the live-performance tag it marks a walk-through with live actors, a
+ * scare maze such as 南洋诡校 or 蒲府, not a performance.
  */
-export function isFantawildShow(item: FantawildItem): boolean {
-  const features = item.featureList ?? [];
-  const times = item.showTimeList ?? [];
-  if (features.includes('巡游')) return true;
-  if (FIREWORKS_NAME_RE.test(item.itemName ?? '')) return true;
-  if (features.includes(LIVE_PERFORMANCE_TAG) && !isSingleOperatingWindow(times)) return true;
-  if (hasHeightLimit(item)) return false;
-  if (times.length === 0) return false;
-  // If every entry is a single time (no dash range) it's a discrete-showtime SHOW.
-  // A single "HH:MM-HH:MM" range is the operating-hours pattern used for attractions.
-  return times.every(t => /^\d{1,2}:\d{2}$/.test(t.trim()));
+function isScareAttraction(features: readonly string[], name: string): boolean {
+  return features.includes('惊吓') || features.includes('鬼屋') || /鬼屋|尖叫屋/.test(name);
 }
-
-/**
- * Words in an item name that make it a show whatever the day's times say:
- * 表演 (performance), 演出 (performance), 剧 (theatre, play: 剧场, 剧院) and
- * 座满 (from `座满截止`, "entry closes when the seats are full", which only a
- * seated theatre says). Measured over the 1,601 items the parks listed in
- * December 2026: every one of them whose name has any of these is a show.
- * Words that looked likely and are not on the list: 戏 (马戏 circus is a ride
- * theme here: 马戏飞车), 戏曲 (opera: one park's 魅力戏曲 is a film exhibit),
- * 秀, 影院 and 4D (4D轨道 is a dark ride).
- */
-const SHOW_NAME_RE = /表演|演出|剧|座满/;
 
 /** Feature tag for a boat ride or river float (漂流). No item with it is a show. */
 const BOAT_RIDE_TAG = '漂流';
 
-/** A Fantawild water park, by its configured name ("Fantawild Water Park Wuhu"). */
+/**
+ * A Fantawild water park, by its configured name ("Fantawild Water Park Wuhu",
+ * "Fantawild Water World Ziyang").
+ */
 export function isFantawildWaterPark(parkId: number): boolean {
-  return FANTAWILD_PARKS.some(p => p.parkId === parkId && /Water Park/.test(p.name));
+  return FANTAWILD_PARKS.some(p => p.parkId === parkId && /Water (?:Park|World)/.test(p.name));
 }
 
 export type FantawildType = 'SHOW' | 'ATTRACTION';
 
+const SHOW_ITEM_KEYS: ReadonlySet<string> = new Set(FANTAWILD_SHOW_ITEMS.map(([p, i]) => `${p}:${i}`));
+
 /**
- * The type an item's own fields settle, or null when today's fields settle
- * nothing. Unlike isFantawildShow, which reads the day's showTimeList shape,
- * this answers only on evidence that does not change from day to day for the
- * same item, plus discrete start times (a show's own schedule), so its answer
- * can be remembered (Fantawild.classify).
+ * SHOW or ATTRACTION for one item, from fields that do not change from day to
+ * day: the park, the item id, the name, the feature tags and the height
+ * wording. Nothing else is read. The name is the feed's own (star glyphs
+ * removed), not the published one with its operating note stripped
+ * (stripFantawildOperatingNote), so a seat note such as `座满截止` still counts;
+ * the shows that depend on it are also in FANTAWILD_SHOW_ITEMS, so both names
+ * give the same type. The showTimeList, the open flag and the
+ * status note change through the season for the same item, and a type read
+ * from them flipped back and forth: a theatre lists discrete performances one
+ * day (`12:30`, `14:30`) and one operating window the next (`12:30-15:00`), and
+ * a show closed for the season lists nothing at all. Rides list dispatch times
+ * that look exactly like show times, and a water park lists wave-pool sessions
+ * the same way.
  *
  * In order:
  *  - a parade tag, a fireworks name or a show word in the name: SHOW.
  *  - an item in a water park: ATTRACTION. Water parks run wave pools and
- *    floats on a timetable (`12:00`, `13:40`, ...) that reads like showtimes,
- *    and a wave pool with a stage carries the live-performance tag. A show
- *    there says so in its name (水秀表演, "water show").
+ *    floats on a timetable, and a wave pool with a stage carries the
+ *    live-performance tag. A show there says so in its name (水秀表演,
+ *    "water show").
+ *  - listed in FANTAWILD_SHOW_ITEMS: SHOW (film theatres and the like, whose
+ *    stable fields say nothing).
+ *  - a cinema word in the name (CINEMA_NAME_RE) or a chain production's title
+ *    as a part of it (FANTAWILD_CHAIN_SHOW_TITLES): SHOW. These cover most of
+ *    the table, and a park that adds one of them gets the right type before
+ *    anyone lists it.
  *  - a boat-ride tag: ATTRACTION.
- *  - a live-performance tag: SHOW with session times (not one all-day
- *    window); otherwise nothing is settled, so a stunt show with a splash-zone
- *    height limit is not turned into a ride on a day it lists no times, and a
- *    live-actor maze (one all-day window) is never recorded as a show.
- *  - a numeric height limit: ATTRACTION.
- *  - discrete start times only: SHOW.
- * Everything else (no times, one window, several windows, a mix) settles
- * nothing: a theatre lists one all-day window on some days, and a closed
- * item lists nothing at all.
+ *  - a live-performance tag: SHOW, unless the item is a scare attraction (a
+ *    scare maze with live actors), which is an ATTRACTION. A live show beside
+ *    a splash zone can carry a height limit (`适合1.0米或以上`) and is still a
+ *    show.
+ *  - anything else: ATTRACTION. That takes in every ride with a height limit,
+ *    whatever times it lists.
  */
-export function fantawildTypeEvidence(item: FantawildItem, parkId: number = item.parkId): FantawildType | null {
+export function fantawildEntityType(item: FantawildItem, parkId: number = item.parkId): FantawildType {
   const features = (item.featureList ?? []).map(f => f.trim());
-  const times = item.showTimeList ?? [];
   const name = stripFantawildStars(item.itemName ?? '');
-  if (features.includes('巡游') || FIREWORKS_NAME_RE.test(name) || SHOW_NAME_RE.test(name)) return 'SHOW';
+  if (features.includes(PARADE_TAG) || FIREWORKS_NAME_RE.test(name) || SHOW_NAME_RE.test(name)) return 'SHOW';
   if (isFantawildWaterPark(parkId)) return 'ATTRACTION';
+  if (SHOW_ITEM_KEYS.has(`${parkId}:${item.id}`)) return 'SHOW';
+  if (CINEMA_NAME_RE.test(name) || isChainShowTitle(name)) return 'SHOW';
   if (features.includes(BOAT_RIDE_TAG)) return 'ATTRACTION';
-  if (features.includes(LIVE_PERFORMANCE_TAG)) {
-    return times.length > 0 && !isSingleOperatingWindow(times) ? 'SHOW' : null;
-  }
-  if (hasHeightLimit(item)) return 'ATTRACTION';
-  if (times.length > 0 && times.every(t => /^\d{1,2}:\d{2}$/.test(t.trim()))) return 'SHOW';
-  return null;
+  if (features.includes(LIVE_PERFORMANCE_TAG)) return isScareAttraction(features, name) ? 'ATTRACTION' : 'SHOW';
+  return 'ATTRACTION';
 }
 
-/**
- * The type to publish, from what is known about an item: today's evidence
- * (fantawildTypeEvidence), else the type remembered from the last day that had
- * evidence, else a SHOW remembered by the earlier SHOW-only memory, else the
- * day's shape (isFantawildShow). Pure; Fantawild.classify keeps the memory.
- */
-export function decideFantawildType(
-  item: FantawildItem, parkId: number, remembered: unknown, legacySeenAsShow: boolean,
-): FantawildType {
-  const evidence = fantawildTypeEvidence(item, parkId);
-  if (evidence) return evidence;
-  if (remembered === 'SHOW' || remembered === 'ATTRACTION') return remembered;
-  if (legacySeenAsShow) return 'SHOW';
-  return isFantawildShow(item) ? 'SHOW' : 'ATTRACTION';
-}
-
-/**
- * True when the park states a height requirement with a number in it
- * (`适合1.2米或以上` at least 1.2 m, `适合1.2米到2.0米` a range, `适合1.2米或以下`
- * at most 1.2 m). A guest is measured before boarding a ride, so this is
- * evidence of an attraction. `适合所有身高` ("suitable for all heights") says
- * nothing and does not count, even with a note about small children after it.
- * Only a number of metres counts; any other digit (an age, a rider count) does
- * not, so an unfamiliar wording leaves an item as it was.
- *
- * The feed's showTimeList is a weaker signal: it changes shape for the same
- * item from park to park and day to day, and rides list dispatch times too (a
- * swing ride and a flying theatre at Tai'an do). A live performance can carry a
- * minimum height as well, beside a splash zone, so this is weighed only after
- * the performance tags in isFantawildShow.
- */
-export function hasHeightLimit(item: FantawildItem): boolean {
-  const height = item.heightStr ?? '';
-  return !height.includes('所有身高') && /\d米/.test(height);
-}
-
-/**
- * True when showTimeList is exactly one `HH:MM-HH:MM` window: the shape the feed
- * uses for an attraction's operating hours. Several windows (e.g. a water show
- * run in three sessions) do not count.
- */
-function isSingleOperatingWindow(times: readonly string[]): boolean {
-  return times.length === 1 && /^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/.test(times[0].trim());
-}
 
 /**
  * Parse "HH:MM" to minutes-from-midnight. Returns NaN if malformed.
@@ -592,8 +629,14 @@ export class Fantawild extends Destination {
   // ── Cached parsed data ────────────────────────────────────────────────────
 
   /**
-   * Fetch + return the parsed item list for one park. Returns [] on failure
-   * so an outage on one park doesn't take out the whole 50-park sweep.
+   * Fetch + return the parsed item list for one park.
+   *
+   * Rejects when the request fails or the answer is not a good one. An empty
+   * list must mean the park listed nothing (parks closed for the day do), since
+   * every known ride missing from it is published CLOSED. The API reports its
+   * own errors with HTTP 200 and no `data`, so the body is checked too. A
+   * rejected @cache call is not stored, so the next run asks again. Callers
+   * keep one park's failure from reaching the other parks.
    *
    * Cached 60s by `parkId` — `buildEntityList` and `buildLiveData` both
    * call this for every park on the same tick; this @cache is the only
@@ -605,24 +648,14 @@ export class Fantawild extends Destination {
    */
   @cache({ttlSeconds: 60, cacheVersion: 1})
   async getItems(parkId: number, timezone: string): Promise<FantawildItem[]> {
-    try {
-      const resp = await this.fetchItemBusinessList(parkId, timezone);
-      const json = await resp.json() as FantawildItemListResponse;
-      return json?.data ?? [];
-    } catch {
-      return [];
+    const resp = await this.fetchItemBusinessList(parkId, timezone);
+    const json = await resp.json() as FantawildItemListResponse | null;
+    if (!Array.isArray(json?.data) || (json.code !== undefined && json.code !== 0)) {
+      throw new Error(`Fantawild: the item list answer for park ${parkId} is not a list (code ${json?.code})`);
     }
+    return json.data;
   }
 
-  /**
-   * Fetch + parse the next ~7-10 days of opening hours for one park.
-   *
-   * Dynamic cache TTL: 6h for a populated result (BusinessTime is a
-   * forward-looking calendar that rarely changes intra-day, so a long TTL
-   * cuts wasted parse work and CDN traffic across a 50-park sweep);
-   * 60s if the result is empty — a transient CDN/parse failure shouldn't
-   * stick around as a fabricated zero-day schedule for hours.
-   */
   /**
    * Stable per-park roster — the entity list that survives upstream roster
    * shrinkage. Merges fresh + cached by `id`; persists the merged result
@@ -633,8 +666,10 @@ export class Fantawild extends Destination {
    *
    *   1. Fantawild's overnight CMS prune (00:00-09:00 China time) where
    *      ~20 parks lose between 1 ride and their entire roster.
-   *   2. Slow-API timeouts that fabricate empty rosters from
-   *      `getItems` returning `[]` on catch.
+   *   2. Requests that fail or time out. The known roster is then returned as
+   *      it stands and its life is not extended. With no known roster the
+   *      failure is passed on: a park published with no rides reads
+   *      downstream as every ride removed.
    *   3. Scheduled day-closures (`activated:false` in BusinessTime) where
    *      a park returns 0 items for the whole day.
    *
@@ -651,9 +686,14 @@ export class Fantawild extends Destination {
    * shrunken one.
    */
   async getStableRoster(parkId: number, timezone: string): Promise<FantawildItem[]> {
-    const fresh = await this.getItems(parkId, timezone);
-    const cacheKey = `${this.getCacheKeyPrefix()}:roster:v1:${parkId}`;
-    const cached = (CacheLib.get(cacheKey) ?? []) as FantawildItem[];
+    const cached = this.knownRoster(parkId);
+    let fresh: FantawildItem[];
+    try {
+      fresh = await this.getItems(parkId, timezone);
+    } catch (err) {
+      if (cached.length === 0) throw err;
+      return cached;
+    }
 
     // Merge by id: new items in fresh are always added; cached items kept
     // even when fresh omits them. Fresh values overwrite cached on
@@ -668,56 +708,120 @@ export class Fantawild extends Destination {
     // expire and the next call establishes the smaller roster as the
     // new baseline.
     if (merged.length >= cached.length) {
-      CacheLib.set(cacheKey, merged, 60 * 60 * 24 * 7);
+      CacheLib.set(this.rosterKey(parkId), merged, 60 * 60 * 24 * 7);
     }
     return merged;
   }
 
+  private rosterKey(parkId: number): string {
+    return `${this.getCacheKeyPrefix()}:roster:v1:${parkId}`;
+  }
+
+  /** The roster getStableRoster last stored for a park, or none. Asks nobody. */
+  private knownRoster(parkId: number): FantawildItem[] {
+    return (CacheLib.get(this.rosterKey(parkId)) ?? []) as FantawildItem[];
+  }
+
+  /**
+   * Fetch + parse the next ~7-10 days of opening hours for one park.
+   *
+   * Rejects when the request fails or the answer carries no day list, and
+   * nothing is stored then: no hours means the park is shut, so a failure must
+   * not be answered with an empty calendar.
+   *
+   * Dynamic cache TTL: 6h for a populated result (BusinessTime is a
+   * forward-looking calendar that rarely changes intra-day, so a long TTL
+   * cuts wasted parse work and CDN traffic across a 50-park sweep); 60s for a
+   * calendar the park has left empty, so new hours are picked up quickly.
+   */
   @cache({
     callback: (result: ScheduleEntry[]) => result.length === 0 ? 60 : 60 * 60 * 6,
     cacheVersion: 1,
   })
   async getSchedule(parkId: number, timezone: string): Promise<ScheduleEntry[]> {
-    try {
-      const resp = await this.fetchBusinessTime(parkId);
-      const json = await resp.json() as FantawildBusinessTimeResponse;
-      return parseBusinessTime(json, timezone);
-    } catch {
-      return [];
+    const resp = await this.fetchBusinessTime(parkId);
+    const json = await resp.json() as FantawildBusinessTimeResponse | null;
+    if (!Array.isArray(json?.value)) {
+      throw new Error(`Fantawild: the opening hours answer for park ${parkId} has no day list`);
     }
+    return parseBusinessTime(json, timezone);
   }
 
   /**
-   * SHOW vs ATTRACTION for one item, stable across days.
-   *
-   * The feed changes an item's showTimeList from day to day: a theatre lists
-   * discrete performances one day and a single `11:00-20:00` window the next,
-   * and a show closed for refurbishment lists nothing for months. Read fresh
-   * each run, an item's type flipped back and forth with the feed.
-   *
-   * So the type comes from fantawildTypeEvidence(), and the last type it
-   * settled is remembered for a year, refreshed on every sighting that settles
-   * it. A day that settles nothing gets the remembered type. Both types are
-   * remembered: a wave pool once read as a show from its timetable is an
-   * ATTRACTION from the first day the water-park rule settles it, and stays
-   * one.
-   *
-   * With nothing remembered, isFantawildShow() (the day's shape) decides,
-   * which is how a new item or an emptied cache was classified before.
-   * Entries written by the earlier SHOW-only memory (`seenAsShow:v1`, kept 30
-   * days) still count as a remembered SHOW until they expire.
+   * Run `build` for every park and join the results. A park that rejects is
+   * left out, named in a warning and listed in `failed`, so its last published
+   * values stand and the other parks are unaffected. When every park rejects, so
+   * does this: an empty answer would look like a good one.
    */
-  protected classify(parkId: number, item: FantawildItem): FantawildType {
-    const key = `${this.getCacheKeyPrefix()}:type:v2:${parkId}:${item.id}`;
-    const evidence = fantawildTypeEvidence(item, parkId);
-    if (evidence) CacheLib.set(key, evidence, 60 * 60 * 24 * 365);
-    return decideFantawildType(item, parkId, CacheLib.get(key),
-      CacheLib.get(`${this.getCacheKeyPrefix()}:seenAsShow:v1:${parkId}:${item.id}`) === true);
+  private async forEachPark<T>(
+    what: string,
+    build: (park: FantawildParkConfig) => Promise<T[]>,
+  ): Promise<{rows: T[]; failed: FantawildParkConfig[]}> {
+    const results = await Promise.allSettled(FANTAWILD_PARKS.map(build));
+    const rows: T[] = [];
+    const failed: FantawildParkConfig[] = [];
+    const failures: string[] = [];
+    results.forEach((result, i) => {
+      if (result.status === 'fulfilled') {
+        rows.push(...result.value);
+        return;
+      }
+      failed.push(FANTAWILD_PARKS[i]);
+      const reason = result.reason instanceof Error ? result.reason.message : String(result.reason);
+      // An HTTP error's later lines repeat the request; the first says what failed.
+      failures.push(`${FANTAWILD_PARKS[i].name}: ${reason.split('\n')[0]}`);
+    });
+    if (failures.length === FANTAWILD_PARKS.length) {
+      throw new Error(`Fantawild: ${what} failed for all ${failures.length} parks. First: ${failures[0]}`);
+    }
+    if (failures.length > 0) {
+      console.warn(`[Fantawild] no ${what} for ${failures.length} of ${FANTAWILD_PARKS.length} parks this run. ${failures.join('; ')}`);
+    }
+    return {rows, failed};
   }
 
-  /** classify() as a boolean, for callers that ask "is it a show". */
-  protected isStickyShow(parkId: number, item: FantawildItem): boolean {
-    return this.classify(parkId, item) === 'SHOW';
+  /** See {@link withheldIds}. Replaced whole when a live-data run finishes, never edited. */
+  private withheldRides: ReadonlySet<string> = new Set();
+
+  /**
+   * The rides and shows left out of the last finished live-data run because
+   * their park could not be read.
+   *
+   * A ride missing from live data can mean two things: the park no longer has
+   * it, or nobody could ask. This names the second kind, so a caller can keep
+   * those rides' last values, open or closed, instead of taking them as gone.
+   * A park that answered is never in it, whatever it answered.
+   *
+   * Read it straight after `getLiveData()` resolves. A run in which every park
+   * fails rejects, and leaves the list as it was.
+   */
+  withheldIds(): ReadonlySet<string> {
+    return this.withheldRides;
+  }
+
+  /**
+   * The ids `buildLiveData` would publish for a park, from its known roster
+   * alone (no request). Empty for a park with no known roster: one that has
+   * never been read, or not for as long as the roster is kept.
+   */
+  private knownLiveIds(parkId: number): string[] {
+    return this.knownRoster(parkId)
+      .filter(item => this.hasLiveRow(item))
+      .map(item => this.attractionIdFor(parkId, item.id));
+  }
+
+  /** Whether a roster item gets a live row. A paid add-on is not an entity (see buildEntityList). */
+  private hasLiveRow(item: FantawildItem): boolean {
+    return !!item.id && !isValueAddedService(item.itemName);
+  }
+
+  /**
+   * SHOW vs ATTRACTION for one item: fantawildEntityType(), which reads only
+   * fields that do not change from day to day. Nothing is remembered between
+   * runs, so every run, on any machine and with any cache, gives the same type.
+   */
+  protected classify(parkId: number, item: FantawildItem): FantawildType {
+    return fantawildEntityType(item, parkId);
   }
 
   /**
@@ -833,9 +937,9 @@ export class Fantawild extends Destination {
       for (const item of items) {
         if (!item.id) continue;
         if (isValueAddedService(item.itemName)) continue;
-        const cleanName = stripFantawildStars(item.itemName || '');
+        const cleanName = stripFantawildOperatingNote(stripFantawildStars(item.itemName || ''));
         if (!cleanName) continue;
-        const isShow = this.isStickyShow(park.parkId, item);
+        const isShow = this.classify(park.parkId, item) === 'SHOW';
         const entity: Entity = {
           id: this.attractionIdFor(park.parkId, item.id),
           name: cleanName,
@@ -865,7 +969,7 @@ export class Fantawild extends Destination {
 
   @reusable()
   protected async buildLiveData(): Promise<LiveData[]> {
-    const perPark = await Promise.all(FANTAWILD_PARKS.map(async park => {
+    const {rows, failed} = await this.forEachPark('live data', async park => {
       // Fetch fresh items + stable roster + schedule in parallel.
       //   - fresh: drives status mapping for rides the API knows about
       //     right now (waitTime, itemOpened, statusStr).
@@ -873,6 +977,9 @@ export class Fantawild extends Destination {
       //     in here but missing from `fresh` get CLOSED so the live data
       //     keeps a consistent ride count + statuses even during overnight
       //     pruning.
+      // Any of the three failing leaves the park out of this run: without the
+      // item list or the hours, every ride would read CLOSED. Its known rides
+      // are then named by withheldIds().
       const [fresh, roster, schedule] = await Promise.all([
         this.getItems(park.parkId, park.timezone),
         this.getStableRoster(park.parkId, park.timezone),
@@ -886,14 +993,12 @@ export class Fantawild extends Destination {
       const freshById = new Map(fresh.filter(f => f.id).map(f => [f.id, f]));
       const out: LiveData[] = [];
       for (const rosterItem of roster) {
-        if (!rosterItem.id) continue;
-        // Not an entity (see buildEntityList), so no live row either.
-        if (isValueAddedService(rosterItem.itemName)) continue;
+        if (!this.hasLiveRow(rosterItem)) continue;
         const item = freshById.get(rosterItem.id);
         // Ride is in the stable roster but missing from this tick's fresh
-        // response → upstream is pruning it (overnight / closed-today /
-        // timeout). Emit CLOSED so the entity stays in the live data and
-        // reflects that it is not running right now.
+        // response → upstream is pruning it (overnight / closed-today). Emit
+        // CLOSED so the entity stays in the live data and reflects that it is
+        // not running right now.
         if (!item) {
           out.push({
             id: this.attractionIdFor(park.parkId, rosterItem.id),
@@ -929,16 +1034,17 @@ export class Fantawild extends Destination {
         out.push(ld);
       }
       return out;
-    }));
-    return perPark.flat();
+    });
+    this.withheldRides = new Set(failed.flatMap(park => this.knownLiveIds(park.parkId)));
+    return rows;
   }
 
   @reusable()
   protected async buildSchedules(): Promise<EntitySchedule[]> {
-    const out = await Promise.all(FANTAWILD_PARKS.map(async park => {
+    const {rows} = await this.forEachPark('opening hours', async park => {
       const schedule = await this.getSchedule(park.parkId, park.timezone);
-      return {id: this.parkIdFor(park.parkId), schedule} as EntitySchedule;
-    }));
-    return out;
+      return [{id: this.parkIdFor(park.parkId), schedule} as EntitySchedule];
+    });
+    return rows;
   }
 }

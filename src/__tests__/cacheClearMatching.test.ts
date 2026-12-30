@@ -339,28 +339,6 @@ describe('CacheLib.clearMatching: guards the first test file left open', () => {
 
       expect(result.groups).toEqual([{group: 'TestPark:getVersion', rows: 1}]);
     });
-
-    // The sticky-SHOW record is a 30-day observation that is refreshed on every
-    // sighting; losing it flips a show back to an attraction until the next one.
-    test('protects the sticky-show record', () => {
-      Cache.set('fantawild:seenAsShow:v1:5:1455', true, 60 * 60 * 24 * 30);
-      Cache.set('fantawild:getParks:[]', ['x']);
-
-      const result = Cache.clearMatching('fantawild', {contains: ':'});
-
-      expect(result).toMatchObject({matched: 1, cleared: 1});
-      expect(Cache.has('fantawild:seenAsShow:v1:5:1455')).toBe(true);
-    });
-  });
-
-  test('protects the remembered Fantawild type', () => {
-    Cache.set('fantawild:type:v2:5:1455', 'SHOW', 60 * 60 * 24 * 365);
-    Cache.set('fantawild:getParks:[]', ['x']);
-
-    const result = Cache.clearMatching('fantawild', {contains: ':'});
-
-    expect(result).toMatchObject({matched: 1, cleared: 1});
-    expect(Cache.has('fantawild:type:v2:5:1455')).toBe(true);
   });
 
   test('a class name that recurs later in the key is still grouped by its first segment', () => {

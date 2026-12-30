@@ -180,4 +180,5 @@ Commit messages and PR bodies are not visible to it, so they stay discipline.
 - **Template Method:** Implement `build*()` methods, NOT `get*()` methods
 - **Config lookup order:** Instance config > `{CLASSNAME}_{PROPERTY}` > `{PREFIX}_{PROPERTY}` > default
 - **Cache:** Only cache JSON-safe types (no Set, Map, Date objects)
+- **Upstream requests:** When you add, change or review a request, check three things, with the details in `.claude/skills/implementing-parks.md`: the PR states the estimated requests per day per park ("HTTP Methods"); a slow or failing optional source cannot hold up the wait times; and a failed request leaves the value out instead of publishing it as available (both in "An optional source is not the live data")
 - **Numeric validation:** Never use `isNaN()` on values from external APIs — `isNaN("")` returns `false` due to JS coercion. Use `Number.isFinite()` after `Number()`, or `parseInt()`/`parseFloat()` which return `NaN` for empty strings. `waitTime` must always be a finite number or null/undefined — the base class `getLiveData()` sanitises output as a safety net.

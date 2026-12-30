@@ -104,12 +104,12 @@ const PLACE_TYPE_TO_ENTITY: Record<string, Entity['entityType']> = {
 };
 
 /**
- * Map of new park place_id → legacy numeric VenueId used by the legacy
- * schedule endpoint (/api/services/parks/{venueId}/schedule).
+ * Map of park place_id → numeric VenueId used by the legacy venue-hours
+ * endpoint (/venues/{venueId}/hours).
  *
- * The schedule endpoint hasn't been migrated to /places yet, so we still
- * fetch it by numeric id and just relabel the resulting EntitySchedule
- * with the new place_id.
+ * Hours come from /park-hours, which is keyed by place_id. The numeric id is
+ * only needed when that has nothing usable and we fall back to the legacy
+ * endpoint (see getParkSchedule).
  *
  * Doubles as the allow-list for which Park-type place records emit as
  * PARK entities — the new feed marks CityWalk and Hollywood's Upper/Lower
@@ -229,6 +229,70 @@ export function resolveVenueCloseMs(openMs: number, closeTimeString: string | un
   )).getTime();
   if (!Number.isFinite(rolledMs) || rolledMs <= openMs) return NaN;
   return rolledMs - openMs <= PAST_MIDNIGHT_MAX_WINDOW_MS ? rolledMs : NaN;
+}
+
+/** One block of a day in /resort-areas/{resortKey}/park-hours. Times are UTC. */
+type UniversalParkHoursBlock = {
+  start_time: string;
+  end_time: string;
+  type_id: number;
+  type_name: string;
+  is_hidden?: boolean;
+};
+
+/** One place in the /resort-areas/{resortKey}/park-hours response. */
+type UniversalParkHoursPlace = {
+  place_id: string;
+  calendar?: Array<{
+    business_date: string;      // YYYY-MM-DD in the park's own timezone
+    status?: string;            // 'Open' | 'Closed for Season' | …
+    operating_hours?: UniversalParkHoursBlock[];
+  }>;
+};
+
+/**
+ * Convert one place's /park-hours calendar to the legacy row shape, so
+ * buildSchedules and the show clock gate read either source the same way.
+ *
+ * Only two block types count, by name:
+ *   - 'Regular'      → the park's opening hours
+ *   - 'Early Access' → early entry before them
+ * The rest are not general admission and are left out: 'Buyout' (private
+ * hire, hidden), 'HHN' and 'UO Nights' (separate tickets; HHN is published
+ * from the event calendar) and 'Early Park Access', which starts ten minutes
+ * before Early Access, has no counterpart in the legacy feed, and on some
+ * days spans the whole day. New types are left out until understood.
+ *
+ * A closed day becomes a 'Closed' row. A day that is neither closed nor
+ * carries a Regular block becomes a row without times, which publishes
+ * nothing and leaves the show gate undecided rather than shut.
+ */
+function parkHoursToVenueRows(place: UniversalParkHoursPlace): UniversalScheduleResponse {
+  const rows: UniversalScheduleResponse = [];
+  for (const day of place.calendar ?? []) {
+    if (!day?.business_date) continue;
+    if (/^closed\b/i.test(day.status ?? '')) {
+      rows.push({Date: day.business_date, VenueStatus: 'Closed'});
+      continue;
+    }
+    const blocks = (day.operating_hours ?? []).filter((block) => block && !block.is_hidden);
+    const regular = blocks.find((block) => block.type_name === 'Regular');
+    const early = blocks.find((block) => block.type_name === 'Early Access');
+    rows.push({
+      Date: day.business_date,
+      OpenTimeString: regular?.start_time,
+      CloseTimeString: regular?.end_time,
+      EarlyEntryString: regular && early?.start_time,
+    });
+  }
+  return rows;
+}
+
+/** True when a row says something definite: closed, or a real opening window. */
+function isUsableVenueRow(row: UniversalScheduleResponse[number]): boolean {
+  if (row.VenueStatus === 'Closed') return true;
+  const openMs = new Date(row.OpenTimeString || NaN).getTime();
+  return Number.isFinite(resolveVenueCloseMs(openMs, row.CloseTimeString));
 }
 
 /** Read a single attribute value from a place's place_type.attributes[]. */
@@ -1583,12 +1647,68 @@ class Universal extends Destination {
   }
 
   /**
-   * Is the park behind `legacyVenueId` open right now — inside today's
-   * EXTRA_HOURS or OPERATING window per the legacy schedule endpoint?
+   * Date range for /park-hours: yesterday to 190 days ahead, as dates in the
+   * park's timezone. Yesterday is included because a park open past midnight
+   * is still on yesterday's row.
+   */
+  protected parkHoursRange(): {start_date: string; end_date: string} {
+    const today = formatDate(new Date(), this.timezone);
+    return {start_date: shiftDateString(today, -1), end_date: shiftDateString(today, 190)};
+  }
+
+  /** Fetch hours for every park in the resort via UDX (same auth as /places). */
+  @http({cacheSeconds: 60 * 60 * 3})
+  async fetchParkHours(): Promise<HTTPObj> {
+    return {
+      method: 'GET',
+      url: `${this.udxBase}/resort-areas/${this.resortKey.toUpperCase()}/park-hours`,
+      queryParams: this.parkHoursRange(),
+      options: {json: true},
+    } as any as HTTPObj;
+  }
+
+  /** Hours rows by place_id. Throws on an unexpected body so it is not cached. */
+  @cache({ttlSeconds: 60 * 60 * 3})
+  async getParkHours(): Promise<Record<string, UniversalScheduleResponse>> {
+    const resp = await this.fetchParkHours();
+    const data = await resp.json();
+    if (!Array.isArray(data)) {
+      throw new Error(`Universal: park-hours returned ${typeof data}, expected an array`);
+    }
+    return Object.fromEntries(
+      (data as UniversalParkHoursPlace[]).map((place) => [place.place_id, parkHoursToVenueRows(place)]),
+    );
+  }
+
+  /**
+   * Hours for one park, from /park-hours, or from the legacy venue-hours
+   * endpoint when that fails or has no usable day for the park.
+   *
+   * The only source of day-park hours: buildSchedules and the show clock gate
+   * both read it, so they cannot disagree. The legacy endpoint stopped at
+   * 31 December 2026 for the Orlando parks, so a fallback can be shorter.
+   */
+  async getParkSchedule(placeId: string): Promise<UniversalScheduleResponse> {
+    if (this.udxBase) {
+      let reason = 'no usable days';
+      try {
+        const rows = (await this.getParkHours())[placeId] ?? [];
+        if (rows.some(isUsableVenueRow)) return rows;
+      } catch (err: any) {
+        reason = String(err?.message ?? err).split('\n')[0];
+      }
+      console.warn(`[${this.constructor.name}] park-hours unusable for ${placeId} (${reason}); using legacy venue hours`);
+    }
+    return this.getVenueSchedule(PARK_PLACE_ID_TO_LEGACY_VENUE_ID[placeId]);
+  }
+
+  /**
+   * Is the park `placeId` open right now — inside today's EXTRA_HOURS or
+   * OPERATING window per getParkSchedule?
    *
    * OpenTimeString/CloseTimeString/EarlyEntryString all carry a real UTC
-   * offset (the API stamps everything Eastern, even for Hollywood — see
-   * buildSchedules), so `new Date(...)` gives a directly comparable instant
+   * offset (the legacy API stamps everything Eastern, even for Hollywood —
+   * see buildSchedules), so `new Date(...)` gives a directly comparable instant
    * with no re-projection needed. Scanning every returned day rather than
    * matching on the `Date` field sidesteps any day-boundary ambiguity
    * around midnight.
@@ -1606,8 +1726,8 @@ class Universal extends Destination {
    * still zero while the ticketed event is running. Ticketed-event shows are
    * gated separately against the official event calendar in buildLiveData.
    */
-  async isParkOperatingNow(legacyVenueId: string, now: Date): Promise<boolean> {
-    return (await this.resolveParkDay(legacyVenueId, now)).operating;
+  async isParkOperatingNow(placeId: string, now: Date): Promise<boolean> {
+    return (await this.resolveParkDay(placeId, now)).operating;
   }
 
   /**
@@ -1621,13 +1741,13 @@ class Universal extends Destination {
    * since there is then no trustworthy boundary to anchor to.
    */
   protected async resolveParkDay(
-    legacyVenueId: string,
+    placeId: string,
     now: Date,
   ): Promise<{operating: boolean; window: {opensAt: number; closesAt: number} | null}> {
     try {
-      const schedule = await this.getVenueSchedule(legacyVenueId);
+      const schedule = await this.getParkSchedule(placeId);
       if (!Array.isArray(schedule)) {
-        console.warn(`Universal: venue schedule for ${legacyVenueId} was not an array, unable to clock-gate shows`);
+        console.warn(`Universal: venue schedule for ${placeId} was not an array, unable to clock-gate shows`);
         return {operating: true, window: null};
       }
 
@@ -1706,18 +1826,18 @@ class Universal extends Destination {
 
       if (sawMalformedRelevantDay) {
         console.warn(
-          `Universal: venue schedule for ${legacyVenueId} had no usable window for the current day, unable to clock-gate shows`,
+          `Universal: venue schedule for ${placeId} had no usable window for the current day, unable to clock-gate shows`,
         );
         return {operating: true, window: null};
       }
       if (!sawValidRelevantDay) {
-        console.warn(`Universal: venue schedule for ${legacyVenueId} had no usable current day, unable to clock-gate shows`);
+        console.warn(`Universal: venue schedule for ${placeId} had no usable current day, unable to clock-gate shows`);
         return {operating: true, window: null};
       }
       return {operating: false, window: relevantWindow};
     } catch (err: any) {
       console.warn(
-        `Universal: venue schedule unavailable for ${legacyVenueId}, unable to clock-gate shows: ${err?.message ?? err}`,
+        `Universal: venue schedule unavailable for ${placeId}, unable to clock-gate shows: ${err?.message ?? err}`,
       );
       return {operating: true, window: null};
     }
@@ -2058,10 +2178,10 @@ class Universal extends Destination {
     // imminent-performance rule below.
     const parkWindowByVenue = new Map<string, {opensAt: number; closesAt: number} | null>();
     await Promise.all(
-      Object.entries(PARK_PLACE_ID_TO_LEGACY_VENUE_ID)
-        .filter(([placeId]) => placeId.startsWith(`${this.resortKey}.`))
-        .map(async ([placeId, legacyVenueId]) => {
-          const day = await this.resolveParkDay(legacyVenueId, now);
+      Object.keys(PARK_PLACE_ID_TO_LEGACY_VENUE_ID)
+        .filter((placeId) => placeId.startsWith(`${this.resortKey}.`))
+        .map(async (placeId) => {
+          const day = await this.resolveParkDay(placeId, now);
           parkOperatingByVenue.set(sanitizeId(placeId), day.operating);
           parkWindowByVenue.set(sanitizeId(placeId), day.window);
         }),
@@ -2359,17 +2479,8 @@ class Universal extends Destination {
       return [] as UniversalEventNight[];
     });
 
-    // Iterate the place_id ↔ legacy VenueId map filtered to this resort.
-    // The legacy schedule endpoint still wants the numeric VenueId; we only
-    // relabel the emitted EntitySchedule with the new place_id so it joins
-    // up with the park entities from buildEntityList.
-    const parkPlaceIds = new Set(this.parkPlaceIds());
-    const parkEntries = Object.entries(PARK_PLACE_ID_TO_LEGACY_VENUE_ID).filter(
-      ([placeId]) => parkPlaceIds.has(placeId),
-    );
-
-    for (const [placeId, legacyVenueId] of parkEntries) {
-      const venueSchedule = await this.getVenueSchedule(legacyVenueId);
+    for (const placeId of this.parkPlaceIds()) {
+      const venueSchedule = await this.getParkSchedule(placeId);
       const schedule = [];
 
       for (const daySchedule of venueSchedule) {
@@ -2387,8 +2498,8 @@ class Universal extends Destination {
           console.warn(`[${this.constructor.name}] skipping malformed venue hours for ${placeId} on ${daySchedule.Date}`);
           continue;
         }
-        // The API server lives in Orlando and stamps every entry with the
-        // Eastern offset — including Hollywood venues. Re-project into the
+        // /park-hours is in UTC, and the legacy server stamps every entry with
+        // the Eastern offset, Hollywood included. Re-project into the
         // destination's own timezone so the wall clock matches the park.
         const open = formatInTimezone(rawOpen, this.timezone, 'iso');
         const close = formatInTimezone(rawClose, this.timezone, 'iso');

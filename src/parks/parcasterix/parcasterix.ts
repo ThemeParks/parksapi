@@ -1,4 +1,4 @@
-import {Destination, DestinationConstructor} from '../../destination.js';
+import type {DestinationConstructor} from '../../destination.js';
 
 import {cache} from '../../cache.js';
 import {http, HTTPObj} from '../../http.js';
@@ -15,6 +15,7 @@ import {
   MultilangString,
 } from '@themeparks/typelib';
 import {addDays, constructDateTime, hostnameFromUrl, formatDate} from '../../datetime.js';
+import {QsmartDestination, type QsmartRideIds} from '../../qsmart.js';
 import {TagBuilder} from '../../tags/index.js';
 
 import AdmZip from 'adm-zip';
@@ -272,14 +273,66 @@ export function showBillAuthority(
   return 'read-bill';
 }
 
+/**
+ * Rides sold with a fast lane: ride id in the web shop to entity id.
+ *
+ * They cannot be matched by name: the entities have English names ("Goudurix"
+ * is "Justforkix") and the shop has the French ones.
+ */
+export const PARC_ASTERIX_QSMART_RIDES: QsmartRideIds = {
+  '7a263c4a-e646-4329-bdaa-23e79a044b20': '31303', // Romus et Rapidus
+  '4f2134ce-0128-413e-9e29-54768255cb9f': '31307', // Les Espions de César
+  'f1dc653a-9224-413c-bffd-34bcb51a9504': '31308', // Epidemaïs Croisières
+  '28f65ddb-3472-43c1-9c4c-fc42b35de286': '31311', // Le Vol d'Icare
+  '081bb8d6-edfe-42c9-9277-ab56d486e493': '31312', // L'Hydre de Lerne
+  '4d5e6e75-287c-479a-ac27-75b24f742da9': '31316', // Le Cheval de Troie
+  'de660fb4-9acf-4ce6-ae68-54d477a6a655': '31317', // La Galère
+  '62ec19f4-b3ac-4976-aa03-0dc61af7eb9c': '31356', // Tonnerre 2 Zeus
+  '1fbeb7fc-e218-4c9b-9818-d1093c072e35': '31357', // Goudurix
+  '2e1c7c38-77c0-401b-8424-897ff8828d87': '31358', // La Trace du Hourra
+  'd6545906-ffa0-4553-8ea1-a0e2682f8174': '31360', // OzIris
+  '4872a4c1-18d4-45ef-8c43-7d403f034c07': '31361', // La Revanche des Pirates
+  'ed7caef3-4658-4f53-ac75-0b5c0fc63c84': '31363', // Menhir Express
+  'b315d22c-ff37-4da4-b0b4-33b2c2699ad6': '31364', // Discobélix
+  'a20c8df5-6fb6-449a-a4f6-5245e5ad3336': '31367', // Pégase Express
+  'b095cb7e-2e50-4490-a82b-780491454c5c': '31372', // Attention Menhir !
+  '619ce78a-ca1e-41c3-a7d2-510b7f08e15d': '31377', // Toutatis
+  'f05a3a8f-3dc9-4dee-a2d5-3f2d0dd60c3c': '31383', // La tour de Numérobis
+  '3df9907b-d0ea-4db0-93b9-7063ab3c4952': '31387', // Cétautomatix
+  '50a48270-3de1-4c4b-b5b5-1b4511f5348e': '31389', // La Descente du Nil
+};
+
+/** Products in the web shop that are not a fast lane for a ride. */
+const PARC_ASTERIX_QSMART_IGNORE = [
+  // Variants of a ride above. Their price is not the price of the normal ride.
+  '0853ad1f-bf55-4870-9d41-e9fc8c129d0e', // Cétautomatix - Accessibility
+  'f13a85b8-54a7-48dd-9857-7c4fbff02c27', // Tonnerre 2 Zeus: Reverse!
+  '34222922-23be-484f-b94f-f209b50e113a', // Toutatis accessibility
+  // Haunted houses.
+  '1dbe8b51-3e6b-486d-be4a-f792dce1cc2f', // MAISON HANTEE: LA COLERE D’ANUBIS
+  '4c18a0c4-f5ff-4262-b12c-32756b30f180', // La Forêt Sans Retour
+  '9f10f9bd-656b-4428-9d3e-38b3279dc7b4', // MAISON HANTEE: LE TOMBEAU DE DIEUX
+  'aef3ad0b-41b4-4c49-bc66-0af7969e3fc2', // MAISON HANTEE: LA MAISON DE LA PEUR
+  'c746bdf8-ed18-4b51-815c-a294ed095830', // MAISON HANTEE: Les Enfers de Pompéi
+  'd618d6be-f88a-4886-b95f-9871f515329c', // MAISON HANTEE: NONLE TOMBEAU DE DIEUX - Nocturne
+  'da28ccf4-57ec-4dac-b539-d44430df4d36', // MAISON HANTEE: MISSION PERDUE
+  'ecb71274-6cc0-4ccc-af2b-345478e0afa4', // NOCTURNE: Les Enfers de Pompéi
+  'f9765915-ba0b-4d0f-baa7-5effdfae9cd7', // MAISON HANTEE : LES CATACOMBES
+  // Passes for the haunted houses only.
+  '690542ae-238a-4c18-9c0b-e37b9c7ef873', // Peur
+  '33c85f45-419b-4e11-ae9b-bc8ee9fef20f', // Peur Nocturne
+  '8cf5473e-6565-47e5-bbfc-49325d0646b0', // RESERVED Peur
+  '9e0f8739-c745-4df6-9bf6-c8deeb3aaeda', // RESERVED Peur Nocturne
+];
+
 // ── Implementation ─────────────────────────────────────────────
 
 @destinationController({category: 'Parc Asterix'})
-export class ParcAsterix extends Destination {
+export class ParcAsterix extends QsmartDestination {
   @config apiBase: string = '';
   @config timezone: string = 'Europe/Paris';
   @config language: LanguageCode = 'en';
-  @config packageVersion: string = '1.1.238';
+  @config packageVersion: string = '1.1.495';
 
   /**
    * A backstop for the one absence buildLiveData() cannot read: a show that
@@ -321,6 +374,9 @@ export class ParcAsterix extends Destination {
   constructor(options?: DestinationConstructor) {
     super(options);
     this.addConfigPrefix('PARCASTERIX');
+    this.qsmartName = 'Filotomatix';
+    this.qsmartRides = PARC_ASTERIX_QSMART_RIDES;
+    this.qsmartIgnore = PARC_ASTERIX_QSMART_IGNORE;
   }
 
   // ── Header injection ─────────────────────────────────────────
@@ -1064,6 +1120,7 @@ export class ParcAsterix extends Destination {
 
       return ld;
     });
+    await this.addQsmartPrices(liveWaitTimes);
 
     const liveShowtimes = schedules.map((entry) => {
       const ld: LiveData = {
@@ -1269,12 +1326,12 @@ export class ParcAsterix extends Destination {
     return [
       {
         id: 'parcasterixpark',
-        schedule: upcoming.map((entry) => ({
+        schedule: await this.addQsmartPasses(upcoming.map((entry) => ({
           date: entry.date,
           type: entry.type,
           openingTime: entry.openingTime,
           closingTime: entry.closingTime,
-        })),
+        }))),
       } as EntitySchedule,
     ];
   }

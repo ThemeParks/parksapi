@@ -214,7 +214,7 @@ describe('resolveParkDay picks the nearest relevant day, not the last one listed
 
   async function windowAt(iso: string, rows: any[]) {
     const park: any = stubPark(new UniversalStudios(), [], {'13825': rows});
-    const day = await park.resolveParkDay('13825', new Date(iso));
+    const day = await park.resolveParkDay('ush.ush', new Date(iso));
     return day.window;
   }
 
@@ -232,7 +232,7 @@ describe('resolveParkDay picks the nearest relevant day, not the last one listed
     const at = '2026-09-06T05:30:00.000Z';
     for (const rows of [[TODAY, TOMORROW], [TOMORROW, TODAY]]) {
       const park: any = stubPark(new UniversalStudios(), [], {'13825': rows});
-      expect((await park.resolveParkDay('13825', new Date(at))).operating).toBe(false);
+      expect((await park.resolveParkDay('ush.ush', new Date(at))).operating).toBe(false);
     }
   });
 });

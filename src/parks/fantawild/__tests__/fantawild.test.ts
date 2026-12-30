@@ -2,7 +2,8 @@ import {describe, test, expect, beforeAll, afterEach, vi} from 'vitest';
 import {
   parseBusinessTime,
   stripFantawildStars,
-  isFantawildShow,
+  stripFantawildOperatingNote,
+  fantawildEntityType,
   type FantawildBusinessTimeResponse,
   type FantawildItem,
 } from '../fantawild.js';
@@ -299,80 +300,43 @@ const baseItem = (overrides: Partial<FantawildItem> = {}): FantawildItem => ({
   statusStr: null, showTimeList: [], featureList: [], ...overrides,
 });
 
-describe('isFantawildShow', () => {
-  test('treats single time-range as RIDE (operating hours)', () => {
-    expect(isFantawildShow(baseItem({showTimeList: ['09:30-21:00']}))).toBe(false);
+describe('fantawildEntityType', () => {
+  test('does not read showTimeList: an untagged item is an ATTRACTION whatever its times', () => {
+    for (const showTimeList of [['09:30-21:00'], ['14:00', '15:30'], ['09:45-12:15', '13:45', '14:15'], []]) {
+      expect(fantawildEntityType(baseItem({showTimeList, featureList: ['亲子']}))).toBe('ATTRACTION');
+    }
   });
 
-  test('treats discrete-time list as SHOW', () => {
-    expect(isFantawildShow(baseItem({showTimeList: ['14:00', '15:30']}))).toBe(true);
-    expect(isFantawildShow(baseItem({showTimeList: ['10:30', '11:30', '12:30', '13:30']}))).toBe(true);
-  });
-
-  test('respects 真人表演 feature tag even with several session windows', () => {
+  test('respects 真人表演 feature tag with session windows, discrete times or none', () => {
     // Real shape: a water show at Dreamland Zhuzhou, run in three sessions.
-    expect(isFantawildShow(baseItem({
+    expect(fantawildEntityType(baseItem({
       showTimeList: ['10:00-11:45', '13:30-17:30', '18:30-19:30'],
       featureList: ['真人表演'],
-    }))).toBe(true);
-  });
-
-  test('respects 真人表演 feature tag with discrete showtimes or none', () => {
-    expect(isFantawildShow(baseItem({
+    }))).toBe('SHOW');
+    expect(fantawildEntityType(baseItem({
       showTimeList: ['11:30', '14:30', '17:00'],
       featureList: ['必玩', '真人表演', '观赏'],
-    }))).toBe(true);
-    expect(isFantawildShow(baseItem({
+    }))).toBe('SHOW');
+    expect(fantawildEntityType(baseItem({
       showTimeList: [],
       featureList: ['真人表演', '观赏', '需提前入场'],
-    }))).toBe(true);
+    }))).toBe('SHOW');
   });
 
-  test('a live-actor item open in one all-day window is a walk-through, not a show', () => {
+  test('a live-actor scare maze is a walk-through, not a show', () => {
     // Real shape (Glorious Orient Jining, item 2016): a haunted-school scare
     // maze with live actors, published with the park's operating window.
-    expect(isFantawildShow(baseItem({
+    expect(fantawildEntityType(baseItem({
       parkId: 87, id: 2016, itemName: '南洋诡校（增值体验）',
       showTimeList: ['09:30-21:00'],
       featureList: ['刺激', '惊吓', '真人表演'],
-    }))).toBe(false);
+    }))).toBe('ATTRACTION');
   });
 
-  test('a parade is a SHOW even with a single window', () => {
-    expect(isFantawildShow(baseItem({
-      showTimeList: ['09:30-21:00'],
-      featureList: ['巡游'],
-    }))).toBe(true);
-  });
-
-  test('respects 巡游 (parade) feature tag', () => {
-    expect(isFantawildShow(baseItem({
-      showTimeList: [],
-      featureList: ['巡游', '亲子'],
-    }))).toBe(true);
-  });
-
-  test('returns false when showTimeList is empty and no explicit feature flag', () => {
-    expect(isFantawildShow(baseItem({showTimeList: [], featureList: ['亲子']}))).toBe(false);
-  });
-
-  test('parade feature with empty showTimeList still flags as SHOW', () => {
-    // Some parades have no fixed times listed but should still classify as SHOW.
-    expect(isFantawildShow(baseItem({showTimeList: [], featureList: ['巡游']}))).toBe(true);
-  });
-
-  test('parade feature with discrete showtimes flags as SHOW', () => {
-    expect(isFantawildShow(baseItem({
-      showTimeList: ['15:00', '16:30'],
-      featureList: ['巡游', '亲子'],
-    }))).toBe(true);
-  });
-
-  test('handles mixed list (range + discrete) by treating it as RIDE', () => {
-    // If ANY entry is a range, lean toward attraction hours rather than show times.
-    expect(isFantawildShow(baseItem({
-      showTimeList: ['09:45-12:15', '13:45', '14:15'],
-    }))).toBe(false);
+  test('respects 巡游 (parade) feature tag with any times', () => {
+    for (const showTimeList of [['09:30-21:00'], [], ['15:00', '16:30']]) {
+      expect(fantawildEntityType(baseItem({showTimeList, featureList: ['巡游', '亲子']}))).toBe('SHOW');
+    }
   });
 });
 
@@ -572,10 +536,10 @@ describe('Fantawild.getStableRoster', () => {
     expect(r[0].waitTime).toBe(5);
   });
 
-  test('EMPTY FRESH preserves cache — handles slow-API timeouts and closed-today parks', async () => {
+  test('EMPTY FRESH preserves cache — handles closed-today parks', async () => {
     const seed = makeDest([{id: 30}, {id: 31}, {id: 32}]);
     await (seed as any).getStableRoster(PE, 'Asia/Shanghai');
-    // Simulate getItems catching a timeout and returning []
+    // The API answers a park closed for the day with an empty list
     const dropped = makeDest([]);
     const r = await (dropped as any).getStableRoster(PE, 'Asia/Shanghai');
     expect(r.map((i: any) => i.id).sort()).toEqual([30, 31, 32]);
@@ -638,228 +602,164 @@ describe('Fantawild.buildEntityList walk-through classification', () => {
   });
 });
 
-describe('Fantawild sticky SHOW classification', () => {
+describe('Fantawild.buildEntityList: types do not follow the day', () => {
   // The feed changes showTimeList's shape for the same item from day to day.
-  // Real rows for 熊出没剧场 (Fantawild Park Xuzhou, parkId 105, item 1455):
-  // discrete performances on one day, a single all-day window on 2026-09-27.
-  const XUZHOU = 105;
-  const theatreWithShows = {parkId: XUZHOU, id: 1455, itemName: '熊出没剧场【熊大推荐】', waitTime: 0, itemOpened: true,
+  // Real rows: 火烧赤壁 (Oriental Heritage Jingzhou, item 950) listed
+  // `12:30-15:00` on 2026-12-20 and `12:30`, `14:30` on 2026-12-21; 熊出没剧场
+  // (Fantawild Park Xuzhou, item 1455) discrete performances on one day and a
+  // single all-day window on 2026-09-27; 转转杯, a teacup ride, one window.
+  const chibi = {parkId: 63, id: 950, itemName: '火烧赤壁', waitTime: 0, itemOpened: true, statusStr: null,
+    showTimeList: ['12:30', '14:30'], featureList: ['观赏'], heightStr: '适合所有身高'};
+  const theatre = {parkId: 105, id: 1455, itemName: '熊出没剧场【熊大推荐】', waitTime: 0, itemOpened: true,
     statusStr: null, showTimeList: ['11:00', '13:00', '15:00', '17:00'], featureList: ['3D/4D', '观赏']};
-  const theatreAllDay = {...theatreWithShows, showTimeList: ['11:00-20:00']};
-  // The same rows with a name that settles nothing (剧场 "theatre" makes the real one a SHOW by
-  // name alone), so the memory is what is under test.
-  const hallWithShows = {...theatreWithShows, itemName: '熊出没大厅'};
-  const hallAllDay = {...theatreAllDay, itemName: '熊出没大厅'};
-  // A ride that never publishes discrete times (Tai'an 转转杯, same day).
-  const teacups = {parkId: XUZHOU, id: 554, itemName: '转转杯【旋转游乐】', waitTime: 0, itemOpened: true,
+  const teacups = {parkId: 105, id: 554, itemName: '转转杯【旋转游乐】', waitTime: 0, itemOpened: true,
     statusStr: null, showTimeList: ['09:30-20:40'], featureList: ['舒缓', '旋转', '亲子']};
 
-  const DAY1 = new Date('2026-09-20T04:00:00Z');
-
-  async function dest() {
+  async function entities(rosters: Record<number, any[]>) {
     const {Fantawild} = await import('../fantawild.js');
-    return new Fantawild({config: {baseUrl: 'https://image.fangte.com', apiBaseUrl: 'https://leyou.fangte.com'}});
+    const d = new Fantawild({config: {baseUrl: 'https://image.fangte.com', apiBaseUrl: 'https://leyou.fangte.com'}});
+    (d as any).getStableRoster = async (parkId: number) => rosters[parkId] ?? [];
+    return await (d as any).buildEntityList() as any[];
   }
 
-  // Unique parkIds per test: the cache is process-global.
-  let nextPark = 9_100_000;
-  function item(base: any) {
-    return {...base, parkId: nextPark};
+  const typeOf = (all: any[], id: string) => all.find(x => x.id === id)?.entityType;
+
+  test('each item has one type on every day, with an empty cache before each run', async () => {
+    const {CacheLib} = await import('../../../cache.js');
+    const days = [
+      {chibi: ['12:30', '14:30'], theatre: ['11:00', '13:00'], teacups: ['09:30-20:40']},
+      {chibi: ['12:30-15:00'], theatre: ['11:00-20:00'], teacups: ['10:00', '11:00']},
+      {chibi: [], theatre: [], teacups: []},
+    ];
+    const seen: Record<string, Set<string>> = {};
+    for (const day of days) {
+      CacheLib.clear({includePersistent: true});
+      const all = await entities({
+        63: [{...chibi, showTimeList: day.chibi}],
+        105: [{...theatre, showTimeList: day.theatre}, {...teacups, showTimeList: day.teacups}],
+      });
+      for (const id of ['fantawild_attraction_63_950', 'fantawild_attraction_105_1455', 'fantawild_attraction_105_554']) {
+        (seen[id] ??= new Set()).add(typeOf(all, id));
+      }
+    }
+    expect(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v]]))).toEqual({
+      'fantawild_attraction_63_950': ['SHOW'],
+      'fantawild_attraction_105_1455': ['SHOW'],
+      'fantawild_attraction_105_554': ['ATTRACTION'],
+    });
+  });
+
+  test('builds the entity list without writing any per-item type to the cache', async () => {
+    const {CacheLib} = await import('../../../cache.js');
+    CacheLib.clear({includePersistent: true});
+    await entities({63: [chibi], 105: [theatre, teacups]});
+    expect(CacheLib.keys().filter(k => /:type:v\d+:|:seenAsShow:/.test(k))).toEqual([]);
+  });
+
+  test('ids, names and the ride subtype are unchanged', async () => {
+    const own = (await entities({63: [chibi], 105: [theatre, teacups]})).filter(x => x.id.startsWith('fantawild_attraction_'));
+    expect(own.map(x => [x.id, x.name, x.entityType, x.attractionType]).sort()).toEqual([
+      ['fantawild_attraction_105_1455', '熊出没剧场【熊大推荐】', 'SHOW', undefined],
+      ['fantawild_attraction_105_554', '转转杯【旋转游乐】', 'ATTRACTION', 'RIDE'],
+      ['fantawild_attraction_63_950', '火烧赤壁', 'SHOW', undefined],
+    ]);
+  });
+});
+
+describe('stripFantawildOperatingNote', () => {
+  // Names as the item list writes them, across the parks that carry notes.
+  test.each([
+    ['南岭雪境（受天气影响）', '南岭雪境'],
+    ['火流星(受天气影响)', '火流星'],
+    ['海盗船【受天气影响】', '海盗船'],
+    ['唐古拉雪山（开放受天气影响）', '唐古拉雪山'],
+    // The feed cuts some notes short, closing bracket and all.
+    ['熊熊大转盘（受天气影响', '熊熊大转盘'],
+    ['丛林飞龙（7°以上）', '丛林飞龙'],
+    ['骠国乐（需云排队）', '骠国乐'],
+    ['屈原（需云排队取号）', '屈原'],
+    ['纵横华夏（提前入场座满即止）', '纵横华夏'],
+    ['童话传说剧场（提前入场座满即止', '童话传说剧场'],
+    ['飞上蓝天（座满截止）', '飞上蓝天'],
+    ['生命之光【请提前入场】', '生命之光'],
+    ['大风歌【需提前入场】', '大风歌'],
+    ['暗黑地宫（凭手环体验）', '暗黑地宫'],
+    ['天河之恋（单层接待）', '天河之恋'],
+    ['旋风飞椅（项目维护，暂停开放）', '旋风飞椅'],
+    ['龙谷漂流（季节性营业）', '龙谷漂流'],
+    ['海盗船（受天气影响） ', '海盗船'],
+  ])('%s -> %s', (input, expected) => {
+    expect(stripFantawildOperatingNote(input)).toBe(expected);
+  });
+
+  // Brackets that say what the ride is, or label it the same way every day.
+  test.each([
+    '南洋蛊墓（鬼屋）',
+    '极速飞车（三环过山车）',
+    '南洋诡校（增值体验）',
+    '星际战车（核心项目）',
+    '神兽部落【无动力】',
+    '海盗船【刺激惊险】',
+    '龙谷漂流【水上冒险】',
+    '水战营（全新升级）',
+    '罗姹海市（付费）',
+    '旋转小花杯(宠物友好)',
+    '过山车[过山车]',
+    '魔法城堡',
+    'Magic Castle',
+  ])('%s is kept whole', name => {
+    expect(stripFantawildOperatingNote(name)).toBe(name);
+  });
+
+  test('a note in the middle of a name is left alone', () => {
+    expect(stripFantawildOperatingNote('（受天气影响）南岭雪境')).toBe('（受天气影响）南岭雪境');
+  });
+
+  test('a name that is only a note is kept rather than emptied', () => {
+    expect(stripFantawildOperatingNote('（受天气影响）')).toBe('（受天气影响）');
+  });
+});
+
+describe('Fantawild.buildEntityList operating notes', () => {
+  // Sanitised from the live ASEAN Heritage Nanning (parkId 79) and
+  // Oriental Heritage Ningbo (parkId 53) rosters.
+  const NANNING = 79;
+  const NINGBO = 53;
+  const rosters: Record<number, FantawildItem[]> = {
+    [NANNING]: [
+      {parkId: NANNING, id: 2346, itemName: '南岭雪境（受天气影响）', waitTime: 0, itemOpened: true, statusStr: null,
+        showTimeList: ['09:30-17:30'], featureList: ['刺激']},
+      {parkId: NANNING, id: 1566, itemName: '南洋蛊墓（鬼屋）', waitTime: 0, itemOpened: true, statusStr: null,
+        showTimeList: ['09:30-17:30'], featureList: ['惊吓']},
+    ],
+    [NINGBO]: [
+      {parkId: NINGBO, id: 496, itemName: '纵横华夏（提前入场座满即止）', waitTime: 0, itemOpened: true, statusStr: null,
+        showTimeList: ['10:00-10:20', '14:00-14:20'], featureList: []},
+    ],
+  };
+
+  async function entities() {
+    const {Fantawild} = await import('../fantawild.js');
+    const d = new Fantawild({config: {
+      baseUrl: 'https://image.fangte.com',
+      apiBaseUrl: 'https://leyou.fangte.com',
+    }});
+    (d as any).getStableRoster = async (parkId: number) => rosters[parkId] ?? [];
+    return await (d as any).buildEntityList() as any[];
   }
 
-  afterEach(() => {
-    vi.useRealTimers();
+  test('the weather note is not part of the published name', async () => {
+    const e = (await entities()).find(x => x.id === 'fantawild_attraction_79_2346');
+    expect(e).toMatchObject({name: '南岭雪境', entityType: 'ATTRACTION'});
   });
 
-  test('a show seen with discrete times stays a SHOW on an all-day-window day', async () => {
-    vi.useFakeTimers({now: DAY1, toFake: ['Date']});
-    const d = await dest();
-    const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item(theatreWithShows))).toBe(true);
-    vi.setSystemTime(new Date(DAY1.getTime() + 24 * 3600 * 1000));
-    expect((d as any).isStickyShow(park, item(theatreAllDay))).toBe(true);
+  test('a bracket that is part of the name is published as it is', async () => {
+    const e = (await entities()).find(x => x.id === 'fantawild_attraction_79_1566');
+    expect(e.name).toBe('南洋蛊墓（鬼屋）');
   });
 
-  test('an all-day-window day settles nothing: it does not lock a later show out', async () => {
-    const d = await dest();
-    const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item(hallAllDay))).toBe(false);
-    expect((d as any).isStickyShow(park, item(hallWithShows))).toBe(true);
-    expect((d as any).isStickyShow(park, item(hallAllDay))).toBe(true);
-  });
-
-  test('a theatre is a SHOW by its name on any day, remembered or not', async () => {
-    const d = await dest();
-    expect((d as any).isStickyShow(++nextPark, item(theatreAllDay))).toBe(true);
-    expect((d as any).isStickyShow(++nextPark, item({...theatreAllDay, showTimeList: []}))).toBe(true);
-  });
-
-  test('a ride never seen with discrete times stays an ATTRACTION', async () => {
-    const d = await dest();
-    const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item(teacups))).toBe(false);
-    expect((d as any).isStickyShow(park, item(teacups))).toBe(false);
-  });
-
-  test('memory is per park and per item', async () => {
-    const d = await dest();
-    const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item(hallWithShows))).toBe(true);
-    expect((d as any).isStickyShow(park + 1, item(hallAllDay))).toBe(false);
-    expect((d as any).isStickyShow(park, item({...hallAllDay, id: 9999}))).toBe(false);
-  });
-
-  test('keeps a show through a long closure, and falls back to the feed after a year unseen', async () => {
-    // A show closed for refurbishment lists no times for months (2026: 魅力戏曲, Changsha). The
-    // old 30-day memory ran out and the show was published as a ride.
-    vi.useFakeTimers({now: DAY1, toFake: ['Date']});
-    const d = await dest();
-    const park = ++nextPark;
-    const closed = {...hallWithShows, showTimeList: [], statusStr: '项目升级，暂停开放'};
-    expect((d as any).isStickyShow(park, item(hallWithShows))).toBe(true);
-    vi.setSystemTime(new Date(DAY1.getTime() + 200 * 24 * 3600 * 1000));
-    expect((d as any).isStickyShow(park, item(closed))).toBe(true);
-    vi.setSystemTime(new Date(DAY1.getTime() + 366 * 24 * 3600 * 1000));
-    expect((d as any).isStickyShow(park, item(closed))).toBe(false);
-  });
-
-  test('remembers ATTRACTION too: a settled ride is not turned back by an old SHOW sighting', async () => {
-    const d = await dest();
-    const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item({...swing, heightStr: undefined}))).toBe(true);
-    expect((d as any).isStickyShow(park, item(swing))).toBe(false);          // height limit: a ride
-    expect((d as any).isStickyShow(park, item({...swingWindow, heightStr: undefined}))).toBe(false);
-  });
-
-  test('buildEntityList keeps the theatre a SHOW across the day-to-day flip', async () => {
-    const {CacheLib} = await import('../../../cache.js');
-    const d = await dest();
-    CacheLib.delete(`${(d as any).getCacheKeyPrefix()}:seenAsShow:v1:${XUZHOU}:1455`);
-    CacheLib.delete(`${(d as any).getCacheKeyPrefix()}:seenAsShow:v1:${XUZHOU}:554`);
-    const typeOf = async (roster: any[]) => {
-      (d as any).getStableRoster = async (parkId: number) => (parkId === XUZHOU ? roster : []);
-      const all = await (d as any).buildEntityList() as any[];
-      const pick = (id: number) => all.find(x => x.id === `fantawild_attraction_${XUZHOU}_${id}`);
-      return {theatre: pick(1455), teacups: pick(554)};
-    };
-    const day1 = await typeOf([theatreWithShows, teacups]);
-    expect(day1.theatre.entityType).toBe('SHOW');
-    expect(day1.teacups).toMatchObject({entityType: 'ATTRACTION', attractionType: 'RIDE'});
-    const day2 = await typeOf([theatreAllDay, teacups]);
-    expect(day2.theatre.entityType).toBe('SHOW');
-    expect(day2.theatre.attractionType).toBeUndefined();
-    expect(day2.teacups).toMatchObject({entityType: 'ATTRACTION', attractionType: 'RIDE'});
-  });
-
-  // A swing ride (Tai'an, item 555): dispatch times on one day, which a height limit shows to
-  // be a ride. Shape of the real row; the ids are moved to the test park.
-  const swing = {parkId: XUZHOU, id: 555, itemName: '飓风飞椅【受天气影响】', waitTime: 0, itemOpened: true,
-    statusStr: null, showTimeList: ['10:00', '11:00', '13:00', '14:00', '15:00', '16:00'],
-    featureList: ['旋转', '惊吓'], heightStr: '适合1.2米或以上'};
-  const swingWindow = {...swing, showTimeList: ['10:00-20:30']};
-
-  test('a height limit wins over an earlier SHOW sighting', async () => {
-    const d = await dest();
-    const park = ++nextPark;
-    // The same item seen with dispatch times and no height limit is remembered as a SHOW...
-    expect((d as any).isStickyShow(park, item({...swing, heightStr: undefined}))).toBe(true);
-    // ...but once the feed gives it a height limit it is a ride, whatever the memory says.
-    expect((d as any).isStickyShow(park, item(swingWindow))).toBe(false);
-    expect((d as any).isStickyShow(park, item(swing))).toBe(false);
-  });
-
-  test('a ride seen with dispatch times and a height limit is never remembered as a SHOW', async () => {
-    const d = await dest();
-    const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item(swing))).toBe(false);
-    // Had that sighting been recorded, a day with a plain window and no limit would stay a SHOW.
-    expect((d as any).isStickyShow(park, item({...swingWindow, heightStr: undefined}))).toBe(false);
-  });
-
-  test('buildEntityList publishes a height-limited ride as an ATTRACTION even after a SHOW sighting', async () => {
-    const {CacheLib} = await import('../../../cache.js');
-    const d = await dest();
-    const key = `${(d as any).getCacheKeyPrefix()}:seenAsShow:v1:${XUZHOU}:555`;
-    CacheLib.delete(key);
-    (d as any).getStableRoster = async (parkId: number) => (parkId === XUZHOU ? [swing] : []);
-    const typeOf = async () => ((await (d as any).buildEntityList() as any[])
-      .find(x => x.id === `fantawild_attraction_${XUZHOU}_555`));
-    expect(await typeOf()).toMatchObject({entityType: 'ATTRACTION', attractionType: 'RIDE'});
-    CacheLib.set(key, true, 60 * 60 * 24 * 30);   // an earlier day recorded it as a SHOW
-    try {
-      expect(await typeOf()).toMatchObject({entityType: 'ATTRACTION', attractionType: 'RIDE'});
-    } finally {
-      CacheLib.delete(key);
-    }
-  });
-
-  test('an entry of the earlier SHOW-only memory still counts as a SHOW', async () => {
-    const {CacheLib} = await import('../../../cache.js');
-    const d = await dest();
-    const park = ++nextPark;
-    const key = `${(d as any).getCacheKeyPrefix()}:seenAsShow:v1:${park}:${hallAllDay.id}`;
-    CacheLib.set(key, true, 60 * 60 * 24 * 30);
-    try {
-      expect((d as any).isStickyShow(park, item(hallAllDay))).toBe(true);
-    } finally {
-      CacheLib.delete(key);
-    }
-  });
-
-  // A live stunt show with a 1.0 m minimum (real row: 水漫金山, Dreamland Qingdao, item 163),
-  // and the same item on a day the feed collapses its times to one all-day window.
-  const stuntShow = {parkId: XUZHOU, id: 163, itemName: '水漫金山', waitTime: 0, itemOpened: true,
-    statusStr: null, showTimeList: ['11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'],
-    featureList: ['真人表演', '电影/动画', '水花四溅'], heightStr: '适合1.0米或以上'};
-  const stuntShowAllDay = {...stuntShow, showTimeList: ['11:00-20:30']};
-
-  test('a live performance with a height limit is a SHOW through isStickyShow', async () => {
-    const d = await dest();
-    const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item(stuntShow))).toBe(true);
-  });
-
-  test('a live performance with a height limit is held as a SHOW on a day its times collapse to one window', async () => {
-    // The memory exists for exactly this day (see the theatre above). A height limit must not
-    // switch it off for an item that carries the live-performance tag.
-    const d = await dest();
-    const park = ++nextPark;
-    expect((d as any).isStickyShow(park, item(stuntShow))).toBe(true);
-    expect((d as any).isStickyShow(park, item(stuntShowAllDay))).toBe(true);
-  });
-
-  test('buildEntityList keeps a live performance with a height limit a SHOW across the collapsed day', async () => {
-    const {CacheLib} = await import('../../../cache.js');
-    const d = await dest();
-    const key = `${(d as any).getCacheKeyPrefix()}:seenAsShow:v1:${XUZHOU}:163`;
-    CacheLib.delete(key);
-    const typeOf = async (roster: any[]) => {
-      (d as any).getStableRoster = async (parkId: number) => (parkId === XUZHOU ? roster : []);
-      return ((await (d as any).buildEntityList() as any[]).find(x => x.id === `fantawild_attraction_${XUZHOU}_163`));
-    };
-    try {
-      expect((await typeOf([stuntShow])).entityType).toBe('SHOW');
-      expect((await typeOf([stuntShowAllDay])).entityType).toBe('SHOW');
-    } finally {
-      CacheLib.delete(key);
-    }
-  });
-
-  test('a parade or a fireworks show is a SHOW through isStickyShow whatever the height says', async () => {
-    // Made up: no parade or fireworks item in the feed carries a height limit. The explicit
-    // evidence must win here as it does in isFantawildShow.
-    const d = await dest();
-    expect((d as any).isStickyShow(++nextPark, item({...swing, showTimeList: [], featureList: ['巡游']}))).toBe(true);
-    expect((d as any).isStickyShow(++nextPark, item({...swing, itemName: '烟花表演秀', showTimeList: ['19:30-20:00']}))).toBe(true);
-  });
-
-  test('a live-actor walk-through with a height limit in one all-day window is never remembered as a SHOW', async () => {
-    // Real row: 怨灵诡校 (Dreamland Xiamen), the walk-through rule in isFantawildShow.
-    const d = await dest();
-    const park = ++nextPark;
-    const maze = {parkId: XUZHOU, id: 1429, itemName: '怨灵诡校', waitTime: 0, itemOpened: true, statusStr: null,
-      showTimeList: ['16:00-20:50'], featureList: ['刺激', '惊吓', '真人表演'], heightStr: '适合1.1米或以上'};
-    expect((d as any).isStickyShow(park, item(maze))).toBe(false);
-    expect((d as any).isStickyShow(park, item(maze))).toBe(false);
+  test('a seated show keeps its SHOW type when its seating note is stripped', async () => {
+    const e = (await entities()).find(x => x.id === 'fantawild_attraction_53_496');
+    expect(e).toMatchObject({name: '纵横华夏', entityType: 'SHOW'});
   });
 });

@@ -11,7 +11,8 @@ import {Phantasialand} from '../phantasialand.js';
  * showtimes dated 2021. A stale row is emitted as a bare CLOSED, which
  * clears the frozen content once and then stops changing.
  *
- * `buildLiveData` reads only `getSignage()`, so these stub nothing else —
+ * `buildLiveData` reads only `getSignage()` and the Quick Passes from the web
+ * shop, which are stubbed as unavailable. Nothing else needs a stub —
  * an earlier draft stubbed `getPOI` too and every one of those fixtures was
  * dead code.
  */
@@ -45,6 +46,7 @@ const canary = () => row(60, CANARY_AGE_H, {waitTime: 25, open: true});
 
 function stubbedPark(signage: any[]): Phantasialand {
   const park = new Phantasialand();
+  vi.spyOn(park, 'getQuickPasses').mockResolvedValue(null);
   vi.spyOn(park as any, 'getSignage').mockResolvedValue([canary(), ...signage]);
   return park;
 }
@@ -218,6 +220,7 @@ describe('Phantasialand stale signage rows', () => {
   describe('when the whole feed goes stale', () => {
     it('reports every venue closed rather than emitting nothing', async () => {
       const park = new Phantasialand();
+      vi.spyOn(park, 'getQuickPasses').mockResolvedValue(null);
       vi.spyOn(park as any, 'getSignage').mockResolvedValue([
         row(52, 4055, {waitTime: 5, open: true}),
         row(223, 4055, {showTimes: ['2026-02-26 20:00:00']}),
@@ -231,6 +234,7 @@ describe('Phantasialand stale signage rows', () => {
     it('says so loudly', async () => {
       const err = vi.spyOn(console, 'error').mockImplementation(() => {});
       const park = new Phantasialand();
+      vi.spyOn(park, 'getQuickPasses').mockResolvedValue(null);
       vi.spyOn(park as any, 'getSignage').mockResolvedValue([row(52, 4055, {open: true})]);
       await park.getLiveData();
       expect(err).toHaveBeenCalledWith(expect.stringContaining('feed has probably stopped updating'));

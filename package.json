@@ -67,7 +67,7 @@
     "vitest": "^5.0.3"
   },
   "dependencies": {
-    "@themeparks/typelib": "^2.0.0",
+    "@themeparks/typelib": "^2.1.0",
     "adm-zip": "^0.6.1",
     "ajv": "^8.17.1",
     "sift": "^17.1.3",

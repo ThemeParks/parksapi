@@ -1,8 +1,7 @@
 /**
- * Fantawild's item list says what an item is only through the shape of its
- * showTimeList and its feature tags: a parade tag, a live-performance tag, or
- * discrete start times make a SHOW, and a single "HH:MM-HH:MM" window is how an
- * attraction publishes its operating hours.
+ * Fantawild's item list says what an item is only through its name, feature
+ * tags and height wording (see fantawildEntityType); the day's showTimeList is
+ * not read.
  *
  * The Taizhou park's 烟花表演秀 (fireworks show) was published as an
  * ATTRACTION. That record is not in the park's item list at the moment, so its
@@ -20,31 +19,31 @@
  * up.
  */
 import {describe, test, expect} from 'vitest';
-import {isFantawildShow, type FantawildItem} from '../fantawild.js';
+import {fantawildEntityType, type FantawildItem} from '../fantawild.js';
 
 const baseItem = (overrides: Partial<FantawildItem> = {}): FantawildItem => ({
   parkId: 83, id: 1, itemName: 'Test', waitTime: 0, itemOpened: true,
   statusStr: null, showTimeList: [], featureList: [], ...overrides,
 });
 
-describe('isFantawildShow: fireworks', () => {
+describe('fantawildEntityType: fireworks', () => {
   test('a fireworks show with one evening window is a SHOW', () => {
-    expect(isFantawildShow(baseItem({itemName: '烟花表演秀', showTimeList: ['19:30-20:00']}))).toBe(true);
+    expect(fantawildEntityType(baseItem({itemName: '烟花表演秀', showTimeList: ['19:30-20:00']}))).toBe('SHOW');
   });
 
   test('a fireworks show with no times at all is a SHOW', () => {
-    expect(isFantawildShow(baseItem({itemName: '烟花表演秀', showTimeList: []}))).toBe(true);
-    expect(isFantawildShow(baseItem({itemName: '烟花表演秀', showTimeList: undefined, featureList: undefined}))).toBe(true);
+    expect(fantawildEntityType(baseItem({itemName: '烟花表演秀', showTimeList: []}))).toBe('SHOW');
+    expect(fantawildEntityType(baseItem({itemName: '烟花表演秀', showTimeList: undefined, featureList: undefined}))).toBe('SHOW');
   });
 
   test('a fireworks show with discrete times is still a SHOW', () => {
-    expect(isFantawildShow(baseItem({itemName: '烟花表演秀', showTimeList: ['20:00', '21:00']}))).toBe(true);
+    expect(fantawildEntityType(baseItem({itemName: '烟花表演秀', showTimeList: ['20:00', '21:00']}))).toBe('SHOW');
   });
 
-  test('the name wins over the all-day-window rule for a live-performance item', () => {
-    expect(isFantawildShow(baseItem({
+  test('the name wins for a live-performance item in an all-day window', () => {
+    expect(fantawildEntityType(baseItem({
       itemName: '烟花表演秀', showTimeList: ['09:30-21:00'], featureList: ['真人表演'],
-    }))).toBe(true);
+    }))).toBe('SHOW');
   });
 
   test.each([
@@ -55,7 +54,7 @@ describe('isFantawildShow: fireworks', () => {
     ['with a trailing filler', '烟花表演秀\u3164'],
     ['inside a longer title', '梦幻之夜·焰火盛典'],
   ])('is recognised by name: %s', (_label, itemName) => {
-    expect(isFantawildShow(baseItem({itemName, showTimeList: ['19:30-20:00']}))).toBe(true);
+    expect(fantawildEntityType(baseItem({itemName, showTimeList: ['19:30-20:00']}))).toBe('SHOW');
   });
 
   test.each([
@@ -71,12 +70,12 @@ describe('isFantawildShow: fireworks', () => {
     ['smoke only', '烟雾森林'],
     ['an empty name', ''],
   ])('is not recognised by name: %s', (_label, itemName) => {
-    expect(isFantawildShow(baseItem({itemName, showTimeList: ['09:30-17:00']}))).toBe(false);
-    expect(isFantawildShow(baseItem({itemName, showTimeList: []}))).toBe(false);
+    expect(fantawildEntityType(baseItem({itemName, showTimeList: ['09:30-17:00']}))).toBe('ATTRACTION');
+    expect(fantawildEntityType(baseItem({itemName, showTimeList: []}))).toBe('ATTRACTION');
   });
 
   test('a missing name does not throw', () => {
-    expect(isFantawildShow(baseItem({itemName: undefined as unknown as string, showTimeList: ['09:30-17:00']}))).toBe(false);
+    expect(fantawildEntityType(baseItem({itemName: undefined as unknown as string, showTimeList: ['09:30-17:00']}))).toBe('ATTRACTION');
   });
 });
 

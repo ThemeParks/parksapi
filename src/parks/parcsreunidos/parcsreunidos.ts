@@ -8,7 +8,7 @@
  * @module parcsreunidos
  */
 
-import {Destination, type DestinationConstructor} from '../../destination.js';
+import type {DestinationConstructor} from '../../destination.js';
 import config from '../../config.js';
 import {http, type HTTPObj} from '../../http.js';
 import {cache, CacheLib} from '../../cache.js';
@@ -16,6 +16,7 @@ import {inject} from '../../injector.js';
 import {destinationController} from '../../destinationRegistry.js';
 import type {Entity, LiveData, EntitySchedule} from '@themeparks/typelib';
 import {constructDateTime, formatInTimezone, shiftDateString} from '../../datetime.js';
+import {QsmartDestination, type QsmartRideIds} from '../../qsmart.js';
 import {decodeHtmlEntities} from '../../htmlUtils.js';
 
 // ============================================================================
@@ -151,7 +152,7 @@ export function mapStayAppAttractionStatus(
  * to register individual parks.
  */
 @config
-class ParcsReunidosDestination extends Destination {
+class ParcsReunidosDestination extends QsmartDestination {
   /** Per-park app ID for establishment endpoint */
   @config
   appId: string = '';
@@ -465,6 +466,7 @@ class ParcsReunidosDestination extends Destination {
       liveData.push(ld);
     }
 
+    await this.addQsmartPrices(liveData);
     return liveData;
   }
 
@@ -483,7 +485,7 @@ class ParcsReunidosDestination extends Destination {
 
     return [{
       id: parkId,
-      schedule: scheduleEntries,
+      schedule: await this.addQsmartPasses(scheduleEntries),
     } as EntitySchedule];
   }
 
@@ -739,6 +741,57 @@ class ParcsReunidosDestination extends Destination {
 // Park Subclasses
 // ============================================================================
 
+/** Rides sold with a fast lane: ride id in the web shop to entity id. */
+const MOVIE_PARK_QSMART_RIDES: QsmartRideIds = {
+  '613bf39d-370b-4f1b-a175-e5636ff149f4': '127167', // Adventure Tour
+  'd92b74a5-8678-4bdd-a2f0-a5a2b6f9b5f6': '127170', // Zuma's Zoomers
+  '85a46c4a-2359-43c1-a622-9ae2ae423e57': '127171', // Skye's High Flyer
+  '66f19b82-f2d1-44a2-9f73-c518196c3cd2': '127172', // SpongeBob Splash Bash
+  '8524bcfa-ac83-42eb-b026-349085065b26': '127173', // Sea Swing
+  '5e03b14c-0e20-476e-bbe3-88f984f1544d': '127175', // Rescue 112
+  'db99f653-c899-4c0b-b7df-96d0cf43992b': '127176', // Pier Side Carousel
+  '296f40b0-2a57-4b52-ad44-270bf301f402': '127177', // Santa Monica Wheel
+  '007dcb36-a711-4780-af0e-520648280e3d': '127181', // Backyardigans Mission to Mars
+  '4e102974-6255-4791-a6c9-c2b0b69ecff8': '127182', // Avatar Air Glider
+  '9d37f2f6-c419-41f6-9cf5-a04cea990388': '127183', // Splat-O-Sphere
+  '8aa09f17-16d3-44b1-b4ce-bb7f7b22256c': '127184', // Stormy Cruise
+  'e4311e84-232d-445b-bdd6-6f078b13f3d8': '127187', // Area 51 - Top Secret
+  '88af5c65-f1aa-48cd-a960-283de15e8c10': '127188', // Star Trek™: Operation Enterprise
+  'ea00406a-800e-43e7-840b-a60c68d4bedc': '127189', // The High Fall
+  '511868ff-6c8b-42c4-912b-3f4b024046f4': '127190', // The Bandit
+  'aaa39470-4e31-40ba-bf47-55383ff59e32': '127191', // Van Helsing's Factory
+  '9edaaca0-f5af-4a73-a660-183802ec1f94': '127192', // Side Kick
+  '28332bc9-ae72-4148-b431-eff35fd5a402': '127193', // Crazy Surfer
+  'ba4bf806-7600-4700-8436-03ff91250548': '127194', // Excalibur - Secrets of the Dark Forest
+  'a8f9fc15-0530-4353-b856-6ad89f1f9fcd': '127195', // Dora’s Big River Adventure
+  'c268616e-0715-4899-b7ef-dcf0942496c1': '127196', // Ghost Chasers
+  'af539fe1-50c5-44f8-b7dd-471e6cce1471': '127197', // NYC Transformer
+  '4ebfc62b-24a4-4c09-8c0b-fca7d48f0344': '127198', // Time Riders
+  '5d6012a3-1f14-4494-a033-334c1b61ce77': '127199', // Jimmy Neutron’s Atomic Flyer
+  'a8511478-3d27-4ed5-b137-74b2caadeef2': '127200', // Fairy World Spin
+  '403020ec-7f3a-4cf1-af3f-463ddb96272e': '313427', // Movie Park Studio Tour
+  '907dc410-e875-4e91-9109-b67c684bc2a3': '360931', // Iron Claw
+  '1431e8e6-b347-465e-870e-cd383de9dc8d': '638523', // Teenage Mutant Ninja Turtles: License to Drive
+  '90197659-d902-4f3b-9b36-a45e73c83090': '942572', // Journey to the Forbidden Chamber
+};
+
+/** Products in the web shop that are not a fast lane for a ride. */
+const MOVIE_PARK_QSMART_IGNORE = [
+  // Haunted houses and shows.
+  '01730205-1f1d-4664-a3f1-c77cb6e40251', // Hell House
+  '112ace80-56d2-4b40-933a-2f4e65b38f99', // PHOBIA – The Live Horror Game Show
+  '1357550d-2fca-42e2-953e-1ea01eb87321', // The Slaughterhouse
+  '20f39a01-438e-4119-8075-af5d787e8ecb', // Murder Museum
+  '29483c09-b09d-4bd1-95c7-285bd9cd7969', // A Quiet Place
+  '76414b8f-ec5a-4684-9e43-870b47f96442', // Blood Moon Trailer Park
+  '8a2bb30a-e4fa-497f-9db3-3c2f02d4c7cd', // Unhallowed 2 Show
+  '91873225-47b6-4014-995a-6f7cc39aabfc', // Jason Universe
+  'ccbdb821-2479-4f91-b87b-76c602e9f929', // Final Stop
+  'e2006c5a-dab0-479b-81c8-54546ffce96f', // Circus of Freaks - Welkom bij de nieuwe show
+  'e2d33be1-6b62-468e-bae7-e01ad0741f39', // Hostel
+  'e46048a9-002c-41a0-8a54-95ed28117c78', // Ahoj-Brause Horror Lab
+];
+
 /**
  * Movie Park Germany - Bottrop, Germany
  */
@@ -748,8 +801,47 @@ export class MovieParkGermany extends ParcsReunidosDestination {
     super(options);
     this.timezone = 'Europe/Berlin';
     this.addConfigPrefix('MOVIEPARKGERMANY');
+    this.qsmartName = 'Speedy Pass';
+    this.qsmartRides = MOVIE_PARK_QSMART_RIDES;
+    this.qsmartIgnore = MOVIE_PARK_QSMART_IGNORE;
   }
 }
+
+/** Rides sold with a fast lane: ride id in the web shop to entity id. */
+const BOBBEJAANLAND_QSMART_RIDES: QsmartRideIds = {
+  '221b6d73-59f3-4caa-9af0-e7c1f1b98b12': '177832', // El Paso
+  'a8446aec-8e62-4588-b619-ae4b17cd4ba5': '177839', // Reuzenrad
+  '53744f09-5168-4786-8b5e-2bc33ba42b2f': '177841', // King Kong
+  '35d54144-4f5c-484e-bd1e-2999c73a50ef': '177846', // Wild Water Slide
+  '200fc50c-073e-4a08-81e7-85caf5fceee0': '177847', // Oki Doki
+  '334cc6ae-3e8a-4e77-a824-cc73157a47c1': '177849', // Kettingmolen
+  '0c7b2ba6-9b80-4e3b-84a8-9933af537fc0': '177850', // Terra Magma
+  'a4b6cace-d31e-4de3-9c21-8ab29dc4144c': '177851', // Bob Express
+  'd232696f-56a4-48cf-82a9-98bd4264f8cd': '177854', // Dreamcatcher
+  'ff4573c0-2e8f-40e7-a4d8-8fa6d63b153c': '177855', // Fury
+  '39a17bc3-ac3b-45ef-9070-3e9727ebbf81': '177857', // Revolution
+  'c640eb03-f0d6-463c-90b4-4ef00007df20': '177858', // Typhoon
+  '89db572b-9c0f-47ad-9507-f4a7bc8fefea': '177859', // Sledge Hammer
+  '73d82281-af11-491b-afba-8470c203b5c3': '177860', // Speedy Bob
+  '67f95748-1b92-42b5-8668-3a0029a6d491': '177861', // Naga Bay
+  '5e63478d-b16d-4a53-9931-eadd9928f360': '177862', // El Rio
+};
+
+/** Products in the web shop that are not a fast lane for a ride. */
+const BOBBEJAANLAND_QSMART_IGNORE = [
+  // Haunted houses.
+  '3e7de4fc-c205-4386-8090-e8e7acbb64d0', // Next of Kin
+  '43a28424-6e08-4358-81a2-f2d36832565d', // Yummy | Met versnelde toegang
+  '4f0f1ad5-259a-41ec-8079-78f985277c77', // Texas Butcher | Met versnelde toegang
+  '8fb86ae3-4c93-41a9-9b37-529da2b391fa', // Monastery | Met versnelde toegang
+  'aed8b9e2-929b-4778-85fb-7168baf817b0', // Wrecked
+  'baec7d99-7d35-4782-95c3-296e80d45b0a', // Bazaar Bizarre | Met versnelde toegang
+  'c77d8d58-b681-4d16-8319-75b20f75c7a1', // Alice In Horrorland
+  // Passes for the haunted houses only.
+  '4e1655ca-7eef-4f18-ad61-1ae9462d09c7', // Horror Speedy Pass: 2 Spookhuizen
+  'daac1333-8643-4871-8541-4a34bb7f3097', // Horror Speedy Pass: 3 Spookhuizen
+  '9f1ac037-8d0a-49c4-97ae-dbfb37092356', // Horror Speedy Pass: 6 Spookhuizen
+];
 
 /**
  * Bobbejaanland - Lichtaart, Belgium
@@ -760,6 +852,9 @@ export class Bobbejaanland extends ParcsReunidosDestination {
     super(options);
     this.timezone = 'Europe/Brussels';
     this.addConfigPrefix('BOBBEJAANLAND');
+    this.qsmartName = 'Speedy Pass';
+    this.qsmartRides = BOBBEJAANLAND_QSMART_RIDES;
+    this.qsmartIgnore = BOBBEJAANLAND_QSMART_IGNORE;
   }
 }
 
@@ -1140,6 +1235,49 @@ export class Mirabilandia extends ParcsReunidosDestination {
   }
 }
 
+/** Rides sold with a fast lane: ride id in the web shop to entity id. */
+const PARQUE_DE_ATRACCIONES_QSMART_RIDES: QsmartRideIds = {
+  'a9b0d370-c326-42d6-a902-0eda17a647ba': '117260', // Los Rápidos
+  'd05c3384-6128-49dc-a8fb-c129cec1725c': '117464', // La Jungla
+  'f257b335-fc41-480e-9eb7-f2ecde4270fb': '117465', // Tiovivo
+  'a7696fd9-425b-486e-92a9-7307c9fd1bee': '117467', // Zeppelin
+  '9dff97c9-1bcb-4cbb-8eb1-18cf5e54b663': '117469', // Tifón
+  'ae246720-3d8a-4dff-b3df-1063cdf0a4ab': '117471', // Vértigo
+  '0d73f7b0-6ce3-4a33-9c8e-ddb296483bea': '117472', // TNT - Tren de la Mina
+  '86bcbc9c-b556-4f09-93f4-e30b5035e4e4': '117473', // Aserradero
+  '84ab1f5e-5874-4f5d-a3ad-867395fdf730': '117474', // Los Fiordos
+  '4cb69408-f0b3-457b-a369-b8a51040b8a7': '117475', // Rotor
+  '3552a237-4cff-47d6-a143-cef8ba581fc0': '117476', // Sillas Voladoras
+  '68afc3d2-97c9-468a-abfb-6d04bddbb284': '117478', // Abismo
+  '64555f9a-cc64-4d5d-bf31-5035f1471e95': '117479', // Lanzadera
+  '9123f2bd-fd93-468f-9991-18191178d9e0': '117480', // Tornado
+  'ae6e88d4-88ff-490d-ab26-a2aae6f75b83': '117481', // Star Flyer
+  'd4075c12-3b0d-43e1-b28f-aa3b1f88e8ac': '117482', // Top Spin
+  '56031f0e-94bf-4d73-be0f-6c92f538d88e': '117483', // La Máquina
+  '11ddbad5-3534-48f2-ad13-0841a1eca62a': '117484', // Tarántula
+  '81d5c40d-c414-471a-9e33-2a0ece8142b3': '117485', // Patrulla Canina
+  '8dfef6d6-8f54-4098-b919-206988a8e529': '117486', // Splash Bash
+  'ea68fe8e-5684-4e94-b08a-91472448eeb7': '117487', // Hero Spin
+  '1bc155ad-a973-4032-97a2-00c65ad70a39': '117488', // Nickelodeon Express
+  'e3de6c81-ae75-4775-af85-f385cab63744': '117493', // Padrinos Voladores
+  '5bab3025-5f95-48a2-81f2-74dbdaa72a15': '117494', // La Aventura de Dora
+  '9b638613-c3e1-4772-bef8-116391b1ec72': '117495', // Magneto de Jimmy Neutron
+  '5f5853ed-bf0b-46fb-8783-1b0f9bc73eee': '117496', // Cazamedusas de Patricio
+};
+
+/** Products in the web shop that are not a fast lane for a ride. */
+const PARQUE_DE_ATRACCIONES_QSMART_IGNORE = [
+  // Haunted houses.
+  '018ab8f0-d626-4d33-90c4-07486723e461', // El Templo de Shanarkay
+  '3e49057a-b0d8-4978-bdef-fb5270d63d62', // La Piramide Maldita
+  '9749d2de-a71a-4f13-8110-c926be5f7422', // El viejo caserón
+  'de021fb4-fb58-437b-b8e7-a9d7e0e07488', // El Castillo Misterioso
+  'e13ef85c-4d32-41a4-9220-db5be500471d', // Nosferatu
+  'ec05a6ff-dd7e-4522-99c1-0f706c4eb9ef', // Un Laboratorio Muy Loco
+  // Passes for the haunted houses only.
+  '32b71615-9f7b-4da9-8e0f-752b460a57f2', // Pack 3 Pasajes del Terror
+];
+
 /**
  * Parque de Atracciones Madrid - Madrid, Spain
  */
@@ -1149,8 +1287,66 @@ export class ParqueDeAtraccionesMadrid extends ParcsReunidosDestination {
     super(options);
     this.timezone = 'Europe/Madrid';
     this.addConfigPrefix('PARQUEDEATRACCIONESMADRID');
+    this.qsmartName = 'Speedy Pass';
+    this.qsmartRides = PARQUE_DE_ATRACCIONES_QSMART_RIDES;
+    this.qsmartIgnore = PARQUE_DE_ATRACCIONES_QSMART_IGNORE;
   }
 }
+
+/** Rides sold with a fast lane: ride id in the web shop to entity id. */
+const PARQUE_WARNER_QSMART_RIDES: QsmartRideIds = {
+  'aa82aab8-59c0-4415-9e02-4b4554891f17': '106996', // Academia de pilotos Baby Looney Tunes
+  '6dd2db10-f59c-4bf3-80d2-a87b90a0832e': '107000', // Cine Tour
+  '771190e2-e5c9-40ea-9bd7-79109446fb48': '107001', // La Aventura de Scooby-Doo
+  '56f3db08-26f7-4677-b59b-31e77073545d': '107003', // ¡A Toda Máquina!
+  'a5ce515c-366e-45cf-a3da-6cb3f50024f5': '107004', // Looney Tunes Correo Aéreo
+  '797e4fb6-615c-4a1f-9082-6c5b22eb4c84': '107006', // La Captura de Gossamer
+  'f8f2aa7c-2168-4c7a-918a-412067f8fbd3': '107010', // Cartoon Carrousel
+  '75b9070a-beda-4c0e-89f7-cbd83e9f6adb': '107014', // Correcaminos Bip Bip
+  'b988f5e7-4c8c-4fa6-a715-b1558c1f5e79': '107015', // Hotel Embrujado
+  '2c291a26-410c-49f1-9960-bfd67327abbe': '107016', // Tom & Jerry Picnic en el Parque
+  '3fd7f562-2db8-4d89-aa25-e25b69703b92': '107017', // OSO YOGUI
+  '598131ad-e132-4c08-b2fc-927cce6fb33b': '107018', // Los Carros de la Mina
+  'dc04a2aa-dd03-46a4-9f1e-2b1214d4cf9b': '107020', // The Joker Coches de Choque
+  'a991fd27-4b7c-4081-b848-3d8c4deb66b0': '107043', // Cataratas Salvajes
+  '8ba2ab71-1417-4d78-a20e-31570bb5f10c': '107044', // Río Bravo
+  'b35f5840-c937-43c5-a87d-827407110bec': '107045', // Mr. Freeze Fábrica de Hielo
+  'f44c8857-b3be-4de8-9933-7e44b704ab31': '107046', // Rápidos ACME
+  'bd4b401e-9895-423a-a2e6-4b1c90bbc690': '107048', // Superman™: Atracción de Acero
+  '9a030b31-37b0-456c-90d0-48ce56182aab': '107049', // Coaster Express
+  'ff4d405c-e919-4219-9b4d-377ac0c023dd': '107050', // Shadows of Arkham
+  '0be0d53c-b7cf-44fb-bb1f-be40bfbe9194': '107051', // La Venganza del Enigma
+  '488c1ade-7a26-435a-a2f8-e2c18b11f744': '107052', // Lex Luthor Invertraton
+  '912effc6-6520-4679-a7c4-2e560185ab8e': '375413', // Batman Gotham City Escape
+  'ecd647af-8d6d-4d48-9e66-9ed7dd16c0a0': '423415', // Stunt Fall
+};
+
+/** Products in the web shop that are not a fast lane for a ride. */
+const PARQUE_WARNER_QSMART_IGNORE = [
+  // Haunted houses, Christmas activities and shows.
+  '318b8035-1006-4cec-ab92-45580f255856', // [HSN] LA MALDICIÓN DE RÍO BRAVO
+  '3f2b0512-6ca9-4e8b-81e8-2dd250f7112e', // CRIME ALLEY: NIGHT OF CHAOS
+  '6104eab7-b99e-4ea7-ac50-08644c11fa7f', // [HSN] CRIME ALLEY: NIGHT OF CHAOS
+  '781dca88-ba71-4ae1-bb9d-e33b5b55aefb', // [HSN] EXPEDIENTES WARREN
+  '7dc72db5-816a-4a8b-ba3f-a5197a421f6f', // [HSN] THE HUNT CLUB
+  '9adb5f7c-8377-4178-9afa-c5e92a003fc8', // IT EXPERIENCE
+  '9e6facbe-787a-45fa-b257-563544cb1fd8', // [HSN] LA MONJA
+  '9effdd73-9cde-4df5-92c5-754b178b3bbc', // LA MONJA
+  'a64f63df-9782-46f5-a0a3-c365ce3c3d31', // [HSN] LA LLORONA
+  'baa9e00b-c64b-44a3-a55d-44f5c14ec951', // EXPEDIENTES WARREN
+  'dfe7eaf3-1a49-40b4-9097-1cf1b687cee6', // [HSN] ARKHAM
+  'f8977044-e94a-4ac1-9b5f-f780523b7307', // [HSN] IT EXPERIENCE
+  '3e0b25bc-4d81-4195-8f4e-fc35b67e457f', // El taller de Papá Noel
+  'bf6a242c-cce0-4b30-ad6f-e86e7e4d4871', // ACME Factory: Christmas Candies
+  'f1f5e9b1-5326-4e83-8a68-dabb6960d3b5', // Los Reyes Magos
+  'be6966f8-ad38-451b-88af-9b054db9e678', // Looney Tunes: Dance Festival
+  '5bfe08b4-d20c-43e5-8a46-c404562f1ddb', // Justice League: Rise of the Penguin
+  '2f141a09-94be-48db-b8a2-9b143c1aa287', // The Santa's Magical Bell
+  'eb50506f-527e-42e2-80d5-8cb5535367c2', // El Reino de Cristal
+  '8a216b87-2fd2-488e-87b3-9161e7eb44b4', // DC Super-Villains Stunt Show
+  // Passes for the haunted houses only.
+  '1ae0a966-3b08-4eb9-ab81-073b12305d85', // PACK HSN - TODOS LOS PASAJES
+];
 
 /**
  * Parque Warner Madrid - Madrid, Spain
@@ -1161,6 +1357,9 @@ export class ParqueWarnerMadrid extends ParcsReunidosDestination {
     super(options);
     this.timezone = 'Europe/Madrid';
     this.addConfigPrefix('PARQUEWARNERMADRID');
+    this.qsmartName = 'Pase Correcaminos';
+    this.qsmartRides = PARQUE_WARNER_QSMART_RIDES;
+    this.qsmartIgnore = PARQUE_WARNER_QSMART_IGNORE;
   }
 }
 

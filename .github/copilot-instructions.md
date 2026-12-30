@@ -72,7 +72,7 @@ The `HTTPObj`/`Entity`/`LiveData`/`EntitySchedule` types from `@themeparks/typel
 
 ### 6. Throwing inside cached/wrapped methods is fine
 
-Methods decorated with `@cache`, `@reusable`, or that go through `CacheLib.wrap` are expected to throw on auth failures, missing config, or upstream errors. The framework handles propagation. **Do not suggest wrapping these in try/catch unless there is a specific recovery path** that makes sense (e.g. `EMAIL_NOT_FOUND` → fall back to sign-up).
+Methods decorated with `@cache`, `@reusable`, or that go through `CacheLib.wrap` are expected to throw on auth failures, missing config, or upstream errors. The framework handles propagation. **Do not suggest wrapping these in try/catch unless there is a specific recovery path** that makes sense (e.g. `EMAIL_NOT_FOUND` → fall back to sign-up). The exception is an optional source, such as prices from another host: its failure must be caught so that the wait times still go out (see "Things that **are** worth flagging").
 
 ### 7. Most public-method overrides are forbidden — but `getDestinations()` is the supported exception
 
@@ -170,6 +170,9 @@ When the source API uses localised strings (e.g. `"営業準備中"` / `"Prepari
 - Adding `@config` to a class that already uses `@destinationController`
 - Caching non-JSON-safe types (Set, Map, Date)
 - Missing `addConfigPrefix(...)` call in the constructor
+- A new or more frequent request without an estimate of the requests per day per park in the PR, or optional data that is still requested while no ride is `OPERATING`
+- An optional source (prices, passes, ride state from another host) that can hold up or fail the wait times: no short time limit, retries, or an uncaught error in `buildLiveData()`
+- A failed request that ends up as `AVAILABLE` or as an empty list in the cache. It is unknown: leave the value out
 - Real bugs: off-by-one in loops, unhandled promise rejections, swallowed errors, type coercion that silently corrupts data
 
 ## Test plan for new parks

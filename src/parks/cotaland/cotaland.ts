@@ -150,30 +150,44 @@ export function cotalandEntities(pois: CotalandPoi[], timezone: string): Entity[
   });
 }
 
+/** The shortest block of park hours the park has published: an evening-only session of its winter programme. */
+const MIN_SESSION_MINUTES = 4 * 60;
+
 /**
  * Turn the hours calendar into schedule entries.
  *
- * Every event on this calendar is a block of park hours, titled "Park Open",
- * "PARK OPEN", "Grand Opening" or "F1 Weekend Blackout (Must Have F1 Ticket)".
- * The last is still a full operating day, open to F1 ticket holders only, so it
- * is published as OPERATING with the restriction kept as the description.
- * Anything titled otherwise is skipped with a warning rather than guessed at.
+ * The calendar carries one event per day the park is open, named after whatever
+ * is running that day. Until 2026-11-15 every entry was "Park Open", "PARK
+ * OPEN", "Grand Opening" or "F1 Weekend Blackout (Must Have F1 Ticket)". From
+ * 2026-11-20 every entry is named after the winter programme, "Peppermint in
+ * the Park". The blackout day is still a full operating day, open to F1 ticket
+ * holders only, so a restriction in the title is kept as the description.
+ *
+ * An entry is a block of park hours when it opens the park by name, or when it
+ * lasts as long as a park session. One that closes the park by name, or a short
+ * one under another name (a fireworks show), is skipped with a warning rather
+ * than guessed at.
  */
 export function cotalandScheduleEntries(events: CotalandCalendarEvent[], timezone: string): ScheduleEntry[] {
   const entries: ScheduleEntry[] = [];
   const parse = (value: string) => value?.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
+  // Read on the park's own clock, so a session is as long as the calendar says across a daylight-saving change.
+  const clockMinutes = (date: string, time: string) => Date.parse(`${date}T${time}:00Z`) / 60_000;
 
   for (const event of events) {
     const title = cleanText(event.title);
-    const isBlackout = /\bblackout\b/i.test(title);
-    if (!isBlackout && !/\bopen(ing)?\b/i.test(title)) {
-      console.warn(`[COTALAND] Unrecognised hours calendar entry "${title}" (${event.start_date}), skipped`);
-      continue;
-    }
     const start = parse(event.start_date);
     const end = parse(event.end_date);
     if (event.all_day || !start || !end) {
       console.warn(`[COTALAND] Hours calendar entry "${title}" has no usable times (${event.start_date} - ${event.end_date}), skipped`);
+      continue;
+    }
+
+    const opensPark = /\bopen(ing)?\b/i.test(title);
+    const closesPark = /\bclosed\b/i.test(title);
+    const lastsASession = clockMinutes(end[1], end[2]) - clockMinutes(start[1], start[2]) >= MIN_SESSION_MINUTES;
+    if (!opensPark && (closesPark || !lastsASession)) {
+      console.warn(`[COTALAND] Hours calendar entry "${title}" (${event.start_date}) is not a block of park hours, skipped`);
       continue;
     }
 
@@ -307,7 +321,8 @@ export class Cotaland extends Destination {
     return feed.data;
   }
 
-  @cache({ttlSeconds: 43200})
+  // Versioned: an empty list stored under the title-only rule must not outlive it.
+  @cache({ttlSeconds: 43200, cacheVersion: 2})
   async getScheduleEntries(): Promise<ScheduleEntry[]> {
     const today = formatDate(new Date(), this.timezone);
     const endDate = shiftDateString(today, this.scheduleDays - 1);
@@ -318,7 +333,15 @@ export class Cotaland extends Destination {
       events.push(...(body?.events ?? []));
       if (page >= (body?.total_pages ?? 1)) break;
     }
-    return cotalandScheduleEntries(events, this.timezone);
+
+    const entries = cotalandScheduleEntries(events, this.timezone);
+    // No entries at all is a park with nothing published. Entries with no hours
+    // among them is a calendar this module no longer understands, and an empty
+    // list would read as "shut all day", exactly as a closed park does.
+    if (events.length && !entries.length) {
+      throw new Error(`COTALAND: ${events.length} hours calendar entries, none with hours (first: "${cleanText(events[0].title)}", ${events[0].start_date})`);
+    }
+    return entries;
   }
 
   async getDestinations(): Promise<Entity[]> {

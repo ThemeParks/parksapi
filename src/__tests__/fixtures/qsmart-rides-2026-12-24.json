@@ -1,0 +1,1236 @@
+{
+  "parc-asterix": {
+    "rides": {
+      "030c17a9-5ee6-4357-b386-52cb1ae19729": "Le Défi de César",
+      "081bb8d6-edfe-42c9-9277-ab56d486e493": "L'Hydre de Lerne",
+      "0853ad1f-bf55-4870-9d41-e9fc8c129d0e": "Cétautomatix - Accessibilité",
+      "1dbe8b51-3e6b-486d-be4a-f792dce1cc2f": "MAISON HANTEE: LA COLERE D’ANUBIS",
+      "1fbeb7fc-e218-4c9b-9818-d1093c072e35": "Goudurix",
+      "28f65ddb-3472-43c1-9c4c-fc42b35de286": "Le Vol d'Icare",
+      "2e1c7c38-77c0-401b-8424-897ff8828d87": "Trace du Hourra",
+      "34222922-23be-484f-b94f-f209b50e113a": "Toutatis - Accessibilité",
+      "3df9907b-d0ea-4db0-93b9-7063ab3c4952": "Cétautomatix",
+      "4872a4c1-18d4-45ef-8c43-7d403f034c07": "La Revanche des Pirates",
+      "4c18a0c4-f5ff-4262-b12c-32756b30f180": "MAISON HANTÉE: La Forêt Sans Retour",
+      "4d5e6e75-287c-479a-ac27-75b24f742da9": "Le Cheval de Troie",
+      "4f2134ce-0128-413e-9e29-54768255cb9f": "Les Espions de César",
+      "50a48270-3de1-4c4b-b5b5-1b4511f5348e": "La Descente du Nil",
+      "619ce78a-ca1e-41c3-a7d2-510b7f08e15d": "Toutatis",
+      "62ec19f4-b3ac-4976-aa03-0dc61af7eb9c": "Tonnerre 2 Zeus",
+      "6bbb6ea6-0a85-46c5-ae54-914295dc3f95": "Nationale 7",
+      "7313b2a3-7be7-404d-b958-d22976c05348": "Les Chaises Volantes",
+      "78d17e54-76a0-444a-987f-ad3d5e9aa09e": "DO NOT USE",
+      "7a263c4a-e646-4329-bdaa-23e79a044b20": "Romus et Rapidus",
+      "7f5f2caf-39d9-441d-bba2-9b1d586159a3": "SOS Numérobis",
+      "90b48c18-323d-46bf-8577-ac21aa6dd3ad": "Metamorphosis",
+      "9f10f9bd-656b-4428-9d3e-38b3279dc7b4": "MAISON HANTEE: LE TOMBEAU DE DIEUX",
+      "a20c8df5-6fb6-449a-a4f6-5245e5ad3336": "Pégase Express",
+      "aef3ad0b-41b4-4c49-bc66-0af7969e3fc2": "MAISON HANTEE: LA MAISON DE LA PEUR",
+      "b095cb7e-2e50-4490-a82b-780491454c5c": "Cinéma 4D: Attention Menhir!",
+      "b315d22c-ff37-4da4-b0b4-33b2c2699ad6": "Discobélix",
+      "c746bdf8-ed18-4b51-815c-a294ed095830": "MAISON HANTEE: Les Enfers de Pompéi",
+      "d618d6be-f88a-4886-b95f-9871f515329c": "MAISON HANTEE: NONLE TOMBEAU DE DIEUX - Nocturne",
+      "d6545906-ffa0-4553-8ea1-a0e2682f8174": "Oziris",
+      "da28ccf4-57ec-4dac-b539-d44430df4d36": "MAISON HANTEE: MISSION PERDUE",
+      "de660fb4-9acf-4ce6-ae68-54d477a6a655": "La Galère",
+      "ecb71274-6cc0-4ccc-af2b-345478e0afa4": "NOCTURNE: Les Enfers de Pompéi",
+      "ed7caef3-4658-4f53-ac75-0b5c0fc63c84": "Menhir Express",
+      "f05a3a8f-3dc9-4dee-a2d5-3f2d0dd60c3c": "La Tour de Numérobis",
+      "f13a85b8-54a7-48dd-9857-7c4fbff02c27": "Zeus en marche arrière !",
+      "f1dc653a-9224-413c-bffd-34bcb51a9504": "Epidemais Croisière",
+      "f9765915-ba0b-4d0f-baa7-5effdfae9cd7": "MAISON HANTEE : LES CATACOMBES"
+    },
+    "entities": {
+      "31303": [
+        "Romulus and Rapidus",
+        "Romus et Rapidus"
+      ],
+      "31304": [
+        "SOS Hieroglyphix",
+        "SOS Tournevis"
+      ],
+      "31306": [
+        "Caesar's Carousel",
+        "Le Carrousel de César"
+      ],
+      "31307": [
+        "Caesar's Spies",
+        "Les Espions de César"
+      ],
+      "31308": [
+        "Ekonomikrisis Cruises",
+        "Epidemaïs Croisières"
+      ],
+      "31309": [
+        "A River in Ilia"
+      ],
+      "31310": [
+        "The Mini Storm",
+        "La Petite Tempête"
+      ],
+      "31311": [
+        "Icarus's Flight",
+        "Le Vol d'Icare"
+      ],
+      "31312": [
+        "The Hydra of Lerna",
+        "L'Hydre de Lerne"
+      ],
+      "31316": [
+        "The Trojan Horse",
+        "Le Cheval de Troie"
+      ],
+      "31317": [
+        "The Galley",
+        "La Galère"
+      ],
+      "31319": [
+        "The Mini Train",
+        "Le Petit Train"
+      ],
+      "31320": [
+        "The Mini Flying Chairs",
+        "Les Petites Chaises Volantes"
+      ],
+      "31321": [
+        "Ace Flying Squadron",
+        "L'Escadrille des As"
+      ],
+      "31323": [
+        "Mini Bumper Chariots"
+      ],
+      "31324": [
+        "Enigmatix",
+        "Enigmatix"
+      ],
+      "31325": [
+        "Aerodynamix",
+        "Aérodynamix"
+      ],
+      "31326": [
+        "Laundromatix",
+        "Lavomatix"
+      ],
+      "31327": [
+        "Hydrolix"
+      ],
+      "31328": [
+        "Inthamix",
+        "Etamine"
+      ],
+      "31356": [
+        "Thunder 2 Zeus",
+        "Tonnerre 2 Zeus"
+      ],
+      "31357": [
+        "Justforkix",
+        "Goudurix"
+      ],
+      "31358": [
+        "The \"Hurrah\" Trail",
+        "La Trace du Hourra"
+      ],
+      "31359": [
+        "Mini Dragon Ships",
+        "Les Petits Drakkars"
+      ],
+      "31360": [
+        "Osiris Convolvulis",
+        "OzIris"
+      ],
+      "31361": [
+        "The Pirate's Revenge - The Big Splash",
+        "La revanche des pirates - Le Grand Splatch"
+      ],
+      "31362": [
+        "The Cauldrons",
+        "Les Chaudrons"
+      ],
+      "31363": [
+        "The Menhir Express",
+        "Menhir Express"
+      ],
+      "31364": [
+        "Discobelix",
+        "Discobélix"
+      ],
+      "31365": [
+        "Getafix Play Area",
+        "Aire de Jeux Panoramix"
+      ],
+      "31366": [
+        "Little Oaks Play Area",
+        "Aire de Jeux du Petit Chêne"
+      ],
+      "31367": [
+        "The Pegasus Express",
+        "Pégase Express"
+      ],
+      "31368": [
+        "The Wrath of Anubis Haunted House"
+      ],
+      "31372": [
+        "Beware Menhirs!",
+        "Attention Menhir !"
+      ],
+      "31373": [
+        "The Asterix Adventure",
+        "L'Aventure Astérix"
+      ],
+      "31375": [
+        "Viking Ice Rink",
+        "Patinoire Viking"
+      ],
+      "31376": [
+        "The Golden Boar Playground",
+        "Aire de jeux du Sanglier d'Or"
+      ],
+      "31377": [
+        "By Toutatis!",
+        "Toutatis"
+      ],
+      "31378": [
+        "Gyrotechnix",
+        "Chez Gyrofolix"
+      ],
+      "31380": [
+        "The Enchanting Gardens of Father Christmas",
+        "Les jardins merveilleux du Père Noël"
+      ],
+      "31383": [
+        "The Tower of Edifis",
+        "La tour de Numérobis"
+      ],
+      "31385": [
+        "The Infernal Cauldrons"
+      ],
+      "31386": [
+        "Obelix's Slide",
+        "La Glissade d'Obélix"
+      ],
+      "31387": [
+        "Fulliautomatix",
+        "Cétautomatix"
+      ],
+      "31388": [
+        "The Flight of Ibis",
+        "L'Envol d'Ibis"
+      ],
+      "31389": [
+        "The Descent of the Nile",
+        "La Descente du Nil"
+      ],
+      "34631": [
+        "The Forest of No Return"
+      ]
+    },
+    "sold": [
+      "62ec19f4-b3ac-4976-aa03-0dc61af7eb9c",
+      "d6545906-ffa0-4553-8ea1-a0e2682f8174",
+      "619ce78a-ca1e-41c3-a7d2-510b7f08e15d",
+      "50a48270-3de1-4c4b-b5b5-1b4511f5348e",
+      "1fbeb7fc-e218-4c9b-9818-d1093c072e35",
+      "b315d22c-ff37-4da4-b0b4-33b2c2699ad6",
+      "3df9907b-d0ea-4db0-93b9-7063ab3c4952",
+      "b095cb7e-2e50-4490-a82b-780491454c5c",
+      "f05a3a8f-3dc9-4dee-a2d5-3f2d0dd60c3c",
+      "2e1c7c38-77c0-401b-8424-897ff8828d87",
+      "a20c8df5-6fb6-449a-a4f6-5245e5ad3336"
+    ],
+    "passes": {
+      "c9e8a18f-2b58-414a-812c-0a9ad8919eca": "Or",
+      "ff5bdb88-f0d5-4668-9e58-518600bfe97f": "Filotomatix",
+      "17c1d620-4b5e-4566-96f9-9ee8237d4ff0": "Argent",
+      "c68b6004-3681-4c2e-acc6-e283176314dd": "Or Première Sensation",
+      "65539d6f-78f5-463e-8538-dc0f8a5e19a5": "Filo Accessibilité - TELEPHONE",
+      "352107eb-4e88-4682-8fbf-a5503773fd44": "Filotomatix Illimité",
+      "3027f88e-522a-4926-a390-9513d2ce4581": "RESERVED Or + Peur",
+      "9e0f8739-c745-4df6-9bf6-c8deeb3aaeda": "RESERVED Peur Nocturne",
+      "8cf5473e-6565-47e5-bbfc-49325d0646b0": "RESERVED Peur",
+      "87095b8a-0dfc-45f0-89aa-d9d3b5756edd": "Aquatix",
+      "fbcc370d-0cbc-4c5e-a97e-c58fd7f0f9d3": "1 Accès Complet PSLP",
+      "33c85f45-419b-4e11-ae9b-bc8ee9fef20f": "Peur Nocturne",
+      "28bc549f-1aca-4d9f-bc35-5a3d5df3d736": "Double Illimité Nocturne",
+      "b5406cce-0546-472b-a391-15a2ddc3bb8e": "Or Nocturne",
+      "ba67f54f-bc47-4f11-87a8-a36d468ce31b": "RESERVED Or + Peur Nocturne",
+      "c5dbec66-89c7-4a7a-b0c2-1e4217c38e53": "Double Illimité",
+      "c8942beb-d8a7-411f-b2b9-2c11909e678f": "Bronze Nocturne",
+      "66486cda-adc4-4f99-95ca-f92ab8f0d46c": "Argent Nocturne",
+      "df4cf5d4-4b6c-49fc-a1e4-f8cb37e21f60": "1 Accès Complet",
+      "f1c4ec92-0e12-4818-b859-970311225ee1": "Illimité Nocturne",
+      "c114afcd-45ec-49d6-8666-980e716a9924": "Or + Peur Nocturne",
+      "ce607037-4100-41e2-b949-75b64324f694": "Or+Peur",
+      "690542ae-238a-4c18-9c0b-e37b9c7ef873": "Peur",
+      "d2875421-7558-44b1-afde-1427983f8662": "Filotomatix Unité",
+      "7c2b28ea-faf7-45f0-8c97-ba7a79699228": "Illimité",
+      "a9260e6a-f675-4d31-9d02-0d649630f463": "Bronze"
+    }
+  },
+  "walibi-holland": {
+    "rides": {
+      "01561b0b-5531-472e-b9fb-1638e8726560": "Drako",
+      "090ca7ed-eb0e-4309-a4da-535b52365a61": "Lost Gravity",
+      "25c04833-1ba9-4c1b-b47f-93ba52cf139c": "G-Force",
+      "2e00b0e0-6c09-48ca-a5f7-7a0ee516ac55": "Eat My Dust",
+      "32d1e6e9-72ef-42a6-8b87-6ee1ed467ff0": "Mini Taxi's",
+      "35b0a4c8-6f3b-4efe-b1c1-e2adb964f759": "Skydiver",
+      "460e803c-6f87-442c-86b6-3cd80280beaf": "Walibi Express",
+      "4b6bcedf-e8ec-43eb-8102-abce2ade6b0e": "Super Swing",
+      "4eb34bad-c90e-465f-a56c-7603227a8284": "Spinning Vibe",
+      "57a20fd3-c73e-493d-bd50-4e2c1a041bbb": "YOY Chill",
+      "616c9546-8bc9-456f-95a8-a8a24e8ba597": "Pavillon de Thé",
+      "66e741c0-afde-4412-b53c-055d731d7d2d": "Bubble Swirl",
+      "69baad55-80e9-46df-96bd-e029c14edda9": "El Rio Grande",
+      "6c764f84-d7a9-42b5-80d2-8620dae42741": "Merrie Go'Round",
+      "6f259cfc-c785-4b53-9482-c9c5dd5cb204": "Cooldown",
+      "73fdf2fe-d89c-4976-ac50-f81278249cfe": "Splash Battle",
+      "78f19957-f416-44f2-b1c1-656f6fd51c58": "The Tomahawk",
+      "877faf2e-4e80-497b-aea3-724aa51b20d2": "YOY Thrill",
+      "87921e27-ed4e-444b-9058-e44128715d21": "Walibi’s World Tour",
+      "982091e8-7d6e-43d2-990f-04c53080df42": "La Grande Roue",
+      "9a0eae38-8e3e-43f3-8d20-e8045d21c8c7": "Goliath",
+      "a3a65011-2039-47d7-a7ca-22cc1bdb65e0": "Wind Seekers",
+      "ad4efafc-1839-45a6-9497-db3e8d0b73a8": "Space Kidz",
+      "b4493081-82a1-4e97-821b-3de6cfbff8bc": "Tequila Taxi's",
+      "b53600b9-f931-44ed-b739-c5440bcfb4d4": "Stunt Flight",
+      "bc62e94e-c9f0-49f4-9456-00b2481e731a": "Le Tour des Jardins",
+      "bd4877a3-0813-459c-ab19-c3c8ac27dfb0": "Walibi’s Shuttle",
+      "cd089a3c-1efd-4cff-b5c2-0a18b17bfaad": "Walibi's Fun Recorder",
+      "da0de7c2-9a61-413b-a583-524f69089dd4": "Los Sombreros",
+      "f6a4d4ee-af00-4b5e-b387-16d6776cc284": "Garage",
+      "e2f673a7-8113-4535-af32-a714662ce7aa": "Untamed",
+      "3ec17cee-773e-4932-804d-3b50db031bb5": "Space Shot",
+      "7d6fa728-5c7c-4e4b-9d5c-9cb8bd38fc1d": "Speed of Sound",
+      "825b9411-2145-449f-b49c-e4e6d0cd83c9": "Xpress: Platform 13",
+      "8f600481-e36f-436e-8101-c06391b24ec6": "Crazy River",
+      "7189c412-4bc2-49d6-99ef-4ee06773ece8": "Condor",
+      "8c3bf7c1-04cc-42e8-8e1b-154373e3d342": "Blast",
+      "61057d6a-2ef1-44af-bf5c-f33ea12ae8aa": "Merlin's Magic Castle",
+      "e483191a-0da5-490b-a8aa-fc9ec2e46637": "Skydiver"
+    },
+    "entities": {
+      "e2f673a7-8113-4535-af32-a714662ce7aa": [
+        "UNTAMED"
+      ],
+      "460e803c-6f87-442c-86b6-3cd80280beaf": [
+        "Walibi Express Station 1"
+      ],
+      "8f600481-e36f-436e-8101-c06391b24ec6": [
+        "Crazy River"
+      ],
+      "f6a4d4ee-af00-4b5e-b387-16d6776cc284": [
+        "Garage"
+      ],
+      "32d1e6e9-72ef-42a6-8b87-6ee1ed467ff0": [
+        "Mini Taxi's"
+      ],
+      "8c3bf7c1-04cc-42e8-8e1b-154373e3d342": [
+        "Blast"
+      ],
+      "da0de7c2-9a61-413b-a583-524f69089dd4": [
+        "Los Sombreros"
+      ],
+      "61057d6a-2ef1-44af-bf5c-f33ea12ae8aa": [
+        "Merlin's Magic Castle"
+      ],
+      "4b6bcedf-e8ec-43eb-8102-abce2ade6b0e": [
+        "Super Swing"
+      ],
+      "b53600b9-f931-44ed-b739-c5440bcfb4d4": [
+        "Stunt Flight"
+      ],
+      "7d6fa728-5c7c-4e4b-9d5c-9cb8bd38fc1d": [
+        "Speed Of Sound"
+      ],
+      "35b0a4c8-6f3b-4efe-b1c1-e2adb964f759": [
+        "Skydiver"
+      ],
+      "616c9546-8bc9-456f-95a8-a8a24e8ba597": [
+        "Pavillon de thé"
+      ],
+      "982091e8-7d6e-43d2-990f-04c53080df42": [
+        "La Grande Roue - Walibi Holland"
+      ],
+      "6f259cfc-c785-4b53-9482-c9c5dd5cb204": [
+        "Cooldown"
+      ],
+      "66e741c0-afde-4412-b53c-055d731d7d2d": [
+        "Bubble Swirl"
+      ],
+      "2e00b0e0-6c09-48ca-a5f7-7a0ee516ac55": [
+        "Eat my Dust"
+      ],
+      "825b9411-2145-449f-b49c-e4e6d0cd83c9": [
+        "Xpress: Platform 13"
+      ],
+      "78f19957-f416-44f2-b1c1-656f6fd51c58": [
+        "The Tomahawk"
+      ],
+      "a3a65011-2039-47d7-a7ca-22cc1bdb65e0": [
+        "Wind Seekers"
+      ],
+      "6c764f84-d7a9-42b5-80d2-8620dae42741": [
+        "Merrie Go'Round"
+      ],
+      "3ec17cee-773e-4932-804d-3b50db031bb5": [
+        "Space Shot"
+      ],
+      "69baad55-80e9-46df-96bd-e029c14edda9": [
+        "El Rio Grande"
+      ],
+      "9a0eae38-8e3e-43f3-8d20-e8045d21c8c7": [
+        "Goliath"
+      ],
+      "57a20fd3-c73e-493d-bd50-4e2c1a041bbb": [
+        "YOY CHILL"
+      ],
+      "877faf2e-4e80-497b-aea3-724aa51b20d2": [
+        "YOY THRILL"
+      ],
+      "73fdf2fe-d89c-4976-ac50-f81278249cfe": [
+        "Splash Battle"
+      ],
+      "ad4efafc-1839-45a6-9497-db3e8d0b73a8": [
+        "Space Kidz"
+      ],
+      "87921e27-ed4e-444b-9058-e44128715d21": [
+        "Walibi's World Tour"
+      ],
+      "bd4877a3-0813-459c-ab19-c3c8ac27dfb0": [
+        "Walibi's Shuttle"
+      ],
+      "01561b0b-5531-472e-b9fb-1638e8726560": [
+        "Drako"
+      ],
+      "cd089a3c-1efd-4cff-b5c2-0a18b17bfaad": [
+        "Walibi's Fun Recorder"
+      ],
+      "090ca7ed-eb0e-4309-a4da-535b52365a61": [
+        "Lost Gravity"
+      ],
+      "25c04833-1ba9-4c1b-b47f-93ba52cf139c": [
+        "G-Force"
+      ],
+      "4eb34bad-c90e-465f-a56c-7603227a8284": [
+        "Spinning Vibe"
+      ],
+      "7189c412-4bc2-49d6-99ef-4ee06773ece8": [
+        "Condor"
+      ],
+      "bc62e94e-c9f0-49f4-9456-00b2481e731a": [
+        "Le Tour Des Jardins"
+      ],
+      "b4493081-82a1-4e97-821b-3de6cfbff8bc": [
+        "Tequila Taxi's"
+      ],
+      "attr_walibi-express-station-2": [
+        "Walibi Express Station 2"
+      ]
+    },
+    "sold": [
+      "e2f673a7-8113-4535-af32-a714662ce7aa",
+      "61057d6a-2ef1-44af-bf5c-f33ea12ae8aa",
+      "7189c412-4bc2-49d6-99ef-4ee06773ece8",
+      "825b9411-2145-449f-b49c-e4e6d0cd83c9",
+      "9a0eae38-8e3e-43f3-8d20-e8045d21c8c7",
+      "8f600481-e36f-436e-8101-c06391b24ec6",
+      "3ec17cee-773e-4932-804d-3b50db031bb5",
+      "e483191a-0da5-490b-a8aa-fc9ec2e46637",
+      "57a20fd3-c73e-493d-bd50-4e2c1a041bbb",
+      "7d6fa728-5c7c-4e4b-9d5c-9cb8bd38fc1d",
+      "090ca7ed-eb0e-4309-a4da-535b52365a61",
+      "8c3bf7c1-04cc-42e8-8e1b-154373e3d342",
+      "69baad55-80e9-46df-96bd-e029c14edda9",
+      "877faf2e-4e80-497b-aea3-724aa51b20d2"
+    ],
+    "passes": {
+      "5fc26d8d-174c-43d0-805d-1ea9b3dab09b": "Regular (Gold Upgrade)",
+      "125b6a96-bc17-4cb7-9bde-bdf659309e4f": "For 1 Person",
+      "ce21168e-f6a4-4592-a427-4754476fb076": "Gold Single",
+      "a74327b8-3f08-4b20-8773-300e766f49c3": "Toegankelijkheidsregeling rood",
+      "8827f4d8-c860-422c-a809-e7dabe552314": "Regular",
+      "ffb28808-8849-4faa-8030-d574fd7de684": "Gold",
+      "caf28f6b-4f32-410c-bc4b-cb7dd73ccd04": "Toegankelijkheidsregeling paars",
+      "d17b8997-2105-4a4b-ab93-aefa9a57733e": "Silver",
+      "d6047ddd-2504-4afb-9ca1-4034cce1debc": "For 3 People",
+      "8582a7f0-3e73-4e32-a348-16fb9fbf35c3": "Max (Gold Upgrade)",
+      "49f63af4-e0ee-4c75-9e9b-872b76428aed": "For 2 People",
+      "e14af1e6-2d8d-44f0-b13d-911aa11cff4b": "Single Shots",
+      "428dca13-2e8b-4c63-9f9d-7ba88028a2af": "Bronze",
+      "7168e8e9-4a4f-460c-8290-def570f7ca1a": "4 Shots"
+    }
+  },
+  "bobbejaanland": {
+    "rides": {
+      "0c7b2ba6-9b80-4e3b-84a8-9933af537fc0": "Terra Magma",
+      "167add0f-5d59-4866-acee-9e0c1cdddc8f": "Mount Mara VR",
+      "200fc50c-073e-4a08-81e7-85caf5fceee0": "Oki Doki",
+      "221b6d73-59f3-4caa-9af0-e7c1f1b98b12": "The El Paso Special",
+      "334cc6ae-3e8a-4e77-a824-cc73157a47c1": "Kettingmolen",
+      "35d54144-4f5c-484e-bd1e-2999c73a50ef": "Wild Water Slide",
+      "39a17bc3-ac3b-45ef-9070-3e9727ebbf81": "Revolution",
+      "3e7de4fc-c205-4386-8090-e8e7acbb64d0": "Next of Kin",
+      "43a28424-6e08-4358-81a2-f2d36832565d": "Yummy | Met versnelde toegang",
+      "4f0f1ad5-259a-41ec-8079-78f985277c77": "Texas Butcher | Met versnelde toegang",
+      "53744f09-5168-4786-8b5e-2bc33ba42b2f": "King Kong",
+      "5e63478d-b16d-4a53-9931-eadd9928f360": "El Rio",
+      "67f95748-1b92-42b5-8668-3a0029a6d491": "Naga Bay",
+      "73d82281-af11-491b-afba-8470c203b5c3": "Speedy Bob",
+      "80a9410d-7c16-4a9e-a39a-d256b2a7c124": "CORP 2.0",
+      "89db572b-9c0f-47ad-9507-f4a7bc8fefea": "Sledge Hammer",
+      "8fb86ae3-4c93-41a9-9b37-529da2b391fa": "Monastery | Met versnelde toegang",
+      "a4b6cace-d31e-4de3-9c21-8ab29dc4144c": "Bob Express",
+      "a8446aec-8e62-4588-b619-ae4b17cd4ba5": "Reuzenrad",
+      "aed8b9e2-929b-4778-85fb-7168baf817b0": "Wrecked",
+      "baec7d99-7d35-4782-95c3-296e80d45b0a": "Bazaar Bizarre | Met versnelde toegang",
+      "c640eb03-f0d6-463c-90b4-4ef00007df20": "Typhoon",
+      "c77d8d58-b681-4d16-8319-75b20f75c7a1": "Alice In Horrorland",
+      "d232696f-56a4-48cf-82a9-98bd4264f8cd": "Dreamcatcher",
+      "ff4573c0-2e8f-40e7-a4d8-8fa6d63b153c": "Fury"
+    },
+    "entities": {
+      "177831": [
+        "Kinderland"
+      ],
+      "177832": [
+        "El Paso"
+      ],
+      "177833": [
+        "Glijbaan"
+      ],
+      "177835": [
+        "Monorail"
+      ],
+      "177836": [
+        "Bootvaart"
+      ],
+      "177837": [
+        "Naiads Waters"
+      ],
+      "177839": [
+        "Reuzenrad"
+      ],
+      "177840": [
+        "Ponyride"
+      ],
+      "177841": [
+        "King Kong"
+      ],
+      "177842": [
+        "Horse Pedalo"
+      ],
+      "177845": [
+        "Banana Battle"
+      ],
+      "177846": [
+        "Wild Water Slide"
+      ],
+      "177847": [
+        "Oki Doki"
+      ],
+      "177849": [
+        "Kettingmolen"
+      ],
+      "177850": [
+        "Terra Magma"
+      ],
+      "177851": [
+        "Bob Express"
+      ],
+      "177852": [
+        "Big Bang"
+      ],
+      "177854": [
+        "Dreamcatcher"
+      ],
+      "177855": [
+        "Fury"
+      ],
+      "177857": [
+        "Revolution"
+      ],
+      "177858": [
+        "Typhoon"
+      ],
+      "177859": [
+        "Sledge Hammer"
+      ],
+      "177860": [
+        "Speedy Bob"
+      ],
+      "177861": [
+        "Naga Bay"
+      ],
+      "177862": [
+        "El Rio"
+      ],
+      "177863": [
+        "Aztek Express"
+      ]
+    },
+    "sold": [
+      "221b6d73-59f3-4caa-9af0-e7c1f1b98b12",
+      "53744f09-5168-4786-8b5e-2bc33ba42b2f",
+      "89db572b-9c0f-47ad-9507-f4a7bc8fefea",
+      "a4b6cace-d31e-4de3-9c21-8ab29dc4144c",
+      "67f95748-1b92-42b5-8668-3a0029a6d491",
+      "73d82281-af11-491b-afba-8470c203b5c3",
+      "a8446aec-8e62-4588-b619-ae4b17cd4ba5",
+      "d232696f-56a4-48cf-82a9-98bd4264f8cd",
+      "ff4573c0-2e8f-40e7-a4d8-8fa6d63b153c",
+      "39a17bc3-ac3b-45ef-9070-3e9727ebbf81",
+      "c640eb03-f0d6-463c-90b4-4ef00007df20"
+    ],
+    "passes": {
+      "daac1333-8643-4871-8541-4a34bb7f3097": "Horror Speedy Pass: 3 Spookhuizen",
+      "c4b292d2-bede-41f9-88d0-b793f4ef2ff2": "Gold",
+      "7a5335cf-002d-432e-86c2-63ce6e86e095": "One Ride",
+      "7af7d495-7b49-44ee-adee-15e01b90f789": "Diamond",
+      "9f1ac037-8d0a-49c4-97ae-dbfb37092356": "Horror Speedy Pass: 6 Spookhuizen",
+      "4e1655ca-7eef-4f18-ad61-1ae9462d09c7": "Horror Speedy Pass: 2 Spookhuizen",
+      "6498257e-4814-4024-a462-8538d3d39325": "Silver",
+      "10c357ef-e3d8-4936-b3f9-48c7880b13fe": "Wintert Speedy Pass"
+    }
+  },
+  "movie-park": {
+    "rides": {
+      "007dcb36-a711-4780-af0e-520648280e3d": "Backyardigans Mission to Mars",
+      "01730205-1f1d-4664-a3f1-c77cb6e40251": "Hell House",
+      "112ace80-56d2-4b40-933a-2f4e65b38f99": "PHOBIA – The Live Horror Game Show",
+      "1357550d-2fca-42e2-953e-1ea01eb87321": "The Slaughterhouse",
+      "1431e8e6-b347-465e-870e-cd383de9dc8d": "Teenage Mutant Ninja Turtles: License to Drive",
+      "20f39a01-438e-4119-8075-af5d787e8ecb": "Murder Museum",
+      "28332bc9-ae72-4148-b431-eff35fd5a402": "Crazy Surfer",
+      "29483c09-b09d-4bd1-95c7-285bd9cd7969": "A Quiet Place",
+      "296f40b0-2a57-4b52-ad44-270bf301f402": "Santa Monica Wheel",
+      "403020ec-7f3a-4cf1-af3f-463ddb96272e": "Movie Park Studio Tour",
+      "4e102974-6255-4791-a6c9-c2b0b69ecff8": "Avatar Air Glider",
+      "4ebfc62b-24a4-4c09-8c0b-fca7d48f0344": "Time Riders",
+      "511868ff-6c8b-42c4-912b-3f4b024046f4": "The Bandit",
+      "5d6012a3-1f14-4494-a033-334c1b61ce77": "Jimmy Neutron Atomic Flyer",
+      "5e03b14c-0e20-476e-bbe3-88f984f1544d": "Rescue 112",
+      "5ec2c0df-0875-4799-af45-15831a44e607": "The Lost Temple",
+      "613bf39d-370b-4f1b-a175-e5636ff149f4": "PAW Patrol Adventure Tour",
+      "66f19b82-f2d1-44a2-9f73-c518196c3cd2": "SpongeBob Splash Bash",
+      "72d305d0-2678-4d96-b581-5849631ca394": "The Curse of Chupacabra",
+      "76414b8f-ec5a-4684-9e43-870b47f96442": "Blood Moon Trailer Park",
+      "8524bcfa-ac83-42eb-b026-349085065b26": "Sea Swing",
+      "85a46c4a-2359-43c1-a622-9ae2ae423e57": "Skye's High Flyer",
+      "88af5c65-f1aa-48cd-a960-283de15e8c10": "Star Trek™: Operation Enterprise",
+      "8a2bb30a-e4fa-497f-9db3-3c2f02d4c7cd": "Unhallowed 2 Show",
+      "8aa09f17-16d3-44b1-b4ce-bb7f7b22256c": "Stormy Cruise",
+      "90197659-d902-4f3b-9b36-a45e73c83090": "Journey to the Forbidden Chamber",
+      "91873225-47b6-4014-995a-6f7cc39aabfc": "Jason Universe",
+      "9d37f2f6-c419-41f6-9cf5-a04cea990388": "Splat-O-Sphere",
+      "9edaaca0-f5af-4a73-a660-183802ec1f94": "Side-Kick",
+      "a8511478-3d27-4ed5-b137-74b2caadeef2": "Fairy World Spin",
+      "a8f9fc15-0530-4353-b856-6ad89f1f9fcd": "Dora’s Big River Adventure",
+      "aa52532f-49aa-4b54-9c08-e53a9d124599": "Madhouse – Insanity Lives Here",
+      "aaa39470-4e31-40ba-bf47-55383ff59e32": "Van Helsing’s Factory",
+      "af539fe1-50c5-44f8-b7dd-471e6cce1471": "NYC Transformer",
+      "ba4bf806-7600-4700-8436-03ff91250548": "Excalibur - Secrets of the Dark Forest",
+      "c268616e-0715-4899-b7ef-dcf0942496c1": "Ghost Chasers",
+      "ccbdb821-2479-4f91-b87b-76c602e9f929": "Final Stop",
+      "d2ac35b2-9703-46e6-8bbc-a0f05cc0bef9": "Secrets of St. Elmo",
+      "d92b74a5-8678-4bdd-a2f0-a5a2b6f9b5f6": "Zuma's Zoomers",
+      "db99f653-c899-4c0b-b7df-96d0cf43992b": "Pier Side Carousel",
+      "dfe571b8-b5c8-43b2-a13b-99d2f7b13631": "Project Ningyo",
+      "e2006c5a-dab0-479b-81c8-54546ffce96f": "Circus of Freaks",
+      "e2d33be1-6b62-468e-bae7-e01ad0741f39": "Hostel",
+      "e4311e84-232d-445b-bdd6-6f078b13f3d8": "Area 51 - Top Secret",
+      "e46048a9-002c-41a0-8a54-95ed28117c78": "Ahoj-Brause Horror Lab",
+      "ea00406a-800e-43e7-840b-a60c68d4bedc": "The High Fall",
+      "f0c7d805-9e1c-4b0e-b43e-349a2880e18d": "Back at the Barnyard Bumpers",
+      "907dc410-e875-4e91-9109-b67c684bc2a3": "Iron Claw"
+    },
+    "entities": {
+      "127167": [
+        "Adventure Tour"
+      ],
+      "127170": [
+        "Zuma's Zoomers"
+      ],
+      "127171": [
+        "Skye's High Flyer"
+      ],
+      "127172": [
+        "SpongeBob Splash Bash"
+      ],
+      "127173": [
+        "Sea Swing"
+      ],
+      "127175": [
+        "Rescue 112"
+      ],
+      "127176": [
+        "Pier Side Carousel"
+      ],
+      "127177": [
+        "Santa Monica Wheel"
+      ],
+      "127181": [
+        "Backyardigans Mission to Mars"
+      ],
+      "127182": [
+        "Avatar Air Glider"
+      ],
+      "127183": [
+        "Splat-O-Sphere"
+      ],
+      "127184": [
+        "Stormy Cruise"
+      ],
+      "127187": [
+        "Area 51 - Top Secret"
+      ],
+      "127188": [
+        "Star Trek™: Operation Enterprise"
+      ],
+      "127189": [
+        "The High Fall"
+      ],
+      "127190": [
+        "The Bandit"
+      ],
+      "127191": [
+        "Van Helsing's Factory"
+      ],
+      "127192": [
+        "Side Kick"
+      ],
+      "127193": [
+        "Crazy Surfer"
+      ],
+      "127194": [
+        "Excalibur - Secrets of the Dark Forest"
+      ],
+      "127195": [
+        "Dora’s Big River Adventure"
+      ],
+      "127196": [
+        "Ghost Chasers"
+      ],
+      "127197": [
+        "NYC Transformer"
+      ],
+      "127198": [
+        "Time Riders"
+      ],
+      "127199": [
+        "Jimmy Neutron’s Atomic Flyer"
+      ],
+      "127200": [
+        "Fairy World Spin"
+      ],
+      "313427": [
+        "Movie Park Studio Tour"
+      ],
+      "321989": [
+        "Het slachthuis"
+      ],
+      "360931": [
+        "Iron Claw"
+      ],
+      "418773": [
+        "Helhuis"
+      ],
+      "418782": [
+        "Circus of Freaks - Welkom bij de nieuwe show"
+      ],
+      "532354": [
+        "A Quiet Place"
+      ],
+      "532355": [
+        "Final Stop"
+      ],
+      "532357": [
+        "Murder Museum"
+      ],
+      "638523": [
+        "Teenage Mutant Ninja Turtles: License to Drive"
+      ],
+      "647811": [
+        "Blood Moon Trailer Park"
+      ],
+      "647812": [
+        "Ahoj-Brause Horror Lab"
+      ],
+      "670843": [
+        "Movie Park’s Santa Experience"
+      ],
+      "942572": [
+        "Journey to the Forbidden Chamber"
+      ],
+      "1061212": [
+        "Jason-universum"
+      ]
+    },
+    "sold": [
+      "90197659-d902-4f3b-9b36-a45e73c83090",
+      "ea00406a-800e-43e7-840b-a60c68d4bedc",
+      "007dcb36-a711-4780-af0e-520648280e3d",
+      "907dc410-e875-4e91-9109-b67c684bc2a3",
+      "5d6012a3-1f14-4494-a033-334c1b61ce77",
+      "aaa39470-4e31-40ba-bf47-55383ff59e32",
+      "403020ec-7f3a-4cf1-af3f-463ddb96272e",
+      "511868ff-6c8b-42c4-912b-3f4b024046f4",
+      "c268616e-0715-4899-b7ef-dcf0942496c1",
+      "88af5c65-f1aa-48cd-a960-283de15e8c10"
+    ],
+    "passes": {
+      "123bcaf5-4f40-4c50-a0bc-c63f41a96c89": "Special Pass",
+      "8788fc00-dda5-45eb-a30b-cae3b1d50aad": "One Ride",
+      "b56587f2-256a-4800-9608-2a4b7d06b937": "Bronze",
+      "f88b465c-2aa4-4674-99e8-86e5c216fa6b": "Silver",
+      "fe8adef2-2b09-42ae-8421-bfbe745e04c6": "Winter",
+      "6f94ab44-5e04-42c1-a9a3-065c87ddb97f": "Gold",
+      "5c1c4ade-9812-485d-bde8-9660301f1883": "Platinum"
+    }
+  },
+  "parque-atracciones-madrid": {
+    "rides": {
+      "018ab8f0-d626-4d33-90c4-07486723e461": "El Templo de Shanarkai",
+      "0d73f7b0-6ce3-4a33-9c8e-ddb296483bea": "TNT - Tren de la Mina",
+      "11ddbad5-3534-48f2-ad13-0841a1eca62a": "Tarántula",
+      "1bc155ad-a973-4032-97a2-00c65ad70a39": "Nickelodeon Express",
+      "3552a237-4cff-47d6-a143-cef8ba581fc0": "Sillas Voladoras",
+      "3e49057a-b0d8-4978-bdef-fb5270d63d62": "La Pirámide Maldita",
+      "4cb69408-f0b3-457b-a369-b8a51040b8a7": "Rotor",
+      "56031f0e-94bf-4d73-be0f-6c92f538d88e": "La Máquina",
+      "5bab3025-5f95-48a2-81f2-74dbdaa72a15": "La Aventura de Dora",
+      "5f5853ed-bf0b-46fb-8783-1b0f9bc73eee": "Cazamedusas de Patricio",
+      "64555f9a-cc64-4d5d-bf31-5035f1471e95": "La Lanzadera",
+      "68afc3d2-97c9-468a-abfb-6d04bddbb284": "Abismo",
+      "81d5c40d-c414-471a-9e33-2a0ece8142b3": "Patrulla Canina",
+      "84ab1f5e-5874-4f5d-a3ad-867395fdf730": "Los Fiordos",
+      "86bcbc9c-b556-4f09-93f4-e30b5035e4e4": "Aserradero",
+      "8dfef6d6-8f54-4098-b919-206988a8e529": "Splash Bash",
+      "9123f2bd-fd93-468f-9991-18191178d9e0": "Tornado",
+      "9749d2de-a71a-4f13-8110-c926be5f7422": "El Viejo Caserón",
+      "9b638613-c3e1-4772-bef8-116391b1ec72": "Magneto de Jimmy Neutron",
+      "9dff97c9-1bcb-4cbb-8eb1-18cf5e54b663": "Tifón",
+      "a7696fd9-425b-486e-92a9-7307c9fd1bee": "Zeppelin",
+      "a9b0d370-c326-42d6-a902-0eda17a647ba": "Los Rápidos",
+      "ae246720-3d8a-4dff-b3df-1063cdf0a4ab": "Vértigo",
+      "ae6e88d4-88ff-490d-ab26-a2aae6f75b83": "Star Flyer",
+      "d05c3384-6128-49dc-a8fb-c129cec1725c": "La Jungla",
+      "d4075c12-3b0d-43e1-b28f-aa3b1f88e8ac": "Top Spin",
+      "de021fb4-fb58-437b-b8e7-a9d7e0e07488": "El Castillo Misterioso",
+      "e13ef85c-4d32-41a4-9220-db5be500471d": "Nosferatu",
+      "e3de6c81-ae75-4775-af85-f385cab63744": "Padrinos Voladores",
+      "ea68fe8e-5684-4e94-b08a-91472448eeb7": "Hero Spin",
+      "ec05a6ff-dd7e-4522-99c1-0f706c4eb9ef": "Un Laboratorio muy Loco",
+      "f257b335-fc41-480e-9eb7-f2ecde4270fb": "Tiovivo"
+    },
+    "entities": {
+      "117260": [
+        "Los Rápidos"
+      ],
+      "117464": [
+        "La Jungla"
+      ],
+      "117465": [
+        "Tiovivo"
+      ],
+      "117467": [
+        "Zeppelin"
+      ],
+      "117469": [
+        "Tifón"
+      ],
+      "117471": [
+        "Vértigo"
+      ],
+      "117472": [
+        "TNT - Tren de la Mina"
+      ],
+      "117473": [
+        "Aserradero"
+      ],
+      "117474": [
+        "Los Fiordos"
+      ],
+      "117475": [
+        "Rotor"
+      ],
+      "117476": [
+        "Sillas Voladoras"
+      ],
+      "117478": [
+        "Abismo"
+      ],
+      "117479": [
+        "Lanzadera"
+      ],
+      "117480": [
+        "Tornado"
+      ],
+      "117481": [
+        "Star Flyer"
+      ],
+      "117482": [
+        "Top Spin"
+      ],
+      "117483": [
+        "La Máquina"
+      ],
+      "117484": [
+        "Tarántula"
+      ],
+      "117485": [
+        "Patrulla Canina"
+      ],
+      "117486": [
+        "Splash Bash"
+      ],
+      "117487": [
+        "Hero Spin"
+      ],
+      "117488": [
+        "Nickelodeon Express"
+      ],
+      "117489": [
+        "Coches de choque Rugrats"
+      ],
+      "117490": [
+        "TMNT - Driving School"
+      ],
+      "117491": [
+        "Al Bosque con Diego"
+      ],
+      "117492": [
+        "Globos Locos"
+      ],
+      "117493": [
+        "Padrinos Voladores"
+      ],
+      "117494": [
+        "La Aventura de Dora"
+      ],
+      "117495": [
+        "Magneto de Jimmy Neutron"
+      ],
+      "117496": [
+        "Cazamedusas de Patricio"
+      ],
+      "338692": [
+        "The Walking Dead Experience"
+      ],
+      "417835": [
+        "Area 51"
+      ],
+      "648003": [
+        "Nosferatu"
+      ],
+      "648005": [
+        "El Templo de Shanarkay"
+      ],
+      "648007": [
+        "El viejo caserón"
+      ],
+      "648133": [
+        "El Castillo Misterioso"
+      ],
+      "648136": [
+        "La Piramide Maldita"
+      ],
+      "963055": [
+        "The Walking Dead: Silence for survival"
+      ],
+      "1061304": [
+        "Un Laboratorio Muy Loco"
+      ]
+    },
+    "sold": [
+      "ae6e88d4-88ff-490d-ab26-a2aae6f75b83",
+      "3552a237-4cff-47d6-a143-cef8ba581fc0",
+      "9123f2bd-fd93-468f-9991-18191178d9e0",
+      "56031f0e-94bf-4d73-be0f-6c92f538d88e",
+      "0d73f7b0-6ce3-4a33-9c8e-ddb296483bea",
+      "d05c3384-6128-49dc-a8fb-c129cec1725c",
+      "68afc3d2-97c9-468a-abfb-6d04bddbb284",
+      "d4075c12-3b0d-43e1-b28f-aa3b1f88e8ac",
+      "11ddbad5-3534-48f2-ad13-0841a1eca62a",
+      "5f5853ed-bf0b-46fb-8783-1b0f9bc73eee",
+      "64555f9a-cc64-4d5d-bf31-5035f1471e95",
+      "4cb69408-f0b3-457b-a369-b8a51040b8a7",
+      "5bab3025-5f95-48a2-81f2-74dbdaa72a15",
+      "e3de6c81-ae75-4775-af85-f385cab63744",
+      "9b638613-c3e1-4772-bef8-116391b1ec72",
+      "a7696fd9-425b-486e-92a9-7307c9fd1bee",
+      "1bc155ad-a973-4032-97a2-00c65ad70a39",
+      "81d5c40d-c414-471a-9e33-2a0ece8142b3",
+      "ea68fe8e-5684-4e94-b08a-91472448eeb7",
+      "9dff97c9-1bcb-4cbb-8eb1-18cf5e54b663"
+    ],
+    "passes": {
+      "d055e133-eb5b-40fc-ad30-3c271cd851ff": "SILVER",
+      "32b71615-9f7b-4da9-8e0f-752b460a57f2": "Pack 3 Pasajes del Terror",
+      "4f5da464-22ad-4f71-b49c-c56ef0c4c348": "SILVER After5",
+      "7f5f3868-92f8-4d88-bcbc-c3458f8a849e": "GOLD",
+      "107cecf1-d585-45e8-92d7-fb5e2002c0b4": "ONE SHOTS",
+      "c925e9f4-d360-466d-aeb1-68a64030417b": "XMAS PASS"
+    }
+  },
+  "parque-warner-madrid": {
+    "rides": {
+      "0be0d53c-b7cf-44fb-bb1f-be40bfbe9194": "LA VENGANZA DEL ENIGMA",
+      "2c291a26-410c-49f1-9960-bfd67327abbe": "TOM & JERRY PICNIC EN EL PARQUE",
+      "318b8035-1006-4cec-ab92-45580f255856": "[HSN] LA MALDICIÓN DE RÍO BRAVO",
+      "34f91a1d-e29e-45a2-88ab-aeb478927e68": "Pato Lucas Coches Locos",
+      "3e0b25bc-4d81-4195-8f4e-fc35b67e457f": "EL TALLER DE PAPÁ NOEL",
+      "3f2b0512-6ca9-4e8b-81e8-2dd250f7112e": "CRIME ALLEY: NIGHT OF CHAOS",
+      "3fd7f562-2db8-4d89-aa25-e25b69703b92": "OSO YOGUI",
+      "488c1ade-7a26-435a-a2f8-e2c18b11f744": "LEX LUTHOR INVERTATRON",
+      "4b043d2a-482a-4d04-b3c0-677f856dfdc4": "Convoy de Camiones",
+      "56f3db08-26f7-4677-b59b-31e77073545d": "A TODA MÁQUINA",
+      "598131ad-e132-4c08-b2fc-927cce6fb33b": "LOS CARROS DE LA MINA",
+      "6104eab7-b99e-4ea7-ac50-08644c11fa7f": "[HSN] CRIME ALLEY: NIGHT OF CHAOS",
+      "65ffd5b4-4d0a-48e8-b0a5-6061ac143434": "Wile E. Coyote Zona de Explosión",
+      "6dd2db10-f59c-4bf3-80d2-a87b90a0832e": "CINE TOUR",
+      "6ec91c60-9e61-4731-bc79-236077bb5b10": "He Visto un Lindo Gatito",
+      "75b9070a-beda-4c0e-89f7-cbd83e9f6adb": "CORRECAMINOS BIP BIP",
+      "771190e2-e5c9-40ea-9bd7-79109446fb48": "LA AVENTURA DE SCOOBY-DOO",
+      "781dca88-ba71-4ae1-bb9d-e33b5b55aefb": "[HSN] EXPEDIENTES WARREN",
+      "797e4fb6-615c-4a1f-9082-6c5b22eb4c84": "LA CAPTURA DE GOSSAMER",
+      "7bd9e3b8-f7ed-4471-a72e-b8bb4c2b8139": "Escuela de Conducción Yabba-Dabba-Doo",
+      "7dc72db5-816a-4a8b-ba3f-a5197a421f6f": "[HSN] THE HUNT CLUB",
+      "8ba2ab71-1417-4d78-a20e-31570bb5f10c": "RÍO BRAVO",
+      "912effc6-6520-4679-a7c4-2e560185ab8e": "BATMAN GOTHAM CITY ESCAPE",
+      "93a0241e-a21d-469e-881f-b0fa8dfed42c": "Piolín y Silvestre Paseo en Autobús",
+      "9a030b31-37b0-456c-90d0-48ce56182aab": "COASTER EXPRESS",
+      "9adb5f7c-8377-4178-9afa-c5e92a003fc8": "IT EXPERIENCE",
+      "9e6facbe-787a-45fa-b257-563544cb1fd8": "[HSN] LA MONJA",
+      "9effdd73-9cde-4df5-92c5-754b178b3bbc": "LA MONJA",
+      "a5ce515c-366e-45cf-a3da-6cb3f50024f5": "LOONEY TUNES CORREO AÉREO",
+      "a64f63df-9782-46f5-a0a3-c365ce3c3d31": "[HSN] LA LLORONA",
+      "a991fd27-4b7c-4081-b848-3d8c4deb66b0": "CATARATAS SALVAJES",
+      "aa82aab8-59c0-4415-9e02-4b4554891f17": "ACADEMIA DE PILOTOS BABY LOONEY TUNES",
+      "b35f5840-c937-43c5-a87d-827407110bec": "MR. FREEZE FÁBRICA DE HIELO",
+      "b988f5e7-4c8c-4fa6-a715-b1558c1f5e79": "HOTEL EMBRUJADO",
+      "baa9e00b-c64b-44a3-a55d-44f5c14ec951": "EXPEDIENTES WARREN",
+      "bd4b401e-9895-423a-a2e6-4b1c90bbc690": "SUPERMAN LA ATRACCIÓN DE ACERO",
+      "bf6a242c-cce0-4b30-ad6f-e86e7e4d4871": "ACME FACTORY: CHRISTMAS CANDIES",
+      "c31e570e-4a22-4209-8537-ef51f2d4e712": "Scooby-Doo's Tea Party Mistery",
+      "d032ff41-6fc4-4569-8254-4f1748f18f17": "Emergencias Pato Lucas",
+      "dc04a2aa-dd03-46a4-9f1e-2b1214d4cf9b": "THE JOKER COCHES DE CHOQUE",
+      "dfe7eaf3-1a49-40b4-9097-1cf1b687cee6": "[HSN] ARKHAM",
+      "e090f80f-004d-4178-9663-f4a90b4af588": "Marvin el Marciano Cohetes Espaciales",
+      "ecd647af-8d6d-4d48-9e66-9ed7dd16c0a0": "STUNT FALL",
+      "f1f5e9b1-5326-4e83-8a68-dabb6960d3b5": "LOS REYES MAGOS",
+      "f44c8857-b3be-4de8-9933-7e44b704ab31": "RÁPIDOS ACME",
+      "f4c9320c-23ab-44aa-932f-d0379877842c": "NEW 2027",
+      "f8977044-e94a-4ac1-9b5f-f780523b7307": "[HSN] IT EXPERIENCE",
+      "f8f2aa7c-2168-4c7a-918a-412067f8fbd3": "CARTOON CAROUSEL",
+      "ff4d405c-e919-4219-9b4d-377ac0c023dd": "SHADOWS OF ARKHAM",
+      "be6966f8-ad38-451b-88af-9b054db9e678": "Looney Tunes: Dance Festival",
+      "5bfe08b4-d20c-43e5-8a46-c404562f1ddb": "Justice League: Rise of the Penguin",
+      "2f141a09-94be-48db-b8a2-9b143c1aa287": "The Santa's Magical Bell",
+      "eb50506f-527e-42e2-80d5-8cb5535367c2": "El Reino de Cristal",
+      "8a216b87-2fd2-488e-87b3-9161e7eb44b4": "DC Super-Villains Stunt Show"
+    },
+    "entities": {
+      "106996": [
+        "Academia de pilotos Baby Looney Tunes"
+      ],
+      "107000": [
+        "Cine Tour"
+      ],
+      "107001": [
+        "La Aventura de Scooby-Doo"
+      ],
+      "107002": [
+        "Pato Lucas Coches Locos"
+      ],
+      "107003": [
+        "¡A Toda Máquina!"
+      ],
+      "107004": [
+        "Looney Tunes Correo Aéreo"
+      ],
+      "107005": [
+        "Wile E. Coyote Zona de explosión"
+      ],
+      "107006": [
+        "La Captura de Gossamer"
+      ],
+      "107007": [
+        "Piolín y Silvestre Paseo en Autobús"
+      ],
+      "107008": [
+        "Emergencias Pato Lucas"
+      ],
+      "107009": [
+        "Marvin el Marciano Cohetes Espaciales"
+      ],
+      "107010": [
+        "Cartoon Carrousel"
+      ],
+      "107011": [
+        "Convoy de Camiones"
+      ],
+      "107012": [
+        "He visto un lindo gatito"
+      ],
+      "107014": [
+        "Correcaminos Bip Bip"
+      ],
+      "107015": [
+        "Hotel Embrujado"
+      ],
+      "107016": [
+        "Tom & Jerry Picnic en el Parque"
+      ],
+      "107017": [
+        "OSO YOGUI"
+      ],
+      "107018": [
+        "Los Carros de la Mina"
+      ],
+      "107019": [
+        "Scooby Doo's Tea Party Mistery"
+      ],
+      "107020": [
+        "The Joker Coches de Choque"
+      ],
+      "107043": [
+        "Cataratas Salvajes"
+      ],
+      "107044": [
+        "Río Bravo"
+      ],
+      "107045": [
+        "Mr. Freeze Fábrica de Hielo"
+      ],
+      "107046": [
+        "Rápidos ACME"
+      ],
+      "107048": [
+        "Superman™: Atracción de Acero"
+      ],
+      "107049": [
+        "Coaster Express"
+      ],
+      "107050": [
+        "Shadows of Arkham"
+      ],
+      "107051": [
+        "La Venganza del Enigma"
+      ],
+      "107052": [
+        "Lex Luthor Invertraton"
+      ],
+      "232151": [
+        "La Llorona: Pasaje del Terror"
+      ],
+      "232155": [
+        "Expedientes Warren"
+      ],
+      "240746": [
+        "El taller de Papá Noel"
+      ],
+      "240747": [
+        "Los Reyes Magos"
+      ],
+      "323415": [
+        "It Experience"
+      ],
+      "323545": [
+        "Arkham"
+      ],
+      "323546": [
+        "La Maldición de Río Bravo"
+      ],
+      "375413": [
+        "Batman Gotham City Escape"
+      ],
+      "418529": [
+        "Crime Alley: City of Chaos"
+      ],
+      "423415": [
+        "Stunt Fall"
+      ],
+      "434583": [
+        "Crime Alley: Night of Chaos"
+      ],
+      "539315": [
+        "La Monja"
+      ],
+      "653278": [
+        "Expedientes Warren"
+      ],
+      "653279": [
+        "It Experience"
+      ],
+      "653300": [
+        "La Monja"
+      ],
+      "1057430": [
+        "ACME Factory: Truco o Trato"
+      ],
+      "1063092": [
+        "The Hunt Club"
+      ],
+      "1065176": [
+        "Slasher Royale"
+      ],
+      "1095207": [
+        "ACME Factory: Christmas Candies"
+      ]
+    },
+    "sold": [
+      "f8f2aa7c-2168-4c7a-918a-412067f8fbd3",
+      "7dc72db5-816a-4a8b-ba3f-a5197a421f6f",
+      "f8977044-e94a-4ac1-9b5f-f780523b7307",
+      "9a030b31-37b0-456c-90d0-48ce56182aab",
+      "318b8035-1006-4cec-ab92-45580f255856",
+      "56f3db08-26f7-4677-b59b-31e77073545d",
+      "a991fd27-4b7c-4081-b848-3d8c4deb66b0",
+      "9adb5f7c-8377-4178-9afa-c5e92a003fc8",
+      "781dca88-ba71-4ae1-bb9d-e33b5b55aefb",
+      "be6966f8-ad38-451b-88af-9b054db9e678",
+      "ff4d405c-e919-4219-9b4d-377ac0c023dd",
+      "a5ce515c-366e-45cf-a3da-6cb3f50024f5",
+      "5bfe08b4-d20c-43e5-8a46-c404562f1ddb",
+      "b988f5e7-4c8c-4fa6-a715-b1558c1f5e79",
+      "dc04a2aa-dd03-46a4-9f1e-2b1214d4cf9b",
+      "3f2b0512-6ca9-4e8b-81e8-2dd250f7112e",
+      "488c1ade-7a26-435a-a2f8-e2c18b11f744",
+      "8ba2ab71-1417-4d78-a20e-31570bb5f10c",
+      "3fd7f562-2db8-4d89-aa25-e25b69703b92",
+      "dfe7eaf3-1a49-40b4-9097-1cf1b687cee6",
+      "6104eab7-b99e-4ea7-ac50-08644c11fa7f",
+      "bf6a242c-cce0-4b30-ad6f-e86e7e4d4871",
+      "baa9e00b-c64b-44a3-a55d-44f5c14ec951",
+      "f44c8857-b3be-4de8-9933-7e44b704ab31",
+      "9effdd73-9cde-4df5-92c5-754b178b3bbc",
+      "aa82aab8-59c0-4415-9e02-4b4554891f17",
+      "b35f5840-c937-43c5-a87d-827407110bec",
+      "0be0d53c-b7cf-44fb-bb1f-be40bfbe9194",
+      "9e6facbe-787a-45fa-b257-563544cb1fd8",
+      "797e4fb6-615c-4a1f-9082-6c5b22eb4c84",
+      "a64f63df-9782-46f5-a0a3-c365ce3c3d31",
+      "ecd647af-8d6d-4d48-9e66-9ed7dd16c0a0",
+      "598131ad-e132-4c08-b2fc-927cce6fb33b",
+      "2f141a09-94be-48db-b8a2-9b143c1aa287",
+      "bd4b401e-9895-423a-a2e6-4b1c90bbc690",
+      "2c291a26-410c-49f1-9960-bfd67327abbe",
+      "771190e2-e5c9-40ea-9bd7-79109446fb48",
+      "6dd2db10-f59c-4bf3-80d2-a87b90a0832e",
+      "75b9070a-beda-4c0e-89f7-cbd83e9f6adb",
+      "912effc6-6520-4679-a7c4-2e560185ab8e",
+      "f1f5e9b1-5326-4e83-8a68-dabb6960d3b5",
+      "eb50506f-527e-42e2-80d5-8cb5535367c2",
+      "8a216b87-2fd2-488e-87b3-9161e7eb44b4",
+      "3e0b25bc-4d81-4195-8f4e-fc35b67e457f"
+    ],
+    "passes": {
+      "1ae0a966-3b08-4eb9-ab81-073b12305d85": "PACK HSN - TODOS LOS PASAJES",
+      "5764d607-f62e-4b14-8118-ece5d79e3c21": "PACK - ATRACCIONES FAMILIARES",
+      "d37a0a5f-fa32-4321-84b7-9e03de122c03": "SILVER",
+      "376eb1f2-dcf7-4ff0-b736-30f4b7db8594": "ONE SHOTS",
+      "ffbd6a71-cefb-469c-bb6a-ab4bf51ab972": "PLATINUM",
+      "e5ee67c1-72ae-4267-8814-545ee1121c90": "GOLD"
+    }
+  }
+}

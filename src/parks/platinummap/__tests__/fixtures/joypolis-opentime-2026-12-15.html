@@ -1,0 +1,94 @@
+﻿<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>営業時間</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Cache-Control" content="no-cache">
+
+<meta name="format-detection" content="telephone=no">
+<link href="../new/css/style.css" rel="stylesheet" type="text/css">
+</head>
+
+<body class="preload" style="padding-top: 0;">
+<main class="tempinfo">
+	<div class="wrapper">
+		<!--<dl class="opentime"  id="operate">
+			<dt><span class="day"></span><span class="small"></span></dt>
+			<dd><span class="time"></span><span class="last"></span></dd>
+		</dl>-->
+		<a class="calendar" href="../calendar/index.html" target="_parent">
+			<img src="../new/img/icon_calendar.png" width="30" height="30" alt="カレンダーのアイコン">
+			<!--<span class="txt">営業時間<span class="pc">/</span><br class="sp">運行状況</span>-->
+			<span class="txt">営業時間/運行状況</span>
+		</a>
+	</div>
+</main>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
+<script src="../new/js/base.js"></script>
+<script>
+<!--
+//今日の日付
+$(function(){
+	var today = new Date(),
+		month = today.getMonth()+1,
+		day = today.getDate(),
+		weekDay = ["日", "月", "火", "水", "木", "金", "土"],
+		getWeekDay = today.getDay();
+	$('.opentime .day').html(month + '月' + day + '日(' + weekDay[getWeekDay] + ')');
+    if ((month + '月' + day + '日') == '7月18日') {
+		//日付指定の営業時間
+		$('.opentime .time').html('10:00～19:00');
+		$('.opentime .last').html('（最終入場 18:15）');
+	}else if ((month + '月' + day + '日') == '7月19日') {
+		//日付指定の営業時間
+		$('.opentime .time').html('10:00～19:00');
+		$('.opentime .last').html('（最終入場 18:15）');
+	}else if ((month + '月' + day + '日') == '7月20日') {
+		//日付指定の営業時間
+		$('.opentime .time').html('10:00～19:00');
+		$('.opentime .last').html('（最終入場 18:15）');
+	}else if ((month + '月' + day + '日') == '7月21日') {
+		//日付指定の営業時間
+		$('.opentime .time').html('10:00～19:00');
+		$('.opentime .last').html('（最終入場 18:15）');
+	}else if ((month + '月' + day + '日') == '8月11日') {
+		//日付指定の営業時間
+		$('.opentime .time').html('9:00～21:00');
+		$('.opentime .last').html('（最終入場 20:15）');
+	}else if ((month + '月' + day + '日') == '8月12日') {
+		//日付指定の営業時間
+		$('.opentime .time').html('9:00～21:00');
+		$('.opentime .last').html('（最終入場 20:15）');
+	}else if ((month + '月' + day + '日') == '8月13日') {
+		//日付指定の営業時間
+		$('.opentime .time').html('9:00～21:00');
+		$('.opentime .last').html('（最終入場 20:15）');
+	}else if ((month + '月' + day + '日') == '8月14日') {
+		//日付指定の営業時間
+		$('.opentime .time').html('9:00～21:00');
+		$('.opentime .last').html('（最終入場 20:15）');
+	}else if ((month + '月' + day + '日') == '8月15日') {
+		//日付指定の営業時間
+		$('.opentime .time').html('9:00～21:00');
+		$('.opentime .last').html('（最終入場 20:15）');
+	}else if ((month + '月' + day + '日') == '8月16日') {
+		//日付指定の営業時間
+		$('.opentime .time').html('9:00～21:00');
+		$('.opentime .last').html('（最終入場 20:15）');
+	}
+	
+	
+	else {
+		//通常の営業時間
+		$('.opentime .time').html('10:00～20:00');
+		$('.opentime .last').html('（最終入場 19:15）');
+	}
+});
+//-->
+</script>
+</body>
+</html>

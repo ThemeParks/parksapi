@@ -10,6 +10,8 @@ import {TagBuilder} from '../../tags/index.js';
 
 const DESTINATION_ID = 'niglolandresort';
 const PARK_ID = 'nigloland';
+/** From the schema.org block of the park's home page (D619, 10200 Dolancourt). The app feed has no coordinates. */
+const PARK_LOCATION = {latitude: 48.2633, longitude: 4.607};
 /** Live waitTime values older than this are considered stale and dropped. */
 const WAITTIME_FRESHNESS_MS = 30 * 60 * 1000;
 /**
@@ -345,7 +347,7 @@ export class Nigloland extends Destination {
       name: 'Nigloland',
       entityType: 'DESTINATION',
       timezone: this.timezone,
-      location: {latitude: 48.4761, longitude: 4.7064},
+      location: PARK_LOCATION,
     } as Entity];
   }
 
@@ -359,7 +361,7 @@ export class Nigloland extends Destination {
       parentId: DESTINATION_ID,
       destinationId: DESTINATION_ID,
       timezone: this.timezone,
-      location: {latitude: 48.4761, longitude: 4.7064},
+      location: PARK_LOCATION,
     } as Entity;
 
     const rideEntities = rides
