@@ -556,6 +556,16 @@ class EnchantedParks extends Destination {
    */
   liveStatusSiteIds?: string[];
 
+  /**
+   * How many days ahead {@link scrapeSchedule} asks the events API for.
+   *
+   * A window that ends before opening day gets no events back, and the iCal
+   * fallback then answers with only the first day of each recurring run, so a
+   * park whose next season is further off than this publishes a calendar with
+   * most of its days missing.
+   */
+  protected scheduleDaysAhead = 90;
+
   constructor(options?: DestinationConstructor) {
     super(options);
     this.addConfigPrefix('ENCHANTEDPARKS');
@@ -647,7 +657,7 @@ class EnchantedParks extends Destination {
   // ===== Schedule scraping =====
 
   /**
-   * Schedule for the next 90 days for one specific category. Tries the
+   * Schedule for the next {@link scheduleDaysAhead} days for one specific category. Tries the
    * Tribe REST endpoint first (paginating through all pages, since the
    * server caps each at 50 events); on any failure or empty result, falls
    * back to the iCal feed. Returns [] when both sources fail.
@@ -657,7 +667,7 @@ class EnchantedParks extends Destination {
   @cache({callback: scrapeTtl(60 * 60 * 12)})
   async scrapeSchedule(category: string): Promise<ScheduleEntry[]> {
     const today = new Date();
-    const end = new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000);
+    const end = new Date(today.getTime() + this.scheduleDaysAhead * 24 * 60 * 60 * 1000);
     // Anchor the date-range window on the destination's local calendar day
     // rather than UTC. `toISOString().slice(0,10)` was off by ±1 day across
     // the local-midnight boundary, which could drop a day from the query

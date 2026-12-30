@@ -5,6 +5,9 @@ import locations from './locations/galvestonislandwaterpark.json' with {type: 'j
 
 @destinationController({category: ['Enchanted Parks', 'Galveston Island Waterpark']})
 export class GalvestonIslandWaterpark extends EnchantedParks {
+  /** Summer only: next season is more than 90 days off for most of the winter. */
+  protected override scheduleDaysAhead = 365;
+
   constructor(options?: DestinationConstructor) {
     super({
       ...options,

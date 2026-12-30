@@ -1,5 +1,5 @@
-import {describe, test, expect, vi} from 'vitest';
-import {EnchantedParks, parseTribeEvents, scrapeTtl, type TribeEventsResponse} from '../enchantedparks.js';
+import {describe, test, expect, vi, beforeEach, afterEach} from 'vitest';
+import {EnchantedParks, parseTribeEvents, scrapeTtl, type TribeEvent, type TribeEventsResponse} from '../enchantedparks.js';
 import {parseICalFeed} from '../enchantedparks.js';
 import {parseAttractionsPage} from '../enchantedparks.js';
 import {parseShowsPage} from '../enchantedparks.js';
@@ -1293,6 +1293,87 @@ describe('water-park listing paths', () => {
     const ParkClass = Object.values(mod)[0] as new () => EnchantedParks;
     const park = new ParkClass();
     expect(park.waterPark?.ridesPath).toBe('wildwater-adventure-waterpark');
+  });
+});
+
+describe('Great Escape water-park listing', () => {
+  // `hurricane-harbor-water-park` answered 404 on 2026-12-30, and this park
+  // has no category to fall back on, so the old value rejects every entity build.
+  test('points at the current page', async () => {
+    const {GreatEscapeParks} = await import('../greatescapeparks.js');
+    expect(new GreatEscapeParks().waterPark?.ridesPath).toBe('water-park');
+  });
+});
+
+describe('schedule look-ahead', () => {
+  // The operator publishes next season's calendar months before opening. The
+  // events API lists every day; the iCal feed lists only the first event of
+  // each recurring run. A window that ends before opening day gets nothing from
+  // the API, so the gappy iCal days are what would be published.
+  const NOW = new Date('2026-12-30T18:00:00Z');
+  const park = (date: string, open: string, close: string, name = 'Park Hours'): TribeEvent => ({
+    start_date: `${date} ${open}:00`, end_date: `${date} ${close}:00`, all_day: false, categories: [{name}],
+  });
+  // As the site served them on 2026-12-30.
+  const SEASON = [
+    park('2027-05-21', '10:00', '17:00'),
+    park('2027-05-22', '11:00', '18:00'),
+    park('2027-05-23', '11:00', '18:00'),
+    park('2027-06-18', '12:00', '17:00', 'Waterpark Hours'),
+    park('2027-10-31', '12:00', '20:00'),
+  ];
+  const ICAL = ['BEGIN:VEVENT', 'DTSTART;TZID=America/New_York:20270521T100000',
+    'DTEND;TZID=America/New_York:20270521T170000', 'CATEGORIES:Park Hours', 'END:VEVENT'].join('\n');
+  let run = 0;
+
+  /** Serve `events` the way the API does: only those inside the asked-for range. */
+  function serve(dest: EnchantedParks, events: TribeEvent[], ical: string) {
+    const prefix = `test-lookahead-${Date.now()}-${run++}`;
+    const ranges: Array<[string, string]> = [];
+    (dest as any).getCacheKeyPrefix = () => prefix;
+    (dest as any).fetchTribeEvents = async (start: string, end: string) => {
+      ranges.push([start, end]);
+      const inRange = events.filter(e => e.start_date.slice(0, 10) >= start && e.start_date.slice(0, 10) <= end);
+      return {json: async () => ({events: inRange, total_pages: inRange.length ? 1 : 0})};
+    };
+    (dest as any).fetchICalFeed = async () => ({text: async () => ical});
+    return ranges;
+  }
+
+  beforeEach(() => { vi.useFakeTimers({toFake: ['Date'], now: NOW}); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('Great Escape publishes every listed day of next season, for both parks', async () => {
+    const {GreatEscapeParks} = await import('../greatescapeparks.js');
+    const dest = new GreatEscapeParks();
+    serve(dest, SEASON, ICAL);
+    const out = await (dest as any).buildSchedules();
+    const days = Object.fromEntries(out.map((s: any) => [s.id, s.schedule.map((e: any) => e.date)]));
+    expect(days).toEqual({
+      enchantedparks_park_GE: ['2027-05-21', '2027-05-22', '2027-05-23', '2027-10-31'],
+      enchantedparks_park_HHGE: ['2027-06-18'],
+    });
+    expect(out[0].schedule[0]).toMatchObject({
+      type: 'OPERATING',
+      openingTime: '2027-05-21T10:00:00-04:00',
+      closingTime: '2027-05-21T17:00:00-04:00',
+    });
+  });
+
+  test('Galveston with an empty calendar publishes no hours, without failing', async () => {
+    const {GalvestonIslandWaterpark} = await import('../galvestonislandwaterpark.js');
+    const dest = new GalvestonIslandWaterpark();
+    const ranges = serve(dest, [], '');
+    expect(await (dest as any).buildSchedules()).toEqual([{id: 'enchantedparks_park_GIWP', schedule: []}]);
+    expect(ranges).toEqual([['2026-12-30', '2027-12-30']]);
+  });
+
+  test('the other parks keep the 90-day window', async () => {
+    const {WorldsOfFun} = await import('../worldsoffun.js');
+    const dest = new WorldsOfFun();
+    const ranges = serve(dest, [], '');
+    await (dest as any).buildSchedules();
+    expect(ranges[0]).toEqual(['2026-12-30', '2027-03-30']);
   });
 });
 

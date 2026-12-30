@@ -5,6 +5,9 @@ import locations from './locations/greatescapeparks.json' with {type: 'json'};
 
 @destinationController({category: ['Enchanted Parks', 'Great Escape Parks']})
 export class GreatEscapeParks extends EnchantedParks {
+  /** The site lists next season's days (May to October) before the turn of the year. */
+  protected override scheduleDaysAhead = 365;
+
   constructor(options?: DestinationConstructor) {
     super({
       ...options,
@@ -35,7 +38,7 @@ export class GreatEscapeParks extends EnchantedParks {
       id: 'enchantedparks_park_HHGE',
       code: 'HHGE',
       name: 'Hurricane Harbor',
-      ridesPath: 'hurricane-harbor-water-park',
+      ridesPath: 'water-park',
       // No ridesCategory: the site's water-park category tags one more ride
       // (wahoo-racer) than the water-park listing, which files it under the
       // theme park. Falling back to the category would move that ride between
