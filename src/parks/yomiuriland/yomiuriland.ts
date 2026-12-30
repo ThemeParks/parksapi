@@ -218,6 +218,22 @@ const TEMPORARY_STOP = /一時的?に?(?:受付|運行|運転|営業|案内)?(?:
 const STOP_FOR_THE_DAY = /終日|(?:(\d{1,2}):(\d{2}))?(?:整理券|時間指定券)?(?:受付|発券|配布|販売)終了/;
 
 /**
+ * `運休` ("not running") with nothing beside it. On 30 December 2026 three rides
+ * showed it and all three listed a queue again that day: `bandit` within 10
+ * minutes, `seachicken-go` within about an hour, `carthighway` after about 90
+ * minutes. The page has its own words for a ride that is out all day,
+ * `終日運休`, and has shown both at once. How long a plain `運休` can last is
+ * not known: one ride still had it at 18:37 on 11 November 2026.
+ */
+const PLAIN_STOP = /^運休中?$/;
+
+/** Wording that makes a `運休` one for the day, for a run of dates, or planned. */
+const DAY_OR_PERIOD = /終日|本日|今日|当日|\d月|\d日|\d\/\d|定期|計画|期間|[春夏秋冬]季/;
+
+/** A clock time the attraction resumes at: `11:00の回から再開`. */
+const RESUMES_AT = /\d{1,2}:\d{2}[^\d:]*再開/;
+
+/**
  * Turn one row's status text into a status.
  *
  * - `45分` is a wait in minutes.
@@ -228,7 +244,10 @@ const STOP_FOR_THE_DAY = /終日|(?:(\d{1,2}):(\d{2}))?(?:整理券|時間指定
  * - So is `一時受付中止`, with or without a reason beside it, unless the same
  *   text also says the attraction is out for the day or has ended. A stop
  *   without `一時` (`受付中止`) is not said to be temporary: CLOSED.
- * - `運休`, `終日運休`, `受付終了`, `整理券発券終了`, `整理券配布終了`,
+ * - `運休` alone is a stop the park has not said is for the day: DOWN. With a
+ *   day, dates or a planned closure (`本日運休`, `12/30～1/5運休`) it is CLOSED,
+ *   whatever the reason, unless a clock time it resumes at is given.
+ * - `終日運休`, `受付終了`, `整理券発券終了`, `整理券配布終了`,
  *   `時間指定券販売終了` are closed to new guests: CLOSED.
  * - `17:55受付終了` carries the time reception ends. Until that time the
  *   attraction is still taking guests, so the clock decides: before it,
@@ -260,6 +279,9 @@ export function parseRowStatus(row: Pick<YlWaitRow, 'kind' | 'text'>, nowHHMM: s
     const [, hours, minutes] = over;
     return {status: hours && nowHHMM < `${hours.padStart(2, '0')}:${minutes}` ? 'DOWN' : 'CLOSED'};
   }
+
+  if (PLAIN_STOP.test(text)) return {status: 'DOWN'};
+  if (/運休/.test(text) && DAY_OR_PERIOD.test(text) && !RESUMES_AT.test(text)) return {status: 'CLOSED'};
 
   if (/再開/.test(text) || /強風|雨|雷|荒天|悪天候|天候/.test(text) || /調整中|点検中/.test(text)) {
     return {status: 'DOWN'};

@@ -156,7 +156,8 @@ describe('row status', () => {
     ['150分', {status: 'OPERATING', waitTime: 150}],
     ['運行中', {status: 'OPERATING'}],
     ['時間指定券販売中', {status: 'OPERATING'}],
-    ['運休', {status: 'CLOSED'}],
+    ['運休', {status: 'DOWN'}],
+    ['運休中', {status: 'DOWN'}],
     ['終日運休', {status: 'CLOSED'}],
     ['受付終了', {status: 'CLOSED'}],
     ['受付終了 ', {status: 'CLOSED'}],
@@ -225,6 +226,21 @@ describe('row status', () => {
     expect(at(text)).toEqual({status: 'CLOSED'});
   });
 
+  // Only 運休 on its own is down. With a day, dates or a planned closure it is
+  // closed, also when the weather is the reason given.
+  test.each([
+    '終日運休', '本日運休', '本日は運休', '本日のみ運休', '今日は運休', '当日運休', '強風のため終日運休', '本日は強風のため運休',
+    '12/30～1/5運休', '12月30日～1月5日運休', '1/5まで運休', '1月5日まで運休', '12月30日から運休', '1/6より再開 12/30～1/5運休',
+    '定期点検のため運休', '点検のため運休', '冬季運休', '期間運休', '機材調整のため運休', '計画運休',
+  ])('運休 for a day, a period or a planned closure is closed: %s', (text) => {
+    expect(at(text)).toEqual({status: 'CLOSED'});
+  });
+
+  test.each(['強風のため運休', '雨天のため運休', '本日運休 15:00から再開', '本日運休、15:00の回から再開'])(
+    '運休 for the weather, or with a time it resumes that day, is down: %s', (text) => {
+      expect(at(text)).toEqual({status: 'DOWN'});
+    });
+
   test('a temporary stop with an ending still to come is down until that time', () => {
     expect(at('一時受付中止 19:50受付終了', '19:49')).toEqual({status: 'DOWN'});
     expect(at('一時受付中止 19:50受付終了', '19:50')).toEqual({status: 'CLOSED'});
@@ -235,7 +251,7 @@ describe('row status', () => {
     ['15分', 'OPERATING'], ['運行中', 'OPERATING'], ['時間指定券販売中', 'OPERATING'],
     ['ペアシートのみ受付終了', 'OPERATING'], ['20:20受付終了', 'OPERATING'],
     ['10:10時間指定券販売終了', 'CLOSED'], ['時間指定券販売終了', 'CLOSED'], ['整理券発券終了', 'CLOSED'],
-    ['終日運休', 'CLOSED'], ['運休', 'CLOSED'], ['一時受付中止', 'DOWN'],
+    ['終日運休', 'CLOSED'], ['運休', 'DOWN'], ['一時受付中止', 'DOWN'],
   ])('recorded wording %s is %s', (text, status) => {
     expect(at(text)?.status).toBe(status);
   });
@@ -256,7 +272,7 @@ describe('live data', () => {
     expect(live.get('bandit')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
     expect(live.get('carthighway')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 60}}});
     expect(live.get('splashufo')).toMatchObject({status: 'CLOSED'}); // 終日運休
-    expect(live.get('hashibiro-go')).toMatchObject({status: 'CLOSED'}); // 運休
+    expect(live.get('hashibiro-go')).toEqual({id: 'hashibiro-go', status: 'DOWN'}); // 運休, on the page that says 終日運休 above
     expect(live.get('hyuu')).toMatchObject({status: 'CLOSED'}); // 17:55受付終了, and it is 18:37
     expect(live.get('gondola')).toMatchObject({status: 'OPERATING'}); // 運行中
     expect(live.get('gondola')!.queue).toBeUndefined();
@@ -348,11 +364,11 @@ describe('live data', () => {
     expect(await on('20:25受付終了', '2026-12-29T11:30:00Z')).toMatchObject({status: 'CLOSED'});
   });
 
-  test('a suspended ride is down while the park is open and closed once it shuts', async () => {
+  test.each(['一時受付中止', '運休'])('a ride marked %s is down while the park is open and closed once it shuts', async (text) => {
     const starship = /(<div class="name">ルーピングスターシップ<\/div>\s*<div class="status">)[^<]*/;
-    const row = '<li class="suspend goodjobaarea"><a href="/attraction/starship/"><div class="name">ルーピングスターシップ</div><div class="status">一時受付中止</div></a></li>';
+    const row = '<li class="suspend goodjobaarea"><a href="/attraction/starship/"><div class="name">ルーピングスターシップ</div><div class="status">' + text + '</div></a></li>';
     const wait = starship.test(waitOpen)
-      ? waitOpen.replace(starship, '$1一時受付中止')
+      ? waitOpen.replace(starship, `$1${text}`)
       : waitOpen.replace('<li class="suspend', `${row}<li class="suspend`);
     const on = async (now: string, pages: Pages = {}) => {
       CacheLib.clearAll();
