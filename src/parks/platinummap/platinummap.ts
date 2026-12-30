@@ -740,10 +740,20 @@ class PlatinumMapBase extends Destination {
   protected ridesAtParkPin: boolean = false;
   /** Whether a ride must say how its status is shown: see platinumRides. */
   protected ridesNeedStatus: boolean = false;
+  /** Whether each ride's title starts with its number on the park's map, which is not part of its name. */
+  protected titlesCarryMapNumber: boolean = false;
 
   constructor(options?: DestinationConstructor) {
     super(options);
     this.addConfigPrefix('PLATINUMMAP');
+  }
+
+  /** The name a ride goes by: its title without what is not a name. */
+  protected rideTitle(title: string): string {
+    const name = platinumRideTitle(title);
+    if (!this.titlesCarryMapNumber) return name;
+    // The map writes its number as a circled digit (① to ㊿) or in brackets, and in English a space follows it.
+    return name.replace(/^(?:[\u2460-\u2473\u3251-\u325F\u32B1-\u32BF]|[(（]\d{1,3}[)）]\s*)/, '').trim() || name;
   }
 
   getCacheKeyPrefix(): string {
@@ -964,7 +974,7 @@ class PlatinumMapBase extends Destination {
     const attractions = (await this.getRides()).map((ride): Entity => {
       const entity: Entity = {
         id: String(ride.id),
-        name: platinumRideTitle(ride.title),
+        name: this.rideTitle(ride.title),
         entityType: 'ATTRACTION',
         attractionType: AttractionTypeEnum.RIDE,
         parentId: this.parkId,
@@ -1187,6 +1197,7 @@ export class ShimaSpainVillage extends PlatinumMapBase {
     this.latitude = 34.361806;
     this.longitude = 136.844278;
     this.rideCategories = ['attractions'];
+    this.titlesCarryMapNumber = true;
   }
 
   /** One month of the calendar, by the id the strip on every page gives it. */

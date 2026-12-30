@@ -24,7 +24,7 @@ import {afterAll, afterEach, describe, expect, test, vi} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
-import type {EntitySchedule} from '@themeparks/typelib';
+import type {Entity, EntitySchedule, LiveData} from '@themeparks/typelib';
 
 type ScheduleEntry = EntitySchedule['schedule'][number];
 import {stopHttpQueue, type HTTPObj} from '../../../http.js';
@@ -32,7 +32,10 @@ import {CacheLib} from '../../../cache.js';
 import {setHttpTransport} from '../../../httpProxy.js';
 import {getDestinationById} from '../../../destinationRegistry.js';
 import {
+  NagashimaSpaLand,
   ShimaSpainVillage,
+  TokyoJoypolis,
+  platinumLiveData,
   platinumRides,
   platinumSpot,
   shimaCalendar,
@@ -64,13 +67,15 @@ const RIDES = platinumRides(SPOTS, ['attractions']);
 const EARLY_AT = new Date('2026-12-30T06:55:00+09:00');
 const DAY_AT = new Date('2026-12-30T10:40:00+09:00');
 
-const byId = (rows: Array<{id: string}>) => new Map(rows.map((row) => [row.id, row]));
+const byId = <T extends {id: string}>(rows: T[]) => new Map(rows.map((row) => [row.id, row]));
 
 afterEach(() => {
   vi.useRealTimers();
   setHttpTransport(null);
   // The cache is keyed by address, so one test's answers must not serve the next.
   CacheLib.clear();
+  // Stored hours outlive that, and several tests share one park day.
+  CacheLib.clearAll({includePersistent: true});
 });
 
 afterAll(() => {
@@ -138,8 +143,8 @@ const at = (date: Date) => {
 type Pages = {waitingtime?: PlatinumWaitRow[] | Error; records?: Records; calendar?: string | Error; month?: string | Error};
 
 /** The park with each of its requests answered by a kept page, or failed. */
-function serve(pages: Pages = {}) {
-  const park = new ShimaSpainVillage({config: {apiBase: API, scheduleUrl: CALENDAR}}) as any;
+function serve(pages: Pages = {}, settings: {apiBase?: string; scheduleUrl?: string} = {apiBase: API, scheduleUrl: CALENDAR}) {
+  const park = new ShimaSpainVillage({config: settings}) as any;
   const page = (body: string | Error | undefined, fallback: string) => async () => {
     const answer = body === undefined ? fallback : body;
     if (answer instanceof Error) throw answer;
@@ -258,5 +263,125 @@ describe('Shima Spain Village hours', () => {
     await park.fetchCalendarPage('11');
     expect(urls[0]).toBe(`${API}/map/api/maps/584/waitingtime`);
     expect(urls.filter((url) => url.startsWith(CALENDAR))).toEqual([`${CALENDAR}?id=11`]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('Shima Spain Village rides', () => {
+  test('the spots filed under attractions are the rides, and a restaurant is not one', () => {
+    // In title order: the map's number comes first in each title.
+    expect(RIDES.map((ride) => ride.id)).toEqual([203751, 426629, 218225, 218212, 218219, 218221, 218235]);
+    expect(SPOTS.map((spot) => spot.id)).toContain(219591);
+    // Each attraction says its status is a waiting time, and shows no label.
+    for (const ride of RIDES) {
+      expect(ride, String(ride.id)).toMatchObject({statusKind: 2, categories: ['attractions', 'all']});
+      expect(ride.label, String(ride.id)).toBeUndefined();
+    }
+  });
+
+  test('the number the map prints before a ride\'s name is left off it', () => {
+    const park = new ShimaSpainVillage() as any;
+    expect(park.rideTitle('(13) Ghost Hunter 3D ~360° Great Showdown~')).toBe('Ghost Hunter 3D ~360° Great Showdown~');
+    // In Japanese the number is a circled digit.
+    expect(park.rideTitle('⑬オバケハンター３Ｄ ～360°の大決戦～')).toBe('オバケハンター３Ｄ ～360°の大決戦～');
+    expect(park.rideTitle('㉑ピエロ・ザ・サーカス')).toBe('ピエロ・ザ・サーカス');
+    // A number inside a name is part of it.
+    expect(park.rideTitle('Aerial Circus Adventure ((2) Inside the Clown the Circus)')).toBe('Aerial Circus Adventure ((2) Inside the Clown the Circus)');
+    expect(park.rideTitle('(13)')).toBe('(13)');
+  });
+
+  test('the other two parks\' names are left as they were', () => {
+    expect((new NagashimaSpaLand() as any).rideTitle('★ スチールドラゴン2000')).toBe('スチールドラゴン2000');
+    expect((new NagashimaSpaLand() as any).rideTitle('(13) Pyrenees')).toBe('(13) Pyrenees');
+    expect((new TokyoJoypolis() as any).rideTitle('⑬オバケハンター３Ｄ')).toBe('⑬オバケハンター３Ｄ');
+  });
+});
+
+describe('Shima Spain Village live data', () => {
+  const liveAt = (rows: PlatinumWaitRow[], window: 'open' | 'closed' | 'unknown', now: Date) =>
+    byId(platinumLiveData(RIDES, rows, window, now, 60, TZ));
+
+  test('inside the hours, a wait the park is showing and stamped today is the ride\'s wait', () => {
+    const live = liveAt(DAY, 'open', DAY_AT);
+    expect(live.get('426629')).toEqual({id: '426629', status: 'OPERATING', queue: {STANDBY: {waitTime: 60}}});
+    expect(live.get('218225')).toEqual({id: '218225', status: 'OPERATING', queue: {STANDBY: {waitTime: 50}}});
+    expect(live.get('203751')).toEqual({id: '203751', status: 'OPERATING', queue: {STANDBY: {waitTime: 40}}});
+  });
+
+  test('inside the hours, a row the park has stopped stamping says nothing, so the ride runs with no wait', () => {
+    const live = liveAt(DAY, 'open', DAY_AT);
+    // Shown still, but stamped on 20 December; and stamped the day before, no longer shown.
+    for (const id of ['218235', '218212', '218219', '218221']) {
+      expect(live.get(id), id).toEqual({id, status: 'OPERATING'});
+    }
+  });
+
+  test('before the park opens, every ride is closed', () => {
+    const live = liveAt(EARLY, 'closed', EARLY_AT);
+    expect(live.size).toBe(7);
+    expect([...live.values()].every((entry) => entry.status === 'CLOSED' && entry.queue === undefined)).toBe(true);
+  });
+
+  test('with no hours to judge by, a row counts while its stamp is recent and is closed once it is not', () => {
+    const live = liveAt(DAY, 'unknown', DAY_AT);
+    expect(live.get('426629')).toEqual({id: '426629', status: 'OPERATING', queue: {STANDBY: {waitTime: 60}}});
+    expect(live.get('218212')).toEqual({id: '218212', status: 'CLOSED'});
+    expect(live.get('218235')).toEqual({id: '218235', status: 'CLOSED'});
+  });
+});
+
+describe('the park', () => {
+  test('a destination, a park, and its rides under the park, each at its own place on the map', async () => {
+    at(DAY_AT);
+    const entities = byId<Entity>(await serve().getEntities());
+    expect(entities.size).toBe(9); // destination, park, seven rides
+    expect(entities.get('shimaspainvillage')).toMatchObject({entityType: 'DESTINATION', name: 'Shima Spain Village', timezone: TZ});
+    expect(entities.get('shimaspainvillagepark')).toMatchObject({
+      entityType: 'PARK', parentId: 'shimaspainvillage', destinationId: 'shimaspainvillage',
+      location: {latitude: 34.361806, longitude: 136.844278},
+    });
+    expect(entities.get('426629')).toMatchObject({
+      entityType: 'ATTRACTION', attractionType: 'RIDE', parentId: 'shimaspainvillagepark', destinationId: 'shimaspainvillage',
+      location: {latitude: 34.3610420914717, longitude: 136.84460820394},
+    });
+    expect(entities.get('426629')!.name).toBe('Ghost Hunter 3D ~360° Great Showdown~');
+    // The restaurant is on the map and in the feed, but is not a ride.
+    expect(entities.has('219591')).toBe(false);
+  });
+
+  test('a ride the map no longer has is left out, though the feed still lists it', async () => {
+    at(DAY_AT);
+    // The map answered 404 for this spot on 2026-12-30; its row is still in the feed with a closed flag.
+    expect(DAY.some((row) => row.spotId === 304343 && row.isTemporallyClosed)).toBe(true);
+    const park = serve();
+    park.fetchSpot = vi.fn(async (id: number) => ({json: async () => ({spot: RECORDS[String(id)] ?? null})}) as any);
+    expect(byId<Entity>(await park.getEntities()).has('304343')).toBe(false);
+    expect((await park.getLiveData()).some((entry: LiveData) => entry.id === '304343')).toBe(false);
+  });
+
+  test('live data inside the hours: the three waits shown that morning', async () => {
+    at(DAY_AT);
+    const live = byId<LiveData>(await serve().getLiveData());
+    expect(live.size).toBe(7);
+    expect(live.get('426629')).toEqual({id: '426629', status: 'OPERATING', queue: {STANDBY: {waitTime: 60}}});
+    expect(live.get('203751')).toEqual({id: '203751', status: 'OPERATING', queue: {STANDBY: {waitTime: 40}}});
+    expect([...live.values()].filter((entry) => entry.queue?.STANDBY)).toHaveLength(3);
+  });
+
+  test('live data before the park opens: every ride closed, whatever its row says', async () => {
+    at(EARLY_AT);
+    const live = await serve({waitingtime: EARLY}).getLiveData();
+    expect(live).toHaveLength(7);
+    expect(live.every((entry: LiveData) => entry.status === 'CLOSED' && entry.queue === undefined)).toBe(true);
+  });
+
+  test('with no calendar set, the rows are judged by their stamps alone', async () => {
+    at(DAY_AT);
+    const park = serve({}, {apiBase: API});
+    expect(vi.mocked(park.fetchHoursPage)).not.toHaveBeenCalled();
+    const live = byId<LiveData>(await park.getLiveData());
+    expect(live.get('426629')).toEqual({id: '426629', status: 'OPERATING', queue: {STANDBY: {waitTime: 60}}});
+    expect(live.get('218212')).toEqual({id: '218212', status: 'CLOSED'});
+    expect(await park.getSchedules()).toEqual([]);
   });
 });
