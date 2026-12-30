@@ -26,6 +26,7 @@ import {
   prLocalDateTime,
   prParkSchedule,
   prPublicWindows,
+  prQueueKeepSeconds,
   prStampedToday,
   prWaitMinutes,
   prWallClock,
@@ -348,6 +349,45 @@ describe('schedules', () => {
   });
 });
 
+describe('prQueueKeepSeconds', () => {
+  // The fixture's next public window is 10:00 to 16:00 on 5 December, Stockholm.
+  const keep = (utc: string, rows: any[] = closedDayQueue as any[], schedules: any[] = attractionSchedule as any[]) =>
+    prQueueKeepSeconds(rows, schedules, new Date(utc), TZ);
+
+  test('a shut park keeps the rows for half an hour', () => {
+    expect(keep('2026-12-04T13:12:00Z')).toBe(1800);
+  });
+
+  test('the closed rate stops where the next opening’s open rate starts', () => {
+    // 09:20 local: ten minutes before the open rate starts at 09:30.
+    expect(keep('2026-12-05T08:20:00Z')).toBe(600);
+  });
+
+  test('the open rate runs from half an hour before opening to half an hour after closing', () => {
+    expect(keep('2026-12-05T08:30:00Z')).toBe(300);
+    expect(keep('2026-12-05T12:00:00Z')).toBe(300);
+    expect(keep('2026-12-05T15:29:00Z')).toBe(300);
+    expect(keep('2026-12-05T15:30:00Z')).toBe(1800);
+  });
+
+  test('a row that reads as open or stopped keeps the open rate outside published hours', () => {
+    for (const state of [0, 2]) {
+      const open = row({attractionId: 48, state, lastUpdated: '2026-12-05T20:00:00', schedule: null});
+      expect(keep('2026-12-05T20:00:00Z', [open])).toBe(300);
+      // The same row is left over the next morning.
+      expect(keep('2026-12-06T02:00:00Z', [open])).toBe(1800);
+    }
+  });
+
+  test('the rows’ own schedule counts when the roster has none', () => {
+    expect(keep('2026-12-05T12:00:00Z', closedDayQueue as any[], [])).toBe(300);
+  });
+
+  test('no published hours at all is a shut park', () => {
+    expect(keep('2026-12-05T12:00:00Z', [row({state: 1, schedule: null})], [])).toBe(1800);
+  });
+});
+
 describe('GronaLund against a stub of the three feeds', () => {
   let server: ReturnType<typeof createServer>;
   let baseURL: string;
@@ -422,6 +462,37 @@ describe('GronaLund against a stub of the three feeds', () => {
       expect(l.status).toBe('CLOSED');
       expect(l.queue).toBeUndefined();
     }
+  });
+
+  describe('how often the queue feed is asked', () => {
+    const queueHits = () => hits.filter((url) => url.endsWith('/QueueTimes/')).length;
+    // Shifts the cache's clock and keeps it running, which the HTTP queue needs.
+    const realNow = Date.now;
+    const at = (seconds: number) => vi.spyOn(Date, 'now').mockImplementation(() => realNow() + seconds * 1000);
+
+    test.each([
+      ['open', '2026-12-05T11:31:00Z', 300],
+      ['shut', '2026-12-04T13:12:00Z', 1800],
+    ])('%s: once per lifetime', async (_name, clock, lifetime) => {
+      const p = park(clock);
+      at(0);
+      await p.getLiveData();
+      at(lifetime - 5);
+      await p.getLiveData();
+      expect(queueHits()).toBe(1);
+      at(lifetime + 5);
+      await p.getLiveData();
+      expect(queueHits()).toBe(2);
+    });
+
+    test('a schedule that cannot be read does not send every refresh to the queue feed', async () => {
+      scheduleBody = [];
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const p = park();
+      expect((await p.getQueueFeed()).keepSeconds).toBe(300);
+      await p.getQueueFeed();
+      expect(queueHits()).toBe(1);
+    });
   });
 
   test('rows the schedule does not name are left out of live data', async () => {
