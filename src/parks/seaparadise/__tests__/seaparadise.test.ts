@@ -136,7 +136,12 @@ describe('the hours of a day', () => {
   test('a day the park has not published yet has no facilities', () => {
     expect(parseHours(unpublished)).toEqual([]);
     expect(parseHours('')).toEqual([]);
-    expect(parseHours({error: 'maintenance'})).toEqual([]);
+  });
+
+  test('an answer that is not a list is an error, not a day with no hours', () => {
+    expect(() => parseHours({error: 'maintenance'})).toThrow(/not a list/);
+    expect(() => parseHours('{"error":"maintenance"}')).toThrow(/not a list/);
+    expect(() => parseHours(null)).toThrow(/not a list/);
   });
 
   test('a facility without times, or closed for the day, has no hours', () => {
@@ -348,6 +353,12 @@ describe('Yokohama Hakkeijima Sea Paradise', () => {
     expect(await park.getLiveData()).toHaveLength(16);
   });
 
+  test('an error message where today\'s hours should be fails the live data rather than close every ride', async () => {
+    const {park} = stubbedPark();
+    park.fetchHours = vi.fn(async () => ({json: async () => ({error: 'maintenance'})}) as any as HTTPObj);
+    await expect(park.getLiveData()).rejects.toThrow(/not a list/);
+  });
+
   test('a status page that is not the status page is a failure, not an empty roster, and the failure is not kept', async () => {
     const {park} = stubbedPark({pageJa: '<html><body>メンテナンス中</body></html>'});
     await expect(park.getEntities()).rejects.toThrow(/no status/i);
@@ -455,6 +466,46 @@ describe('Yokohama Hakkeijima Sea Paradise', () => {
     vi.setSystemTime(new Date('2026-12-30T04:30:00Z'));
     await park.getEntities();
     expect(restored).toHaveBeenCalledTimes(2);
+  });
+
+  test('an English page that answers without a status on it costs the Latin names only', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const {park} = stubbedPark({pageEn: '<html><body>Under maintenance</body></html>'});
+    expect(await park.getLiveData()).toHaveLength(16);
+    expect(byId(await park.getEntities()).get('viking')!.name).toEqual({ja: 'バイキング'});
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/English/));
+  });
+
+  test('an English page that does not answer holds the attractions up for ten seconds, no longer', async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({toFake: ['Date', 'setTimeout', 'clearTimeout'], now: new Date('2026-12-30T03:00:00Z')});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const {park} = stubbedPark();
+    park.fetchStatusPage = ((language: string) => (language === 'en'
+      ? new Promise(() => {})
+      : Promise.resolve({text: async () => pageJa}))) as any;
+    const roster = park.getRoster();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await roster).toMatchObject({latinNames: false, attractions: {length: 16}});
+  });
+
+  test('a Japanese page that fails while the English one is still loading is a handled failure', async () => {
+    const unhandled = vi.fn();
+    const others = process.listeners('unhandledRejection');
+    process.removeAllListeners('unhandledRejection');
+    process.on('unhandledRejection', unhandled);
+    try {
+      const {park} = stubbedPark();
+      park.fetchStatusPage = ((language: string) => (language === 'ja'
+        ? Promise.reject(new Error('japanese page down'))
+        : new Promise((resolve) => setTimeout(() => resolve({text: async () => pageEn}), 20)))) as any;
+      await expect(park.getRoster()).rejects.toThrow(/japanese page down/);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    } finally {
+      process.removeListener('unhandledRejection', unhandled);
+      for (const listener of others) process.on('unhandledRejection', listener);
+    }
+    expect(unhandled).not.toHaveBeenCalled();
   });
 
   test('the rides\' hours are inclusive at both ends', async () => {

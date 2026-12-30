@@ -113,8 +113,9 @@ const timeOrNull = (value: unknown): string | null => (typeof value === 'string'
 
 /**
  * The facilities of one day's hours. A day the park has not published yet is
- * an empty list, and so is an empty answer. Anything that is not JSON is an
- * error rather than a day with no hours.
+ * an empty list, and so is an empty answer. Anything else that is not a list,
+ * an error message among them, is an error rather than a day with no hours:
+ * a day with no hours closes every ride.
  */
 export function parseHours(body: unknown): SpFacility[] {
   let parsed: unknown = body;
@@ -122,7 +123,7 @@ export function parseHours(body: unknown): SpFacility[] {
     if (body.trim() === '') return [];
     parsed = JSON.parse(body);
   }
-  if (!Array.isArray(parsed)) return [];
+  if (!Array.isArray(parsed)) throw new Error('Sea Paradise hours are not a list of facilities');
   const out: SpFacility[] = [];
   for (const item of parsed) {
     const {id, heading, businessHours} = (item ?? {}) as {id?: unknown; heading?: unknown; businessHours?: Record<string, unknown> | null};
@@ -234,6 +235,8 @@ const PARK_LOCATION = {latitude: 35.337442, longitude: 139.647333};
 const PLEASURE_LAND = 'プレジャーランド';
 /** The island's own opening hours, which are the park's. */
 const ISLAND = '開島時間';
+/** How long the attractions wait for the English page, which only gives Latin names. */
+const ENGLISH_PAGE_WAIT_MS = 10_000;
 /** How many days of hours are read: today and the days ahead. */
 const SCHEDULE_DAYS = 30;
 
@@ -304,6 +307,31 @@ export class SeaParadise extends Destination {
   }
 
   /**
+   * The English status page, or null when it cannot be read, is not a status
+   * page, or does not answer in time. It never rejects.
+   */
+  private async readEnglishPage(): Promise<string | null> {
+    const read = async (): Promise<string | null> => {
+      try {
+        const html = String(await (await this.fetchStatusPage('en')).text());
+        parseStatusPage(html); // throws when the page carries no status
+        return html;
+      } catch {
+        return null;
+      }
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), ENGLISH_PAGE_WAIT_MS);
+    });
+    try {
+      return await Promise.race([read(), late]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
    * The park's attractions, and whether their Latin names could be read. The
    * English page gives the Latin names only, so when it cannot be read the
    * attractions are still listed, in Japanese, and the live data still
@@ -312,11 +340,13 @@ export class SeaParadise extends Destination {
    */
   @cache({callback: ({latinNames}: {latinNames: boolean}) => (latinNames ? 43200 : 900)})
   async getRoster(): Promise<{attractions: SpAttraction[]; latinNames: boolean}> {
-    const japanese = this.fetchStatusPage('ja');
-    const english = await this.fetchStatusPage('en').catch(() => null);
-    if (!english) console.warn('[Sea Paradise] The English status page could not be read: attractions are listed without their Latin names');
-    const pageEn = english ? String(await english.text()) : null;
-    return {attractions: seaParadiseAttractions(String(await (await japanese).text()), pageEn), latinNames: english !== null};
+    // Read together, so that neither page's failure goes unhandled while the other is awaited.
+    const [pageJa, pageEn] = await Promise.all([
+      this.fetchStatusPage('ja').then(async (response) => String(await response.text())),
+      this.readEnglishPage(),
+    ]);
+    if (pageEn === null) console.warn('[Sea Paradise] The English status page could not be read: attractions are listed without their Latin names');
+    return {attractions: seaParadiseAttractions(pageJa, pageEn), latinNames: pageEn !== null};
   }
 
   async getAttractions(): Promise<SpAttraction[]> {
