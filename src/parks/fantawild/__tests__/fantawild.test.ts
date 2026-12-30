@@ -688,6 +688,13 @@ describe('stripFantawildOperatingNote', () => {
     ['旋风飞椅（项目维护，暂停开放）', '旋风飞椅'],
     ['龙谷漂流（季节性营业）', '龙谷漂流'],
     ['海盗船（受天气影响） ', '海盗船'],
+    // Cold-weather notes, December 2026: Adventure Zhengzhou and Glorious Orient Ningbo.
+    ['转转杯【受低温影响】', '转转杯'],
+    ['UFO【受低温影响】', 'UFO'],
+    ['旋转小蜜蜂-受低温影响', '旋转小蜜蜂'],
+    ['唐古拉雪山 - 受低温影响', '唐古拉雪山'],
+    ['火线追击（达5℃开放）', '火线追击'],
+    ['空中赛车（达8℃开放）', '空中赛车'],
   ])('%s -> %s', (input, expected) => {
     expect(stripFantawildOperatingNote(input)).toBe(expected);
   });
@@ -707,6 +714,10 @@ describe('stripFantawildOperatingNote', () => {
     '过山车[过山车]',
     '魔法城堡',
     'Magic Castle',
+    // A dash that is part of the name, and a leading label, are not notes.
+    '飞越极限-飞越中华',
+    'X-战车',
+    '【唯美浪漫】梁祝',
   ])('%s is kept whole', name => {
     expect(stripFantawildOperatingNote(name)).toBe(name);
   });
