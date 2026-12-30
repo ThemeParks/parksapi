@@ -209,6 +209,15 @@ export function parseWaitPage(html: string): YlWaitPage {
 const PARTIAL_ENDING = /(?:\d{1,2}:\d{2})?[^分:、。,・()]+(?<!本日|今日|当日)のみ(?:\d{1,2}:\d{2})?(?:整理券|時間指定券)?(?:受付|発券|配布|販売)終了/;
 
 /**
+ * A stop the park calls temporary: `一時受付中止` is "reception suspended for
+ * now". The page listed a queue again within 90 minutes each time it was seen.
+ */
+const TEMPORARY_STOP = /一時的?に?(?:受付|運行|運転|営業|案内)?(?:中止|中断|休止|停止|運休)中?/;
+
+/** What outranks a temporary stop beside it: out for the day, or an ending, with its time if given. */
+const STOP_FOR_THE_DAY = /終日|(?:(\d{1,2}):(\d{2}))?(?:整理券|時間指定券)?(?:受付|発券|配布|販売)終了/;
+
+/**
  * Turn one row's status text into a status.
  *
  * - `45分` is a wait in minutes.
@@ -216,6 +225,9 @@ const PARTIAL_ENDING = /(?:\d{1,2}:\d{2})?[^分:、。,・()]+(?<!本日|今日|
  *   with no queue length given.
  * - A stop that names the weather (`強風のため運休`) or a time it resumes
  *   (`11:00の回から再開`) is temporary: DOWN.
+ * - So is `一時受付中止`, with or without a reason beside it, unless the same
+ *   text also says the attraction is out for the day or has ended. A stop
+ *   without `一時` (`受付中止`) is not said to be temporary: CLOSED.
  * - `運休`, `終日運休`, `受付終了`, `整理券発券終了`, `整理券配布終了`,
  *   `時間指定券販売終了` are closed to new guests: CLOSED.
  * - `17:55受付終了` carries the time reception ends. Until that time the
@@ -240,6 +252,13 @@ export function parseRowStatus(row: Pick<YlWaitRow, 'kind' | 'text'>, nowHHMM: s
   if (wait) {
     const minutes = parseInt(wait[1], 10);
     return Number.isFinite(minutes) ? {status: 'OPERATING', waitTime: minutes} : {status: 'OPERATING'};
+  }
+
+  if (TEMPORARY_STOP.test(text)) {
+    const over = text.replace(TEMPORARY_STOP, '').match(STOP_FOR_THE_DAY);
+    if (!over) return {status: 'DOWN'};
+    const [, hours, minutes] = over;
+    return {status: hours && nowHHMM < `${hours.padStart(2, '0')}:${minutes}` ? 'DOWN' : 'CLOSED'};
   }
 
   if (/再開/.test(text) || /強風|雨|雷|荒天|悪天候|天候/.test(text) || /調整中|点検中/.test(text)) {
@@ -737,7 +756,8 @@ export class Yomiuriland extends Destination {
     // The page has been seen still in its open state, with the previous
     // day's rows, in the small hours. A row is still a reading and is
     // published as it stands: a calendar never overrides a reported queue.
-    // The calendar is used only where there is no reading at all.
+    // The calendar is used only where there is no reading at all, and for a
+    // temporary stop, which outside the park's hours is a closed attraction.
     const shut = await this.calendarSaysClosed(now);
 
     const out: LiveData[] = [];
@@ -749,7 +769,8 @@ export class Yomiuriland extends Destination {
           console.warn(`[Yomiuriland] Unknown wait status "${row.text}" for ${attraction.slug}, publishing nothing for it`);
           continue;
         }
-        const ld: LiveData = {id: attraction.slug, status: parsed.status} as LiveData;
+        const status = shut && parsed.status === 'DOWN' ? 'CLOSED' : parsed.status;
+        const ld: LiveData = {id: attraction.slug, status} as LiveData;
         if (parsed.status === 'OPERATING' && parsed.waitTime !== undefined) {
           ld.queue = {STANDBY: {waitTime: parsed.waitTime}};
         }
