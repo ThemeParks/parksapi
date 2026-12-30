@@ -5,6 +5,9 @@ import locations from './locations/michigansadventure.json' with {type: 'json'};
 
 @destinationController({category: ['Enchanted Parks', 'Michigan\'s Adventure']})
 export class MichigansAdventure extends EnchantedParks {
+  /** The site lists next season's days (May to December) before the turn of the year. */
+  protected override scheduleDaysAhead = 365;
+
   constructor(options?: DestinationConstructor) {
     super({
       ...options,

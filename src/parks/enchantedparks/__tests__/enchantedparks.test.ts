@@ -1389,6 +1389,22 @@ describe('schedule look-ahead', () => {
     expect(ranges).toEqual([['2026-12-30', '2027-12-30']]);
   });
 
+  test("Michigan's Adventure asks for the whole season too", async () => {
+    const {MichigansAdventure} = await import('../michigansadventure.js');
+    const dest = new MichigansAdventure();
+    serve(dest, [
+      park('2027-05-27', '10:00', '16:00'),
+      park('2027-06-01', '10:00', '16:00'),
+      park('2027-06-12', '12:00', '17:00', 'Waterpark Hours'),
+      park('2027-12-12', '12:00', '20:00'),
+    ], ICAL);
+    const out = await (dest as any).buildSchedules();
+    expect(out.map((s: any) => s.schedule.map((e: any) => e.date))).toEqual([
+      ['2027-05-27', '2027-06-01', '2027-12-12'],
+      ['2027-06-12'],
+    ]);
+  });
+
   test('the other parks keep the 90-day window', async () => {
     const {WorldsOfFun} = await import('../worldsoffun.js');
     const dest = new WorldsOfFun();
