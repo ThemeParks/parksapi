@@ -640,6 +640,55 @@ export function joypolisHours(html: string, date: string, timezone: string): Sch
 }
 
 /**
+ * The months a calendar page's strip names, as YYYY-MM → the id of the page
+ * that holds that month.
+ *
+ * Shima Spain Village's calendar is one page per month. A strip on every page
+ * links each month the calendar lists (`index.html?id=11`, "2027年1月"), and
+ * an id is nothing but a counter: December 2026 is 1 and January 2027 is 11.
+ * A page without the strip names no month.
+ */
+export function shimaCalendarMonths(html: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const link = /<a\b[^>]*href="[^"#[\]]*[?&]id=(\d+)[^"#[\]]*"[^>]*>\s*(\d{4})年(\d{1,2})月\s*<\/a>/g;
+  for (const match of html.matchAll(link)) {
+    out.set(`${match[2]}-${match[3].padStart(2, '0')}`, match[1]);
+  }
+  return out;
+}
+
+/** The month a calendar page shows, as YYYY-MM, or null when the page does not say. */
+export function shimaCalendarMonth(html: string): string | null {
+  const head = /class="cale-month">\s*(\d{4})年(\d{1,2})月\s*</.exec(html);
+  return head ? `${head[1]}-${head[2].padStart(2, '0')}` : null;
+}
+
+/**
+ * Opening hours from one month of Shima Spain Village's calendar.
+ *
+ * Each day is a cell with its number and its times. A day the park is shut
+ * (休園) has the word where the times would be, and yields nothing. A day is
+ * dated by the month the page says it shows.
+ */
+export function shimaCalendar(html: string, timezone: string): ScheduleEntry[] {
+  const month = shimaCalendarMonth(html);
+  if (!month) return [];
+  const out: ScheduleEntry[] = [];
+  const cell = /<td\b[^>]*>\s*<span class="calendar-day-number">\s*(\d{1,2})\s*<\/span>([\s\S]*?)<\/td>/g;
+  for (const match of html.matchAll(cell)) {
+    const times = /<div class="time">\s*(\d{1,2}):(\d{2})\s*[〜~]\s*(\d{1,2}):(\d{2})\s*<\/div>/.exec(match[2]);
+    if (!times) continue;
+    const date = `${month}-${match[1].padStart(2, '0')}`;
+    // The calendar writes "9:30": the hour is padded for the time builder.
+    const openingTime = constructDateTime(date, `${times[1].padStart(2, '0')}:${times[2]}`, timezone);
+    const closingTime = constructDateTime(date, `${times[3].padStart(2, '0')}:${times[4]}`, timezone);
+    if (!(Date.parse(closingTime) > Date.parse(openingTime))) continue;
+    out.push({date, type: ScheduleTypeEnum.OPERATING, openingTime, closingTime});
+  }
+  return out;
+}
+
+/**
  * Whether `now` falls inside the park's hours. A day with hours but not
  * around now is `closed`; a day with none is `unknown`, which closes nothing.
  */
