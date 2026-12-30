@@ -4,11 +4,14 @@
  *
  * Each park publishes one page with a table: a row per attraction, its name in
  * Japanese with a Latin name in brackets, how long the ride takes or how it is
- * booked, and its wait as a band, "N 分以内" (within N minutes), where N is 0,
- * 5, 10, 15, 20, 30, 45 or 60. Two short lists follow the table: attractions
- * not running today, and attractions no longer admitting. The page carries a
- * date and no time, and nothing lies behind it: its sort order is a form that
- * loads the page again.
+ * booked, and its wait as a band, "N 分以内" (within N minutes). A quiet ride
+ * reads 5 or 10; a busy one was read at 135 (at Suzuka Circuit Park on
+ * 2026-12-30). Two short lists follow
+ * the table: attractions not running today, and attractions no longer
+ * admitting. A ride leaves the table for the second list once its last entry
+ * has ended: Mobility Resort Motegi's zipline Tsubasa is a row by day and on
+ * that list after the close. The page carries a date and no time, and nothing
+ * lies behind it: its sort order is a form that loads the page again.
  *
  * The pages say nothing about when they were last changed, and what they hold
  * outlives the day. Mobility Resort Motegi's keeps the day's bands all night:
@@ -19,9 +22,10 @@
  * when today is the day it is dated; outside them every attraction is closed.
  *
  * Inside the hours a row's band is published as it stands, its limit as the
- * wait. Two rows at Mobility Resort Motegi are booked rather than queued and
- * read "within 0" beside the words that say so. They are published as a paid
- * queue with no wait, so that nobody reads that as a queue of no length.
+ * wait. Four rows at Mobility Resort Motegi, both karts and both ziplines, can
+ * be booked rather than queued and read "within 0" beside the words that say
+ * so. They are published as a paid queue with no wait, so that nobody reads
+ * that as a queue of no length.
  *
  * Where each park's attractions come from differs; see the two rosters. An
  * attraction the wait page does not name is listed and never has live data.

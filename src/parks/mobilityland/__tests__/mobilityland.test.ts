@@ -5,6 +5,7 @@ import {dirname, resolve} from 'node:path';
 import {
   linkKey,
   type MobilitylandDay,
+  type MobilitylandWaitPage,
   MobilityResortMotegi,
   mobilitylandLiveData,
   mobilitylandWindow,
@@ -22,13 +23,16 @@ import {AttractionTypeEnum} from '@themeparks/typelib';
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name: string) => readFileSync(resolve(here, 'fixtures', name), 'utf8');
 
-// The parks' own pages. Both wait pages were captured after the close on
-// 2026-12-29; the two marked SYNTHETIC are copies of them with the date and a
-// few bands changed, until a real page captured inside the hours can replace them.
+// The parks' own pages, each captured as the park served it. The after-close
+// pages are from the evening of 2026-12-29, the before-opening pages from the
+// morning of 2026-12-30, and the in-hours pages from 10:20 in Tokyo that day,
+// with both parks open.
 const motegiAfterClose = fixture('motegi-wait-after-close-2026-12-29.html');
-const motegiInHours = fixture('motegi-wait-in-hours-SYNTHETIC.html');
+const motegiBeforeOpening = fixture('motegi-wait-before-opening-2026-12-30.html');
+const motegiInHours = fixture('motegi-wait-in-hours-2026-12-30.html');
 const suzukaDatedTomorrow = fixture('suzuka-wait-dated-tomorrow-2026-12-29.html');
-const suzukaInHours = fixture('suzuka-wait-in-hours-SYNTHETIC.html');
+const suzukaBeforeOpening = fixture('suzuka-wait-before-opening-2026-12-30.html');
+const suzukaInHours = fixture('suzuka-wait-in-hours-2026-12-30.html');
 const motegiGuide = fixture('motegi-guide.html');
 const motegiCalendar = fixture('motegi-calendar-2026-12-20-to-2027-01-20.ics');
 const suzukaCalendar = fixture('suzuka-fee-calendar.html');
@@ -366,21 +370,29 @@ describe('window', () => {
 describe('live data', () => {
   test('inside the hours, the limit of a row\'s band is the standby wait', () => {
     const live = byId(mobilitylandLiveData(motegiOpen(), parseWaitPage(motegiInHours), 'open'));
-    expect(live.get(MOTEGI('wild-racer'))).toEqual({id: MOTEGI('wild-racer'), status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
-    expect(live.get(MOTEGI('rindobike-bike1'))).toEqual({id: MOTEGI('rindobike-bike1'), status: 'OPERATING', queue: {STANDBY: {waitTime: 45}}});
+    expect(live.get(MOTEGI('wild-racer'))).toEqual({id: MOTEGI('wild-racer'), status: 'OPERATING', queue: {STANDBY: {waitTime: 10}}});
+    expect(live.get(MOTEGI('rindobike-bike1'))).toEqual({id: MOTEGI('rindobike-bike1'), status: 'OPERATING', queue: {STANDBY: {waitTime: 40}}});
     expect(live.get(MOTEGI('program-tekuteku'))).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 5}}});
   });
 
   test('inside the hours, a row that is booked rather than queued is a paid queue with no wait', () => {
     const live = byId(mobilitylandLiveData(motegiOpen(), parseWaitPage(motegiInHours), 'open'));
-    expect(live.get(MOTEGI('racingkart'))).toEqual({id: MOTEGI('racingkart'), status: 'OPERATING', queue: {PAID_STANDBY: {waitTime: null}}});
-    expect(live.get(MOTEGI('musasabi'))).toEqual({id: MOTEGI('musasabi'), status: 'OPERATING', queue: {PAID_STANDBY: {waitTime: null}}});
+    for (const link of ['racingkart', 'musasabi', 'tsubasa', 'challenge']) {
+      expect(live.get(MOTEGI(link))).toEqual({id: MOTEGI(link), status: 'OPERATING', queue: {PAID_STANDBY: {waitTime: null}}});
+    }
   });
 
   test('inside the hours, an attraction the page lists as no longer admitting is closed, and one it lists as not running is down', () => {
-    const live = byId(mobilitylandLiveData(motegiOpen(), parseWaitPage(motegiInHours), 'open'));
+    // By day Tsubasa is a row of the table. Once its last entry has ended it leaves the table for that list.
+    const inHours = parseWaitPage(motegiInHours);
+    const endedToday: MobilitylandWaitPage = {
+      ...inHours,
+      rows: inHours.rows.filter((row) => row.link !== 'tsubasa'),
+      lastEntryEnded: [{nameJa: 'メガジップライン つばさ', nameEn: 'Mega Zipline, Tsubasa'}],
+    };
+    expect(endedToday.rows).toHaveLength(16);
+    const live = byId(mobilitylandLiveData(motegiOpen(), endedToday, 'open'));
     expect(live.get(MOTEGI('tsubasa'))).toEqual({id: MOTEGI('tsubasa'), status: 'CLOSED'});
-    expect(live.get(MOTEGI('challenge'))).toEqual({id: MOTEGI('challenge'), status: 'CLOSED'});
 
     // The free walk is on the guide only, so the list is the one place the page can speak about it.
     const stopped = motegiInHours.replace('・【2026年10月12日', '・フリーウォーク(Free Walk)　点検中<br>\n・【2026年10月12日');
@@ -414,14 +426,17 @@ describe('live data', () => {
 
   test('Suzuka inside the hours: every row of the page, the licence centres included', () => {
     const live = byId(mobilitylandLiveData(suzukaOpen(), parseWaitPage(suzukaInHours), 'open'));
-    expect(live.get('suzukacircuitpark_2')).toEqual({id: 'suzukacircuitpark_2', status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
-    expect(live.get('suzukacircuitpark_25')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 60}}});
-    expect(live.get('suzukacircuitpark_12')).toEqual({id: 'suzukacircuitpark_12', status: 'OPERATING', queue: {STANDBY: {waitTime: 10}}});
+    expect(live.get('suzukacircuitpark_2')).toEqual({id: 'suzukacircuitpark_2', status: 'OPERATING', queue: {STANDBY: {waitTime: 30}}});
+    expect(live.get('suzukacircuitpark_25')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 10}}});
+    expect(live.get('suzukacircuitpark_18')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 120}}});
+    expect(live.get('suzukacircuitpark_12')).toEqual({id: 'suzukacircuitpark_12', status: 'OPERATING', queue: {STANDBY: {waitTime: 25}}});
     expect(live.get('suzukacircuitpark_w9')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 10}}});
     expect(live.get('suzukacircuitpark_w20')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 10}}});
     // On the list, not on the wait page.
     expect(live.has('suzukacircuitpark_34')).toBe(false);
     expect(live.size).toBe(29);
+    // The bands widen through the morning: 10, 20, 25, 30, 45, 60, 75, 80, 90 and 120 were read at 10:20.
+    expect(new Set([...live.values()].map((entry) => entry.queue?.STANDBY?.waitTime))).toEqual(new Set([10, 20, 25, 30, 45, 60, 75, 80, 90, 120]));
   });
 
   test('Suzuka outside the hours: the page dated tomorrow, every row closed although each reads "within 10"', () => {
@@ -441,7 +456,7 @@ describe('live data', () => {
     const live = byId(mobilitylandLiveData(motegiOpen(), page, 'open'));
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/"真新しい乗り物" \(Brand New Ride\) matches no attraction/));
     expect(live.has(MOTEGI('brand-new-ride'))).toBe(false);
-    expect(live.size).toBe(17);
+    expect(live.size).toBe(17); // the seventeen real rows; the new one adds nothing
   });
 });
 
@@ -509,6 +524,17 @@ describe('Mobility Resort Motegi', () => {
     expect(live.has(MOTEGI('event-jet'))).toBe(false);
   });
 
+  test('at the opening minute the page is still yesterday\'s, bands and all, so everything is closed', async () => {
+    // The page as served at 09:30 in Tokyo on 2026-12-30, the minute the park opened.
+    vi.setSystemTime(new Date('2026-12-30T00:30:00Z'));
+    const page = parseWaitPage(motegiBeforeOpening);
+    expect(page.monthDay).toBe('12-29');
+    expect(page.rows.find((r) => r.link === 'rindobike-bike1')!.band).toBe(60);
+    const live = byId(await motegiPark({wait: motegiBeforeOpening}).getLiveData());
+    expect(live.size).toBe(17);
+    expect([...live.values()].every((entry) => entry.status === 'CLOSED' && entry.queue === undefined)).toBe(true);
+  });
+
   test('after the park has closed, everything is closed although the page still shows bands of 30, 45 and 60', async () => {
     vi.setSystemTime(new Date('2026-12-29T14:50:00Z')); // 23:50 in Tokyo on the 29th, the day the page is dated
     const live = byId(await motegiPark({wait: motegiAfterClose}).getLiveData());
@@ -518,11 +544,12 @@ describe('Mobility Resort Motegi', () => {
     expect(live.get(MOTEGI('sumika'))).toEqual({id: MOTEGI('sumika'), status: 'CLOSED'});
   });
 
-  test('inside the hours: waits, the two paid queues, and nothing for what the page does not name', async () => {
+  test('inside the hours: waits, the four paid queues, and nothing for what the page does not name', async () => {
     const live = byId(await motegiPark().getLiveData()); // 12:00 in Tokyo
-    expect(live.get(MOTEGI('wild-racer'))).toEqual({id: MOTEGI('wild-racer'), status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
-    expect(live.get(MOTEGI('musasabi'))).toEqual({id: MOTEGI('musasabi'), status: 'OPERATING', queue: {PAID_STANDBY: {waitTime: null}}});
-    expect(live.get(MOTEGI('tsubasa'))).toEqual({id: MOTEGI('tsubasa'), status: 'CLOSED'});
+    expect(live.get(MOTEGI('wild-racer'))).toEqual({id: MOTEGI('wild-racer'), status: 'OPERATING', queue: {STANDBY: {waitTime: 10}}});
+    for (const link of ['musasabi', 'racingkart', 'tsubasa', 'challenge']) {
+      expect(live.get(MOTEGI(link))).toEqual({id: MOTEGI(link), status: 'OPERATING', queue: {PAID_STANDBY: {waitTime: null}}});
+    }
     expect(live.has(MOTEGI('event-guide'))).toBe(false);
     expect(live.size).toBe(17);
   });
@@ -588,12 +615,17 @@ describe('Suzuka Circuit Park', () => {
 
   test('inside the hours, before opening and after closing, by the day the page is dated', async () => {
     const inside = byId(await suzukaPark().getLiveData()); // 12:00 in Tokyo
-    expect(inside.get('suzukacircuitpark_2')).toEqual({id: 'suzukacircuitpark_2', status: 'OPERATING', queue: {STANDBY: {waitTime: 15}}});
+    expect(inside.get('suzukacircuitpark_2')).toEqual({id: 'suzukacircuitpark_2', status: 'OPERATING', queue: {STANDBY: {waitTime: 30}}});
     expect(inside.get('suzukacircuitpark_w20')).toMatchObject({status: 'OPERATING', queue: {STANDBY: {waitTime: 10}}});
 
-    vi.setSystemTime(new Date('2026-12-30T00:30:00Z')); // 09:30; it opens at 10:00
-    const before = byId(await suzukaPark().getLiveData());
-    expect(before.get('suzukacircuitpark_2')).toEqual({id: 'suzukacircuitpark_2', status: 'CLOSED'});
+    // The page as served at 09:50 in Tokyo on 2026-12-30: dated today, every row at the floor of the band.
+    vi.setSystemTime(new Date('2026-12-30T00:50:00Z')); // it opens at 10:00
+    const page = parseWaitPage(suzukaBeforeOpening);
+    expect(page.monthDay).toBe('12-30');
+    expect(new Set(page.rows.map((row) => row.band))).toEqual(new Set([10]));
+    const before = byId(await suzukaPark({wait: suzukaBeforeOpening}).getLiveData());
+    expect(before.size).toBe(29);
+    expect([...before.values()].every((entry) => entry.status === 'CLOSED' && entry.queue === undefined)).toBe(true);
 
     vi.setSystemTime(new Date('2026-12-30T08:01:00Z')); // 17:01
     const after = byId(await suzukaPark().getLiveData());
