@@ -234,6 +234,47 @@ export function prAttractionSchedule(
   return schedule;
 }
 
+/** How long one read of the queue feed is kept while the park is in use. */
+export const PR_QUEUE_OPEN_SECONDS = 300;
+/** The same while the park is shut. */
+export const PR_QUEUE_CLOSED_SECONDS = 1800;
+/** The open rate starts this long before a public window and ends this long after it. */
+const PR_QUEUE_MARGIN_MS = 30 * 60 * 1000;
+
+/**
+ * How many seconds to keep the rows just read.
+ *
+ * The open rate applies near any published public window, and also whenever a
+ * row reads as open or stopped, which covers an opening nobody published. The
+ * closed rate never runs past the point where the next window's open rate
+ * starts, so a published opening is not met with old rows.
+ */
+export function prQueueKeepSeconds(
+  rows: PRQueueRow[],
+  schedules: PRAttractionSchedule[],
+  now: Date,
+  timezone: string,
+): number {
+  const wallClock = prWallClock(now, timezone);
+  if (rows.some((row) => row && prDecideLive(row, wallClock).status !== 'CLOSED')) {
+    return PR_QUEUE_OPEN_SECONDS;
+  }
+
+  let keep = PR_QUEUE_CLOSED_SECONDS;
+  // The rows carry a schedule of their own, read more often than the roster's.
+  for (const schedule of [...schedules, ...rows.map((row) => row?.schedule)]) {
+    if (!schedule) continue;
+    for (const window of prAttractionSchedule(schedule, timezone)) {
+      const from = Date.parse(window.openingTime as string) - PR_QUEUE_MARGIN_MS;
+      const to = Date.parse(window.closingTime as string) + PR_QUEUE_MARGIN_MS;
+      if (now.getTime() >= to) continue;
+      if (now.getTime() >= from) return PR_QUEUE_OPEN_SECONDS;
+      keep = Math.min(keep, Math.ceil((from - now.getTime()) / 1000));
+    }
+  }
+  return keep;
+}
+
 // ── Base class ──────────────────────────────────────────────────
 
 @config
@@ -287,7 +328,8 @@ export class ParksAndResortsBase extends Destination {
 
   // ── HTTP ──────────────────────────────────────────────────────
 
-  @http({cacheSeconds: 60})
+  // Not cached here: `getQueueFeed` decides how long an answer is kept.
+  @http()
   async fetchQueueTimes(): Promise<HTTPObj> {
     return {
       method: 'GET',
@@ -314,14 +356,24 @@ export class ParksAndResortsBase extends Destination {
     } as any as HTTPObj;
   }
 
-  @cache({ttlSeconds: 60})
-  async getQueueTimes(): Promise<PRQueueRow[]> {
+  /** The queue rows, kept for `keepSeconds`: longer while the park is shut. */
+  @cache({callback: ({keepSeconds}: {keepSeconds: number}) => keepSeconds})
+  async getQueueFeed(): Promise<{rows: PRQueueRow[]; keepSeconds: number}> {
     const resp = await this.fetchQueueTimes();
     const data = await resp.json();
     if (!Array.isArray(data)) {
       throw new Error(`${this.constructor.name}: queue feed did not return a list`);
     }
-    return data;
+    // Without the schedule the park may be open, so the open rate is used. A
+    // failure here must not reject: rejected reads are not stored, and the
+    // queue feed would then be asked again on every refresh.
+    let keepSeconds = PR_QUEUE_OPEN_SECONDS;
+    try {
+      keepSeconds = prQueueKeepSeconds(data, await this.getAttractionSchedule(), this.now(), this.timezone);
+    } catch (err) {
+      console.warn(`[${this.constructor.name}] no schedule to time the queue feed by: ${(err as Error).message}`);
+    }
+    return {rows: data, keepSeconds};
   }
 
   /**
@@ -403,7 +455,7 @@ export class ParksAndResortsBase extends Destination {
   }
 
   protected async buildLiveData(): Promise<LiveData[]> {
-    const [rows, roster] = await Promise.all([this.getQueueTimes(), this.getRoster()]);
+    const [{rows}, roster] = await Promise.all([this.getQueueFeed(), this.getRoster()]);
     const known = new Set(roster.map((item) => String(item.attractionId)));
     const wallClock = prWallClock(this.now(), this.timezone);
 
