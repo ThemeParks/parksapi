@@ -33,6 +33,7 @@ import {http, HTTPObj} from '../../http.js';
 import config from '../../config.js';
 import {destinationController} from '../../destinationRegistry.js';
 import {constructDateTime, formatDate, shiftDateString} from '../../datetime.js';
+import {feedKeepSeconds} from '../../feedPace.js';
 import {AttractionTypeEnum, type Entity, type EntitySchedule, type LiveData, ScheduleTypeEnum} from '@themeparks/typelib';
 
 // ── The status page ─────────────────────────────────────────────
@@ -237,6 +238,10 @@ const PLEASURE_LAND = 'プレジャーランド';
 const ISLAND = '開島時間';
 /** How long the attractions wait for the English page, which only gives Latin names. */
 const ENGLISH_PAGE_WAIT_MS = 10_000;
+/** How long the statuses are kept while the rides are open, or about to be. */
+const STATUS_OPEN_SECONDS = 60;
+/** The same for a day's hours. */
+const HOURS_OPEN_SECONDS = 900;
 /** How many days of hours are read: today and the days ahead. */
 const SCHEDULE_DAYS = 30;
 
@@ -299,11 +304,37 @@ export class SeaParadise extends Destination {
   // Each read rejects when its answer does not say what it should, and a
   // rejected @cache call is not stored, so the next run asks again.
 
-  @cache({ttlSeconds: 60})
-  async getStatuses(): Promise<Record<string, SpStatus>> {
+  /**
+   * The statuses, kept for `keepSeconds`: longer while the rides are shut, when
+   * every one of them is closed whatever the feed says.
+   */
+  @cache({callback: ({keepSeconds}: {keepSeconds: number}) => keepSeconds})
+  async getStatusFeed(): Promise<{statuses: Record<string, SpStatus>; keepSeconds: number}> {
     const body: unknown = await (await this.fetchStatus()).json();
     if (!isStatusFeed(body)) throw new Error('Sea Paradise status feed carries no status');
-    return body;
+    // Without the hours the rides may be open, so the open rate is used. This
+    // must not reject: a rejected read is not stored, and the feed would then
+    // be asked again on every run.
+    let keepSeconds = STATUS_OPEN_SECONDS;
+    try {
+      const now = new Date();
+      const today = formatDate(now, this.timezone);
+      keepSeconds = feedKeepSeconds(this.rideHours(await this.getFacilities(today), today), now, STATUS_OPEN_SECONDS);
+    } catch (err) {
+      console.warn(`[Sea Paradise] No hours to time the status feed by: ${(err as Error).message}`);
+    }
+    return {statuses: body, keepSeconds};
+  }
+
+  async getStatuses(): Promise<Record<string, SpStatus>> {
+    return (await this.getStatusFeed()).statuses;
+  }
+
+  /** The hours of the area the rides are in, on one day: one stretch, or none on a day it is shut. */
+  private rideHours(facilities: SpFacility[], date: string): SpHours[] {
+    const area = facilities.find((facility) => facility.heading === PLEASURE_LAND);
+    const hours = area ? facilityHours(area, date, this.timezone) : null;
+    return hours ? [hours] : [];
   }
 
   /**
@@ -353,10 +384,23 @@ export class SeaParadise extends Destination {
     return (await this.getRoster()).attractions;
   }
 
-  /** Keyed on the date asked for, since one request is one day. */
-  @cache({ttlSeconds: 900})
+  /**
+   * Keyed on the date asked for, since one request is one day. Today's are kept
+   * for longer while the rides are shut, never past the point where the next
+   * opening's faster rate starts.
+   */
+  @cache({callback: ({keepSeconds}: {keepSeconds: number}) => keepSeconds})
+  async getDayHours(date: string): Promise<{facilities: SpFacility[]; keepSeconds: number}> {
+    const facilities = parseHours(await (await this.fetchHours(date)).json());
+    const now = new Date();
+    const keepSeconds = date === formatDate(now, this.timezone)
+      ? feedKeepSeconds(this.rideHours(facilities, date), now, HOURS_OPEN_SECONDS)
+      : HOURS_OPEN_SECONDS;
+    return {facilities, keepSeconds};
+  }
+
   async getFacilities(date: string): Promise<SpFacility[]> {
-    return parseHours(await (await this.fetchHours(date)).json());
+    return (await this.getDayHours(date)).facilities;
   }
 
   /**
@@ -434,10 +478,8 @@ export class SeaParadise extends Destination {
     const now = new Date();
     const today = formatDate(now, this.timezone);
     const [attractions, statuses, facilities] = await Promise.all([this.getAttractions(), this.getStatuses(), this.getFacilities(today)]);
-    const area = facilities.find((facility) => facility.heading === PLEASURE_LAND) ?? null;
-    const hours = area ? facilityHours(area, today, this.timezone) : null;
     const nowMs = now.getTime();
-    const open = hours !== null && Date.parse(hours.openingTime) <= nowMs && nowMs <= Date.parse(hours.closingTime);
+    const open = this.rideHours(facilities, today).some((hours) => Date.parse(hours.openingTime) <= nowMs && nowMs <= Date.parse(hours.closingTime));
     return seaParadiseLiveData(attractions, statuses, open);
   }
 

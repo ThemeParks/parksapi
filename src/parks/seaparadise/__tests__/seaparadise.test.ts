@@ -554,3 +554,40 @@ describe('Yokohama Hakkeijima Sea Paradise', () => {
     await expect(new SeaParadise().getEntities()).rejects.toThrow(/SEAPARADISE_BASEURL/);
   });
 });
+
+describe('how often the status feed and today\'s hours are asked for', () => {
+  /** Reads of each when live data is asked for at each of these times, in Tokyo. The rides open at 10:30 and close at 17:30. */
+  const reads = async (stub: ReturnType<typeof stubbedPark>, times: string[]) => {
+    for (const time of times) {
+      vi.setSystemTime(new Date(`2026-12-30T${time}+09:00`));
+      await stub.park.getLiveData();
+    }
+    return [stub.fetchStatus.mock.calls.length, stub.fetchHours.mock.calls.length];
+  };
+
+  test('shut: once per half hour, and again half an hour before the rides open', async () => {
+    const stub = stubbedPark({status: beforeOpening});
+    expect(await reads(stub, ['05:00:00', '05:29:00'])).toEqual([1, 1]);
+    expect(await reads(stub, ['05:31:00'])).toEqual([2, 2]);
+    // An answer of 09:45 is not kept past 10:00.
+    expect(await reads(stub, ['09:45:00', '09:59:00'])).toEqual([3, 3]);
+    expect(await reads(stub, ['10:00:01'])).toEqual([4, 4]);
+  });
+
+  test('open: the statuses once per minute and the hours once per quarter of an hour', async () => {
+    const stub = stubbedPark();
+    expect(await reads(stub, ['12:00:00', '12:00:50'])).toEqual([1, 1]);
+    expect(await reads(stub, ['12:01:01', '12:14:00'])).toEqual([3, 1]);
+    expect(await reads(stub, ['12:15:01'])).toEqual([4, 2]);
+  });
+
+  test('hours that cannot be read keep the open rate, and the statuses are still kept', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const {park, fetchStatus} = stubbedPark({hours: {'2026-12-30': new Error('hours down')}});
+    vi.setSystemTime(new Date('2026-12-30T22:00:00+09:00'));
+    expect((await park.getStatusFeed()).keepSeconds).toBe(60);
+    await park.getStatusFeed();
+    expect(fetchStatus).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/No hours/));
+  });
+});
