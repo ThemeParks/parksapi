@@ -228,6 +228,17 @@ export const LIVE_FEED_MAX_AGE_MINUTES = 120;
  */
 export const FROZEN_QUIET_CLOSED_DAYS = 7;
 
+/** How long an operating-hours answer is held. Hours are published weeks ahead. */
+const HOURS_HELD_SECONDS = 86400;
+
+/**
+ * How old today's hours may be before a schedule build asks for them again.
+ * A park that shuts at short notice changes them on the day itself: on
+ * 2026-12-31 the vendor had rewritten the single-day answers for that date
+ * minutes before they were read, and one listed its park newly closed.
+ */
+const TODAY_HOURS_FRESH_SECONDS = 3600;
+
 /**
  * Venue identifiers used throughout the vendor's POI, venue-status,
  * wait-times and operating-hours responses. The same numbering is shared by
@@ -1009,10 +1020,14 @@ export class SixFlags extends Destination {
   }
 
   /**
-   * Fetch operating hours for a specific park and month.
-   * Cached 24h at HTTP level.
+   * Fetch operating hours for a specific park and month (`YYYYMM`) or day
+   * (`YYYYMMDD`).
+   *
+   * Cached 1min at HTTP level, only to merge requests made close together.
+   * getOperatingHours() holds the answer for a day. A copy held as long down
+   * here would be handed to getTodaysHours() in place of a new answer.
    */
-  @http({cacheSeconds: 86400})
+  @http({cacheSeconds: 60})
   async fetchOperatingHours(parkId: number, date: string): Promise<HTTPObj> {
     return {
       method: 'GET',
@@ -1258,18 +1273,66 @@ export class SixFlags extends Destination {
     }
   }
 
+  /** Cache key, without the class prefix, for one park's month or day of hours. */
+  private operatingHoursKey(kind: 'getOperatingHours' | 'operatingHoursFresh', parkId: number, date: string): string {
+    return `${this.constructor.name}:${kind}:${JSON.stringify([parkId, date])}`;
+  }
+
   /**
-   * Get operating hours for a specific park and month (cached 24h).
-   * Returns null on failure.
+   * Get operating hours for a specific park and month or day (cached 24h).
+   * Returns null on failure, which is not cached.
+   *
+   * For today, getTodaysHours() writes newer answers under the same key, so
+   * every reader sees them.
    */
-  @cache({ttlSeconds: 86400})
+  @cache({
+    ttlSeconds: HOURS_HELD_SECONDS,
+    key: function (this: SixFlags, [parkId, date]: any[]) {
+      return this.operatingHoursKey('getOperatingHours', parkId, date);
+    },
+  })
   async getOperatingHours(parkId: number, date: string): Promise<SixFlagsOperatingHours | null> {
+    return this.requestOperatingHours(parkId, date);
+  }
+
+  /** One operating-hours request, past the 24h copy. Null on failure. */
+  private async requestOperatingHours(parkId: number, date: string): Promise<SixFlagsOperatingHours | null> {
     try {
       const resp = await this.fetchOperatingHours(parkId, date);
-      return await resp.json();
+      const hours: SixFlagsOperatingHours = await resp.json();
+      if (hours?.dates?.length) {
+        const freshKey = this.operatingHoursKey('operatingHoursFresh', parkId, date);
+        CacheLib.set(`${this.getCacheKeyPrefix()}:${freshKey}`, true, TODAY_HOURS_FRESH_SECONDS);
+      }
+      return hours;
     } catch {
       return null;
     }
+  }
+
+  /**
+   * The single-day answer for the park's today, asked for again once the
+   * held copy is TODAY_HOURS_FRESH_SECONDS old.
+   *
+   * Only a schedule build calls this. Live polls run far more often and read
+   * the held copy through getOperatingHours(), so they pick up what the last
+   * build found without adding requests.
+   *
+   * A failed request, or an answer that does not list the day, leaves the
+   * held copy in place: neither says the park is closed. A closed day is
+   * listed, with `isParkClosed`.
+   */
+  private async getTodaysHours(parkId: number, day: {key: string; label: string}): Promise<SixFlagsOperatingHours | null> {
+    const prefix = this.getCacheKeyPrefix();
+    const heldKey = `${prefix}:${this.operatingHoursKey('getOperatingHours', parkId, day.key)}`;
+
+    const held: SixFlagsOperatingHours | null = CacheLib.get(heldKey);
+    if (held && CacheLib.has(`${prefix}:${this.operatingHoursKey('operatingHoursFresh', parkId, day.key)}`)) return held;
+
+    const answer = await this.requestOperatingHours(parkId, day.key);
+    if (!answer?.dates?.some(d => d.date === day.label)) return held;
+    CacheLib.set(heldKey, answer, HOURS_HELD_SECONDS);
+    return answer;
   }
 
   /**
@@ -1285,9 +1348,12 @@ export class SixFlags extends Destination {
    *    haunt event to 02:00) is still open after the park's date has moved
    *    on, and by then the month answer no longer lists it.
    *  - Tomorrow: in case the vendor's day rolls over before the park's does.
-   * A day the month answer already lists is never asked for again, and a
-   * single-day answer is cached per park and day, shared with the live
-   * showtimes lookup.
+   *  - Today: always asked for, and used in place of the month's entry. The
+   *    month answer can be a day old and still list today as it stood
+   *    yesterday, while a park can shut on the day itself.
+   * Yesterday and tomorrow are asked for only when the month answer leaves
+   * them out. A single-day answer is cached per park and day, shared with
+   * the live showtimes lookup.
    */
   async getOperatingHoursForMonth(
     parkId: number,
@@ -1302,10 +1368,15 @@ export class SixFlags extends Destination {
     for (const offset of [-1, 0, 1]) {
       const day = parkLocalDay(now, tz, offset);
       if (!day.key.startsWith(month)) continue;
-      if (dates.some(d => d.date === day.label)) continue;
-      const entry = (await this.getOperatingHours(parkId, day.key))?.dates?.find(d => d.date === day.label);
+      const listed = dates.findIndex(d => d.date === day.label);
+      if (listed !== -1 && offset !== 0) continue;
+      const answer = offset === 0
+        ? await this.getTodaysHours(parkId, day)
+        : await this.getOperatingHours(parkId, day.key);
+      const entry = answer?.dates?.find(d => d.date === day.label);
       if (!entry) continue;
-      dates.push(entry);
+      if (listed === -1) dates.push(entry);
+      else dates[listed] = entry;
       filled = true;
     }
 
@@ -1449,7 +1520,7 @@ export class SixFlags extends Destination {
    * 11:03:01" holding one restaurant row and no rides, while its hours
    * listed every day `isParkClosed`.
    *
-   * Single-day queries, as scheduleSaysOpen() uses, each cached a day.
+   * Single-day queries, as scheduleSaysOpen() uses, each held for a day.
    */
   async scheduleShowsClosedAhead(parkId: number, tz: string, now: Date = new Date()): Promise<boolean> {
     if (await this.scheduleSaysOpen(parkId, tz, now)) return false;
