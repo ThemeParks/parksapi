@@ -379,7 +379,9 @@ export async function platinumLabels(
  * - with no hours to judge by, such a ride is read from its row: OPERATING
  *   while its stamp is recent, CLOSED once it is not;
  * - a row with no kind at all gets no entry. It is how Nagashima Spa Land
- *   lists a ride it has announced for a later year.
+ *   lists a ride it has announced for a later year. With `hiddenWaitRuns` set
+ *   it is instead, inside the hours, OPERATING with no wait: Shima Spain
+ *   Village lists an exhibition that way all day.
  *
  * Under the `stamp` reading:
  *
@@ -462,7 +464,8 @@ export function platinumLiveData(
       const status = item ? platinumCrowdStatus(item, crowd.table, window, now, timezone) : null;
       if (status) {
         out.push({id, status} as LiveData);
-      } else if (kind === PLATINUM_KIND_CROWD) {
+      } else if (kind === PLATINUM_KIND_CROWD || (hiddenWaitRuns && window === 'open')) {
+        // Left out, a ride with no kind would keep the CLOSED it was given overnight.
         out.push({id, status: closed.has(ride.id) ? 'CLOSED' : 'OPERATING'} as LiveData);
       }
       continue;
@@ -783,7 +786,7 @@ class PlatinumMapBase extends Destination {
   protected ridesAtParkPin: boolean = false;
   /** Whether a ride must say how its status is shown: see platinumRides. */
   protected ridesNeedStatus: boolean = false;
-  /** Whether a wait the park has hidden inside the hours is a running ride, not a closed one: see platinumLiveData. */
+  /** Whether, inside the hours, a ride whose wait is hidden or that has no kind of status is running: see platinumLiveData. */
   protected hiddenWaitRuns: boolean = false;
   /** Whether the wait feed is asked less often while the park is shut. For a park whose calendar lists its open days: see platinumKeepSeconds. */
   protected slowWhileShut: boolean = false;
@@ -1261,8 +1264,8 @@ const SHIMA_NOT_RIDES: ReadonlySet<number> = new Set([
  *
  * Its attractions show a waiting time (2), so its feed is read as Nagashima
  * Spa Land's is: a wait is a waiting-time row the park is showing, stamped
- * today inside the hours. Four walk-throughs have no kind of status (0) and get
- * no live data. Read
+ * today inside the hours. An attraction with no kind of status (0), such as
+ * the 30th Anniversary Hall, is open with no wait while the park is open. Read
  * on 2026-12-30 with the park open, 13 rows showed a wait of 5 to 60 minutes
  * stamped that morning. The feed also keeps what the park has stopped
  * stamping: rows of the day before on rides showing no wait, stamps back to

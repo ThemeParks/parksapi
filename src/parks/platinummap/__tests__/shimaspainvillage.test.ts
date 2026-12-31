@@ -333,6 +333,20 @@ describe('Shima Spain Village live data', () => {
     expect(byId(platinumLiveData(RIDES, hidden({}), 'open', DAY_AT, 60, TZ)).get('203751')).toEqual({id: '203751', status: 'CLOSED'});
   });
 
+  test('inside the hours, an attraction with no kind of status is open with no wait, unless it is flagged', () => {
+    const read = (extra: Partial<PlatinumWaitRow>, window: 'open' | 'closed' | 'unknown', hiddenWaitRuns = true) => {
+      const rides = RIDES.map((ride) => (ride.id === 218212 ? {...ride, statusKind: 0} : ride));
+      const rows = DAY.map((row) => (row.spotId === 218212 ? {...row, statusType: 0, ...extra} : row));
+      return byId(platinumLiveData(rides, rows, window, DAY_AT, 60, TZ, undefined, 'kind', undefined, hiddenWaitRuns)).get('218212');
+    };
+    expect(read({}, 'open')).toEqual({id: '218212', status: 'OPERATING'});
+    expect(read({isTemporallyClosed: true}, 'open')).toEqual({id: '218212', status: 'CLOSED'});
+    expect(read({isTemporallyPaused: true}, 'open')).toEqual({id: '218212', status: 'DOWN'});
+    expect(read({}, 'closed')).toEqual({id: '218212', status: 'CLOSED'});
+    // Nagashima Spa Land lists an announced ride that way, so there it still gets no entry.
+    expect(read({}, 'open', false)).toBeUndefined();
+  });
+
   test('before the park opens, every ride is closed', () => {
     const live = liveAt(EARLY, 'closed', EARLY_AT);
     expect(live.size).toBe(7);
