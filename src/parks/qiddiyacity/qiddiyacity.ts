@@ -115,11 +115,6 @@ function slugToTitleCase(slug: string): string {
     .join(' ');
 }
 
-// JS Date.getDay() returns 0 (Sun) ... 6 (Sat).
-const DAY_NAMES = [
-  'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
-] as const;
-
 // Lookup for parsing day-name strings from the website CMS.
 const DAY_NAME_TO_INDEX: Record<string, number> = {
   sunday: 0, monday: 1, tuesday: 2, wednesday: 3,
@@ -131,6 +126,24 @@ const SCHEDULE_DAYS = 30;
 
 type WeeklyHours = Record<number, {open: string; close: string}>;
 
+/**
+ * Hours read from the website: the standing weekly pattern, and the weeks that
+ * replace it for the whole of a named month, keyed "YYYY-MM".
+ */
+export type WebsiteSchedule = {weekly: WeeklyHours; months: Record<string, WeeklyHours>};
+
+const NO_WEBSITE_SCHEDULE: WebsiteSchedule = {weekly: {}, months: {}};
+
+const hasHours = (s: WebsiteSchedule | null | undefined): s is WebsiteSchedule =>
+  !!s && (Object.keys(s.weekly ?? {}).length > 0 || Object.keys(s.months ?? {}).length > 0);
+
+/** Published hours on a park-local date (YYYY-MM-DD); undefined on a closed day. */
+export function websiteHoursOn(schedule: WebsiteSchedule, date: string): {open: string; close: string} | undefined {
+  // utc-date-ok: weekday of a calendar date, not of "now".
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return (schedule.months[date.slice(0, 7)] ?? schedule.weekly)[weekday];
+}
+
 /** A good website scrape is reused for 12 h; the CMS changes rarely. */
 const WEBSITE_SCHEDULE_TTL_SECONDS = 60 * 60 * 12;
 /**
@@ -139,9 +152,9 @@ const WEBSITE_SCHEDULE_TTL_SECONDS = 60 * 60 * 12;
  * the `{}` used to drop the multi-day schedule to today-only for half a day.
  */
 const EMPTY_WEBSITE_SCHEDULE_TTL_SECONDS = 60 * 15;
-/** How long the last good weekly pattern stands in for a failed scrape. */
-const LAST_GOOD_WEEKLY_HOURS_TTL_SECONDS = 60 * 60 * 24 * 7;
-const LAST_GOOD_WEEKLY_HOURS_KEY = 'qiddiyacity:lastGoodWeeklyHours';
+/** How long the last good website schedule stands in for a failed scrape. */
+const LAST_GOOD_SCHEDULE_TTL_SECONDS = 60 * 60 * 24 * 7;
+const LAST_GOOD_SCHEDULE_KEY = 'qiddiyacity:lastGoodWebsiteSchedule';
 /**
  * The dashboard describes the current date only and moves on at midnight, so
  * each date's hours are kept long enough to cover a close after midnight.
@@ -149,19 +162,19 @@ const LAST_GOOD_WEEKLY_HOURS_KEY = 'qiddiyacity:lastGoodWeeklyHours';
 const DASHBOARD_HOURS_TTL_SECONDS = 60 * 60 * 48;
 const dashboardHoursKey = (date: string) => `qiddiyacity:dashboardHours:${date}`;
 
-/** Cache TTL for getWebsiteSchedule: full for a parsed week, short for `{}`. */
-export const websiteScheduleTtl = (hours: WeeklyHours) =>
-  (Object.keys(hours ?? {}).length ? WEBSITE_SCHEDULE_TTL_SECONDS : EMPTY_WEBSITE_SCHEDULE_TTL_SECONDS);
+/** Cache TTL for getWebsiteSchedule: full when it holds hours, short when empty. */
+export const websiteScheduleTtl = (schedule: WebsiteSchedule) =>
+  (hasHours(schedule) ? WEBSITE_SCHEDULE_TTL_SECONDS : EMPTY_WEBSITE_SCHEDULE_TTL_SECONDS);
 
 /**
- * Pick the weekly pattern to project: the fresh scrape when it parsed,
- * otherwise the last good one (up to LAST_GOOD_WEEKLY_HOURS_TTL_SECONDS old),
- * otherwise `{}` so buildSchedules falls back to the dashboard's same-day hours.
+ * Pick the website schedule to project: the fresh scrape when it parsed,
+ * otherwise the last good one (up to LAST_GOOD_SCHEDULE_TTL_SECONDS old),
+ * otherwise an empty one so buildSchedules falls back to the dashboard's
+ * same-day hours.
  */
-export function chooseWeeklyHours(fresh: WeeklyHours, lastGood: WeeklyHours | null): WeeklyHours {
-  if (Object.keys(fresh ?? {}).length) return fresh;
-  if (lastGood && typeof lastGood === 'object' && Object.keys(lastGood).length) return lastGood;
-  return {};
+export function chooseWebsiteSchedule(fresh: WebsiteSchedule, lastGood: WebsiteSchedule | null): WebsiteSchedule {
+  if (hasHours(fresh)) return fresh;
+  return hasHours(lastGood) ? lastGood : NO_WEBSITE_SCHEDULE;
 }
 
 /** Convert a 12h hour + AM/PM period to a 24h hour. */
@@ -274,20 +287,21 @@ function dayNameToIndex(name: string): number {
 
 /**
  * Parse a day spec into 0=Sun..6=Sat indices. Handles the literal words
- * "Weekdays"/"Weekends" (the wording the live site currently emits) plus day
- * ranges ("wed to fri") and single days ("saturdays", "sun").
+ * "Weekdays"/"Weekends" plus day ranges ("wed - fri", "wed to fri", with any
+ * kind of dash) and single days ("saturdays", "sun"), joined by "&", a comma
+ * or "and".
  */
 function parseDaySpec(text: string): number[] {
   const days: number[] = [];
-  // Split on "&" / "," to handle "Wed to Fri & Sun"
-  const parts = text.split(/[&,]/).map((s) => s.trim().replace(/from\s*$/i, '').trim());
+  // Split on the joiners to handle "Wed - Fri & Sun"
+  const parts = text.split(/[&,]|\band\b/i).map((s) => s.trim().replace(/from\s*$/i, '').trim());
 
   for (const part of parts) {
     if (/weekend/i.test(part)) { days.push(...SAUDI_WEEKEND); continue; }
     if (/weekday/i.test(part)) { days.push(...SAUDI_WEEKDAYS); continue; }
 
-    // Range: "wed to fri"
-    const rangeMatch = part.match(/(\w+)\s+to\s+(\w+)/i);
+    // Range: "wed - fri" or "wed to fri"
+    const rangeMatch = part.match(/(\w+)(?:\s+to\s+|\s*[-\u2010-\u2015]\s*)(\w+)/i);
     if (rangeMatch) {
       const start = dayNameToIndex(rangeMatch[1]);
       const end = dayNameToIndex(rangeMatch[2]);
@@ -322,7 +336,7 @@ function parseScheduleString(
   closedDays: Set<number>,
 ): void {
   // Extract the time portion: "N PM - N PM" or "N AM - N AM"
-  const timeMatch = str.match(/(\d{1,2})\s*(AM|PM)\s*-\s*(\d{1,2})\s*(AM|PM)/i);
+  const timeMatch = str.match(/(\d{1,2})\s*(AM|PM)(?:\s+to\s+|\s*[-\u2010-\u2015]\s*)(\d{1,2})\s*(AM|PM)/i);
   if (!timeMatch) return;
 
   const openHour = to24Hour(parseInt(timeMatch[1], 10), timeMatch[2].toUpperCase());
@@ -369,6 +383,123 @@ export function buildWeeklyScheduleFromMegaMenu(
   if (lws.weekendsSchedule) parseScheduleString(lws.weekendsSchedule, schedule, closedDays);
 
   return schedule;
+}
+
+// ─── Month banner ─────────────────────────────────────────────────────────────
+//
+// The home page announces a month with its own hours in a banner, while the
+// weekly lines below it still show the old ones:
+//   "New January Opening Hours: 3 PM – 11 PM daily (except Tuesdays).
+//    Saturdays from 12 PM – 11 PM."
+
+const MONTH_NAMES = [
+  'january', 'february', 'march', 'april', 'may', 'june', 'july',
+  'august', 'september', 'october', 'november', 'december',
+];
+
+const DASH = '[-\\u2010-\\u2015]';
+const TIME = '(\\d{1,2})(?::(\\d{2}))?\\s*(AM|PM)';
+const TIME_RANGE = `${TIME}(?:\\s+to\\s+|\\s*${DASH}\\s*)${TIME}`;
+const DAY = '(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?)(?:days?)?\\b';
+const DAY_LIST = `${DAY}(?:(?:\\s*[&,]\\s*(?:and\\s+)?|\\s+and\\s+|\\s+to\\s+|\\s*${DASH}\\s*)${DAY})*`;
+
+/** "January hours" in any wording: something here is meant to be a month banner. */
+const MONTH_HOURS_RE = new RegExp(`\\b(?:${MONTH_NAMES.join('|')})(?:\\s+\\d{4})?\\s+(?:opening\\s+)?hours\\b`, 'i');
+const BANNER_START_RE = new RegExp(
+  `\\b(${MONTH_NAMES.join('|')})(?:\\s+(\\d{4}))?\\s+(?:opening\\s+)?hours\\s*:`, 'gi');
+const BANNER_DAILY_RE = new RegExp(`\\s*${TIME_RANGE}\\s+daily(?:\\s*\\(\\s*except\\s+(${DAY_LIST})\\s*\\))?`, 'iy');
+const BANNER_DAYS_RE = new RegExp(`[\\s.;,]*(${DAY_LIST})\\s+from\\s+${TIME_RANGE}`, 'iy');
+/** More of the same banner that BANNER_DAYS_RE could not read. */
+const BANNER_LEFTOVER_RE = new RegExp(`^(?:[^\\n]*[\\p{L}\\p{N}]|[^\\p{L}\\p{N}]*${DAY}\\s+from\\b)`, 'iu');
+
+const HTML_ENTITIES: Record<string, string> = {
+  quot: '"', amp: '&', lt: '<', gt: '>', apos: "'", nbsp: ' ', ndash: '\u2013', mdash: '\u2014',
+};
+
+/**
+ * The page's readable text, one line per text run. Component content sits in
+ * JSON inside attributes, so entities and JSON escapes are decoded before tags
+ * are removed. Text-style tags and <br> do not break a line; other tags and
+ * quotes do, so a banner repeated for scrolling reads as separate lines.
+ */
+function pageText(html: string): string {
+  let text = html;
+  // Twice, for markup escaped again inside a JSON attribute.
+  for (let i = 0; i < 2; i++) {
+    text = text
+      .replace(/&#x([0-9a-f]{1,6});/gi, (m, hex) => safeCodePoint(parseInt(hex, 16), m))
+      .replace(/&#(\d{1,7});/g, (m, dec) => safeCodePoint(parseInt(dec, 10), m))
+      .replace(/&([a-z]+);/gi, (m, name) => HTML_ENTITIES[name.toLowerCase()] ?? m)
+      .replace(/\\u([0-9a-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+  }
+  return text
+    .replace(/[\r\n\t\u00a0]|\\[nrt]/g, ' ')
+    .replace(/<\/?(?:b|strong|i|em|u|br|font|small)\b[^<>]*>/gi, ' ')
+    .replace(/<[^<>]*>|"/g, '\n');
+}
+
+function safeCodePoint(code: number, original: string): string {
+  return code <= 0x10ffff ? String.fromCodePoint(code) : original;
+}
+
+/** 24h open/close from the six TIME_RANGE groups starting at `at`, or null. */
+function timesFromMatch(m: RegExpExecArray, at: number): {open: string; close: string} | null {
+  const time = (i: number) => {
+    const hour = parseInt(m[i], 10);
+    const minute = m[i + 1] ?? '00';
+    if (hour < 1 || hour > 12 || parseInt(minute, 10) > 59) return null;
+    return `${String(to24Hour(hour, m[i + 2].toUpperCase())).padStart(2, '0')}:${minute}`;
+  };
+  const open = time(at);
+  const close = time(at + 3);
+  return open && close ? {open, close} : null;
+}
+
+/**
+ * Read month banners from the page. A month without a year is the current one
+ * or the next to come, so "January" read on 31 December is next year's.
+ *
+ * All or nothing: `months` is empty and `incomplete` is true when any banner
+ * holds wording this does not understand, or two disagree. Half a banner would
+ * publish hours the park never announced.
+ */
+export function parseMonthBanners(html: string, today: string): {months: Record<string, WeeklyHours>; incomplete: boolean} {
+  const text = pageText(html);
+  const failed = {months: {}, incomplete: true};
+  const months: Record<string, WeeklyHours> = {};
+  const [year, month] = today.split('-').map(Number);
+
+  for (const start of text.matchAll(BANNER_START_RE)) {
+    let at = start.index + start[0].length;
+    BANNER_DAILY_RE.lastIndex = at;
+    const daily = BANNER_DAILY_RE.exec(text);
+    const everyDay = daily && timesFromMatch(daily, 1);
+    if (!daily || !everyDay) return failed;
+    at = BANNER_DAILY_RE.lastIndex;
+
+    const week: WeeklyHours = {};
+    for (let day = 0; day < 7; day++) week[day] = {...everyDay};
+    if (daily[7]) for (const day of parseDaySpec(daily[7])) delete week[day];
+
+    for (;;) {
+      BANNER_DAYS_RE.lastIndex = at;
+      const some = BANNER_DAYS_RE.exec(text);
+      if (!some) break;
+      const hours = timesFromMatch(some, 2);
+      if (!hours) return failed;
+      for (const day of parseDaySpec(some[1])) week[day] = {...hours};
+      at = BANNER_DAYS_RE.lastIndex;
+    }
+    if (BANNER_LEFTOVER_RE.test(text.slice(at, at + 200))) return failed;
+
+    const named = MONTH_NAMES.indexOf(start[1].toLowerCase()) + 1;
+    const inYear = start[2] ? Number(start[2]) : named >= month ? year : year + 1;
+    const key = `${inYear}-${String(named).padStart(2, '0')}`;
+    if (months[key] && JSON.stringify(months[key]) !== JSON.stringify(week)) return failed;
+    months[key] = week;
+  }
+
+  return {months, incomplete: Object.keys(months).length === 0 && MONTH_HOURS_RE.test(text)};
 }
 
 // Classify an activity as belonging to Six Flags or Aqua Rabia based on the
@@ -476,27 +607,32 @@ export class QiddiyaCity extends Destination {
   }
 
   /**
-   * Scrape weekly schedule from the website's megaMenu svelte component.
-   * Returns a map of day index (0=Sun..6=Sat) → {open, close} in HH:mm,
-   * or absent for closed days.
+   * Read the opening hours from the website's home page: the weekly pattern in
+   * the megaMenu svelte component, and any month banner.
    *
    * sixflagsqiddiyacity.com can answer this fetch with a 403 independently
    * of the api.* subdomain used for activities/live data (seen 2026-07-19;
    * the 403 does not depend on the request's headers, so there is nothing
-   * to configure). When that happens this returns {}, cached for 15 min only
-   * (websiteScheduleTtl), and getWeeklyHours() falls back to the last good
-   * pattern, then buildSchedules() to buildTodayScheduleFromDashboard() for a
-   * same-day-only schedule.
+   * to configure). When that happens this returns no hours, cached for 15 min
+   * only (websiteScheduleTtl), and getPublishedHours() falls back to the last
+   * good schedule, then buildSchedules() to buildTodayScheduleFromDashboard()
+   * for a same-day-only schedule.
    */
-  @cache({callback: websiteScheduleTtl})
-  async getWebsiteSchedule(): Promise<WeeklyHours> {
+  // Version 2: day ranges written with a dash, and month banners.
+  @cache({callback: websiteScheduleTtl, cacheVersion: 2})
+  async getWebsiteSchedule(): Promise<WebsiteSchedule> {
     try {
       const resp = await this.fetchWebsite();
       const html = await resp.text();
 
+      const {months, incomplete} = parseMonthBanners(html, formatDate(new Date(), this.timezone));
+      if (incomplete) {
+        console.warn('QiddiyaCity: could not read the month banner in full, using the weekly hours instead');
+      }
+
       // Extract the megaMenu component's data-json-content
       const match = html.match(/data-component="megaMenu"[^>]*data-json-content="([^"]+)"/);
-      if (!match) return {};
+      if (!match) return {weekly: {}, months};
 
       // Decode HTML entities in the attribute value
       const decoded = match[1]
@@ -506,25 +642,22 @@ export class QiddiyaCity extends Destination {
         .replace(/&apos;/g, "'");
 
       const data = JSON.parse(decoded);
-      return buildWeeklyScheduleFromMegaMenu(data?.locationWeatherSchedule);
+      return {weekly: buildWeeklyScheduleFromMegaMenu(data?.locationWeatherSchedule), months};
     } catch (err) {
       console.warn('QiddiyaCity: failed to scrape website schedule:', err);
-      return {};
+      return NO_WEBSITE_SCHEDULE;
     }
   }
 
   /**
-   * The weekly pattern buildSchedules projects. A parsed scrape is stored as
-   * the last good pattern for 7 days, so an intermittent 403
-   * keeps the multi-day schedule instead of collapsing it to today only.
+   * The website schedule buildSchedules projects. A parsed scrape is stored as
+   * the last good one for 7 days, so an intermittent 403 keeps the multi-day
+   * schedule instead of collapsing it to today only.
    */
-  async getWeeklyHours(): Promise<WeeklyHours> {
+  async getPublishedHours(): Promise<WebsiteSchedule> {
     const fresh = await this.getWebsiteSchedule();
-    if (Object.keys(fresh).length) {
-      CacheLib.set(LAST_GOOD_WEEKLY_HOURS_KEY, fresh, LAST_GOOD_WEEKLY_HOURS_TTL_SECONDS);
-      return fresh;
-    }
-    return chooseWeeklyHours(fresh, CacheLib.get(LAST_GOOD_WEEKLY_HOURS_KEY));
+    if (hasHours(fresh)) CacheLib.set(LAST_GOOD_SCHEDULE_KEY, fresh, LAST_GOOD_SCHEDULE_TTL_SECONDS);
+    return chooseWebsiteSchedule(fresh, CacheLib.get(LAST_GOOD_SCHEDULE_KEY));
   }
 
   // ─── Destination + entities ─────────────────────────────────────────────
@@ -656,7 +789,7 @@ export class QiddiyaCity extends Destination {
    * The dashboard's `isOpen` means the park opens today: it turns true just
    * after midnight, hours before the gates, so it cannot say the park is open
    * now. Its `openingHours` can. They are the hours of that very date, so they
-   * win over the weekly pattern, which misses seasonal and one-off changes and
+   * win over the website's pattern, which misses seasonal and one-off changes and
    * is used only for a date the dashboard gives no hours for.
    * Without usable hours this goes by the rides' own state, and only without
    * that by `isOpen` or a posted wait.
@@ -676,15 +809,14 @@ export class QiddiyaCity extends Destination {
     CacheLib.set(dashboardHoursKey(date), dashboardHours, DASHBOARD_HOURS_TTL_SECONDS);
 
     // Read only: the schedule build does the website request that fills this.
-    const weekly: WeeklyHours = CacheLib.get(LAST_GOOD_WEEKLY_HOURS_KEY) ?? {};
-    const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
+    const website: WebsiteSchedule = CacheLib.get(LAST_GOOD_SCHEDULE_KEY) ?? NO_WEBSITE_SCHEDULE;
 
     const withinHours = isWithinParkHours(
       new Intl.DateTimeFormat('en-GB', {
         timeZone: this.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
       }).format(now),
-      opensToday === false ? null : dashboardHours ?? weekly[weekday(date)],
-      CacheLib.get(dashboardHoursKey(yesterday)) ?? weekly[weekday(yesterday)],
+      opensToday === false ? null : dashboardHours ?? websiteHoursOn(website, date),
+      CacheLib.get(dashboardHoursKey(yesterday)) ?? websiteHoursOn(website, yesterday),
     );
     if (withinHours !== undefined) return withinHours;
     if (opensToday === false) return false;
@@ -697,29 +829,27 @@ export class QiddiyaCity extends Destination {
   // ─── Schedules ───────────────────────────────────────────────────────────
 
   protected async buildSchedules(): Promise<EntitySchedule[]> {
-    const weeklyHours = await this.getWeeklyHours();
+    const website = await this.getPublishedHours();
 
     // Six Flags schedule from sixflagsqiddiyacity.com. Aqua Rabia's dedicated
     // schedule isn't available yet; return an empty schedule for it until we
     // can scrape aquarabiaqiddiyacity.com closer to opening.
     const aquaRabia: EntitySchedule = {id: AQUA_RABIA_PARK_ID, schedule: []} as EntitySchedule;
 
-    if (Object.keys(weeklyHours).length === 0) {
+    if (!hasHours(website)) {
       const dashboard = await this.getDashboard();
       const todaySchedule = buildTodayScheduleFromDashboard(dashboard, new Date(), this.timezone);
       return [{id: SIX_FLAGS_PARK_ID, schedule: todaySchedule} as EntitySchedule, aquaRabia];
     }
 
-    // Project the weekly pattern onto the next N days.
+    // Project the published hours onto the next N days.
     const schedule: EntitySchedule['schedule'] = [];
     const today = new Date();
     for (let i = 0; i < SCHEDULE_DAYS; i++) {
       const date = addDays(today, i);
       const dateStr = formatDate(date, this.timezone);
 
-      // Day-of-week in the park's timezone (not the server's local day).
-      const dayIdx = this.getDayOfWeekInTimezone(date);
-      const hours = weeklyHours[dayIdx];
+      const hours = websiteHoursOn(website, dateStr);
       if (!hours) continue; // Closed day
 
       // Handle overnight closing (e.g. "12 AM" or "1 AM" = next day)
@@ -734,15 +864,5 @@ export class QiddiyaCity extends Destination {
     }
 
     return [{id: SIX_FLAGS_PARK_ID, schedule} as EntitySchedule, aquaRabia];
-  }
-
-  /** Get day-of-week (0 = Sunday) for a Date as observed in the park's timezone. */
-  private getDayOfWeekInTimezone(date: Date): number {
-    const weekday = new Intl.DateTimeFormat('en-US', {
-      timeZone: this.timezone,
-      weekday: 'long',
-    }).format(date);
-    const idx = DAY_NAMES.indexOf(weekday as any);
-    return idx >= 0 ? idx : date.getUTCDay();
   }
 }
