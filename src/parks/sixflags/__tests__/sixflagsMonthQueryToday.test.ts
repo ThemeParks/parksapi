@@ -185,14 +185,15 @@ describe('schedules when the month query leaves out today', () => {
     expect(new Set(dates).size).toBe(dates.length);
   });
 
-  test('asks on its own only for the days the month answer leaves out', async () => {
+  test('asks on its own only for today and the days the month answer leaves out', async () => {
     const probe = new Probe();
     probe.vendorToday = '20260927';
 
     await probe.schedulesForTest();
 
-    // The month answer lists today and tomorrow; only yesterday is missing.
-    expect(dayRequests(probe)).toEqual(['20260927']);
+    // The month answer lists today and tomorrow. Yesterday is missing from
+    // it, and today is always asked for, because the month can be a day old.
+    expect(dayRequests(probe)).toEqual(['20260927', '20260928']);
   });
 
   test('a closed today stays out of the schedule', async () => {
