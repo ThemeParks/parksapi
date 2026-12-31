@@ -73,6 +73,8 @@ export class FujiQHighland extends Destination {
       'authorization': `Bearer ${this.token}`,
       'user-agent': this.userAgent || 'Dart/3.10 (dart:io)',
       'accept': 'application/json',
+      // The API expects a location list with every request. We have none to give.
+      'x-fujiq-locations': '[]',
     };
   }
 
