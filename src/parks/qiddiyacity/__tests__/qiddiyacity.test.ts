@@ -372,14 +372,36 @@ describe('rides follow the opening hours, not isOpen', () => {
     expect(await statusesAt('2026-12-31T18:00', {isOpen: false, openingHours: EVENING})).toEqual(all('CLOSED'));
   });
 
-  test('where the two sources of hours differ, the park is open inside either', async () => {
-    // Saturday: noon in the weekly pattern, 16:00 on the dashboard.
+  test('the hours of the day on the dashboard win over the weekly pattern', async () => {
+    // Saturday: noon to midnight in the weekly pattern, 15:00 to 23:00 on the day.
     CacheLib.set(WEEKLY_KEY, {6: {open: '12:00', close: '00:00'}}, LONG_TTL);
+    const info = {isOpen: true, openingHours: '3:00 PM - 11:00 PM KSA'};
+    expect(await statusesAt('2027-01-02T14:59', info)).toEqual(all('CLOSED'));
+    expect(await statusesAt('2027-01-02T15:00', info)).toEqual(all('OPERATING'));
+    expect(await statusesAt('2027-01-02T22:59', info)).toEqual(all('OPERATING'));
+    expect(await statusesAt('2027-01-02T23:00', info)).toEqual(all('CLOSED'));
+  });
+
+  test('longer hours on the dashboard also win, before and after midnight', async () => {
+    const evening = {open: '16:00', close: '00:00'};
+    CacheLib.set(WEEKLY_KEY, {4: evening, 5: evening}, LONG_TTL);
+    const info = {isOpen: true, openingHours: '2:00 PM - 1:00 AM KSA'};
+    expect(await statusesAt('2026-12-31T14:00', info)).toEqual(all('OPERATING'));
+    expect(await statusesAt('2027-01-01T00:30', info)).toEqual(all('OPERATING'));
+    expect(await statusesAt('2027-01-01T01:00', info)).toEqual(all('CLOSED'));
+  });
+
+  test('a later close in the weekly pattern does not extend last night', async () => {
+    CacheLib.set(WEEKLY_KEY, {4: {open: '16:00', close: '01:00'}}, LONG_TTL);
     const info = {isOpen: true, openingHours: EVENING};
-    expect(await statusesAt('2027-01-02T13:00', info)).toEqual(all('OPERATING'));
-    expect(await statusesAt('2027-01-02T11:59', info)).toEqual(all('CLOSED'));
-    // Thursday is missing from the weekly pattern; the dashboard still opens it.
-    expect(await statusesAt('2026-12-31T18:00', info)).toEqual(all('OPERATING'));
+    await statusesAt('2026-12-31T23:00', info);
+    expect(await statusesAt('2027-01-01T00:30', info)).toEqual(all('CLOSED'));
+  });
+
+  test('the weekly pattern is used on a day the dashboard gives no hours', async () => {
+    CacheLib.set(WEEKLY_KEY, {4: {open: '16:00', close: '00:00'}}, LONG_TTL);
+    expect(await statusesAt('2026-12-31T15:59', {isOpen: true})).toEqual(all('CLOSED'));
+    expect(await statusesAt('2026-12-31T16:00', {isOpen: true})).toEqual(all('OPERATING'));
   });
 
   test('with no hours the rides\' own state decides, and rides without one follow it', async () => {
@@ -404,7 +426,7 @@ describe('rides follow the opening hours, not isOpen', () => {
   });
 
   test('isWithinParkHours says nothing when it has no hours for today', () => {
-    expect(isWithinParkHours('18:00', [null, undefined], [])).toBeUndefined();
-    expect(isWithinParkHours('18:00', [], [{open: '16:00', close: '00:00'}])).toBeUndefined();
+    expect(isWithinParkHours('18:00', null, undefined)).toBeUndefined();
+    expect(isWithinParkHours('18:00', undefined, {open: '16:00', close: '00:00'})).toBeUndefined();
   });
 });

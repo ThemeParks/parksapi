@@ -228,23 +228,19 @@ export function buildTodayScheduleFromDashboard(
   }];
 }
 
-/** The hours that apply on one park-local date, from each source that has any. */
-type DayHours = Array<{open: string; close: string} | null | undefined>;
+type DayHours = {open: string; close: string} | null | undefined;
 
 /**
  * Whether the park is inside its opening hours at a park-local time.
  *
  * Hours that run past midnight belong to the date they opened on, so the
- * previous date's hours are checked as well. Sources can disagree: inside any
- * one of them counts as open, so a wrong or incomplete source cannot close an
- * open park. Returns undefined when nothing is known about today.
+ * previous date's hours are checked as well. Returns undefined when nothing is
+ * known about today.
  */
 export function isWithinParkHours(time: string, today: DayHours, yesterday: DayHours): boolean | undefined {
-  const known = today.filter((h) => h != null);
-  const stillOpenFromYesterday = yesterday.some((h) => h != null && closesNextDay(h.open, h.close) && time < h.close);
-  if (stillOpenFromYesterday) return true;
-  if (known.length === 0) return undefined;
-  return known.some((h) => time >= h.open && (closesNextDay(h.open, h.close) || time < h.close));
+  if (yesterday && closesNextDay(yesterday.open, yesterday.close) && time < yesterday.close) return true;
+  if (!today) return undefined;
+  return time >= today.open && (closesNextDay(today.open, today.close) || time < today.close);
 }
 
 /** The feed's own open/closed state for a ride, or undefined when it gives none. */
@@ -659,7 +655,9 @@ export class QiddiyaCity extends Destination {
    *
    * The dashboard's `isOpen` means the park opens today: it turns true just
    * after midnight, hours before the gates, so it cannot say the park is open
-   * now. Its `openingHours` can, together with the last good weekly pattern.
+   * now. Its `openingHours` can. They are the hours of that very date, so they
+   * win over the weekly pattern, which misses seasonal and one-off changes and
+   * is used only for a date the dashboard gives no hours for.
    * Without usable hours this goes by the rides' own state, and only without
    * that by `isOpen` or a posted wait.
    */
@@ -685,8 +683,8 @@ export class QiddiyaCity extends Destination {
       new Intl.DateTimeFormat('en-GB', {
         timeZone: this.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
       }).format(now),
-      opensToday === false ? [] : [dashboardHours, weekly[weekday(date)]],
-      [CacheLib.get(dashboardHoursKey(yesterday)), weekly[weekday(yesterday)]],
+      opensToday === false ? null : dashboardHours ?? weekly[weekday(date)],
+      CacheLib.get(dashboardHoursKey(yesterday)) ?? weekly[weekday(yesterday)],
     );
     if (withinHours !== undefined) return withinHours;
     if (opensToday === false) return false;
