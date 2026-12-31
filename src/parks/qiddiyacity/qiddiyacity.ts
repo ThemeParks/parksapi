@@ -5,7 +5,7 @@ import {inject} from '../../injector.js';
 import config from '../../config.js';
 import {destinationController} from '../../destinationRegistry.js';
 import {Entity, LiveData, EntitySchedule} from '@themeparks/typelib';
-import {constructDateTime, formatDate, hostnameFromUrl, addDays} from '../../datetime.js';
+import {constructDateTime, formatDate, hostnameFromUrl, addDays, shiftDateString} from '../../datetime.js';
 import {TagBuilder} from '../../tags/index.js';
 
 // ─── API types ────────────────────────────────────────────────────────────────
@@ -34,6 +34,8 @@ type QiddiyaActivity = {
   minHeight?: number;
   maxHeight?: number;
   waitTime?: number | null;
+  /** Live state of the ride itself. Absent or null for the carnival games and similar. */
+  locationTime?: {currentStatus?: {status?: string | null} | null} | null;
   mobileImageAttribute?: {externalPath?: string};
   rideAttributes?: {
     features?: Array<{code: string; label: string}>;
@@ -140,6 +142,12 @@ const EMPTY_WEBSITE_SCHEDULE_TTL_SECONDS = 60 * 15;
 /** How long the last good weekly pattern stands in for a failed scrape. */
 const LAST_GOOD_WEEKLY_HOURS_TTL_SECONDS = 60 * 60 * 24 * 7;
 const LAST_GOOD_WEEKLY_HOURS_KEY = 'qiddiyacity:lastGoodWeeklyHours';
+/**
+ * The dashboard describes the current date only and moves on at midnight, so
+ * each date's hours are kept long enough to cover a close after midnight.
+ */
+const DASHBOARD_HOURS_TTL_SECONDS = 60 * 60 * 48;
+const dashboardHoursKey = (date: string) => `qiddiyacity:dashboardHours:${date}`;
 
 /** Cache TTL for getWebsiteSchedule: full for a parsed week, short for `{}`. */
 export const websiteScheduleTtl = (hours: WeeklyHours) =>
@@ -218,6 +226,31 @@ export function buildTodayScheduleFromDashboard(
     openingTime: constructDateTime(dateStr, hours.open, timezone),
     closingTime: constructDateTime(closingDate, hours.close, timezone),
   }];
+}
+
+/** The hours that apply on one park-local date, from each source that has any. */
+type DayHours = Array<{open: string; close: string} | null | undefined>;
+
+/**
+ * Whether the park is inside its opening hours at a park-local time.
+ *
+ * Hours that run past midnight belong to the date they opened on, so the
+ * previous date's hours are checked as well. Sources can disagree: inside any
+ * one of them counts as open, so a wrong or incomplete source cannot close an
+ * open park. Returns undefined when nothing is known about today.
+ */
+export function isWithinParkHours(time: string, today: DayHours, yesterday: DayHours): boolean | undefined {
+  const known = today.filter((h) => h != null);
+  const stillOpenFromYesterday = yesterday.some((h) => h != null && closesNextDay(h.open, h.close) && time < h.close);
+  if (stillOpenFromYesterday) return true;
+  if (known.length === 0) return undefined;
+  return known.some((h) => time >= h.open && (closesNextDay(h.open, h.close) || time < h.close));
+}
+
+/** The feed's own open/closed state for a ride, or undefined when it gives none. */
+function rideFeedStatus(ride: QiddiyaActivity): 'open' | 'closed' | undefined {
+  const status = ride.locationTime?.currentStatus?.status?.toLowerCase();
+  return status === 'open' || status === 'closed' ? status : undefined;
 }
 
 /** Shape of the megaMenu locationWeatherSchedule fields the weekly parser reads. */
@@ -598,22 +631,15 @@ export class QiddiyaCity extends Destination {
     const sixFlagsRides = rides.filter((r) => activityParkId(r) === SIX_FLAGS_PARK_ID);
     const aquaRabiaRides = rides.filter((r) => activityParkId(r) === AQUA_RABIA_PARK_ID);
 
-    // Determine Six Flags park status from multiple signals:
-    // 1. Dashboard isOpen flag (authoritative when present, but often absent)
-    // 2. Whether any ride has waitTime > 0 (strongest real-world signal)
-    // 3. Default to CLOSED if no signal
-    const sixFlagsDashboardOpen = dashboard?.parkInfo?.isOpen;
-    const sixFlagsAnyWait = sixFlagsRides.some((r) => r.waitTime != null && r.waitTime > 0);
-    const sixFlagsOpen = sixFlagsDashboardOpen === true
-      || (sixFlagsDashboardOpen === undefined && sixFlagsAnyWait);
+    const sixFlagsOpen = this.isSixFlagsOpen(dashboard, sixFlagsRides, new Date());
 
     // Aqua Rabia: no dedicated dashboard endpoint yet. Use the same wait-time
     // heuristic; defaults to CLOSED until the park opens and starts publishing.
     const aquaRabiaOpen = aquaRabiaRides.some((r) => r.waitTime != null && r.waitTime > 0);
 
     const toLiveData = (ride: QiddiyaActivity, parkOpen: boolean): LiveData => {
-      // A ride the feed labels temporarily closed is CLOSED whatever its wait time says.
-      const isRideOperating = parkOpen && !isMarkedClosed(ride) && ride.waitTime != null && ride.waitTime >= 0;
+      // A ride the feed labels or reports closed is CLOSED whatever its wait time says.
+      const isRideOperating = parkOpen && !isMarkedClosed(ride) && rideFeedStatus(ride) !== 'closed' && ride.waitTime != null && ride.waitTime >= 0;
       const status: LiveData['status'] = isRideOperating ? 'OPERATING' : 'CLOSED';
       const ld: LiveData = {id: ride.id, status} as LiveData;
       if (status === 'OPERATING' && ride.waitTime != null && ride.waitTime > 0) {
@@ -626,6 +652,48 @@ export class QiddiyaCity extends Destination {
       ...sixFlagsRides.map((r) => toLiveData(r, sixFlagsOpen)),
       ...aquaRabiaRides.map((r) => toLiveData(r, aquaRabiaOpen)),
     ];
+  }
+
+  /**
+   * Whether Six Flags is open right now.
+   *
+   * The dashboard's `isOpen` means the park opens today: it turns true just
+   * after midnight, hours before the gates, so it cannot say the park is open
+   * now. Its `openingHours` can, together with the last good weekly pattern.
+   * Without usable hours this goes by the rides' own state, and only without
+   * that by `isOpen` or a posted wait.
+   */
+  private isSixFlagsOpen(
+    dashboard: QiddiyaDashboardResponse['data'],
+    rides: QiddiyaActivity[],
+    now: Date,
+  ): boolean {
+    const date = formatDate(now, this.timezone);
+    const yesterday = shiftDateString(date, -1);
+    const opensToday = dashboard?.parkInfo?.isOpen;
+
+    const dashboardHours = opensToday === false
+      ? null
+      : parseDashboardHours(dashboard?.parkInfo?.openingHours || '');
+    CacheLib.set(dashboardHoursKey(date), dashboardHours, DASHBOARD_HOURS_TTL_SECONDS);
+
+    // Read only: the schedule build does the website request that fills this.
+    const weekly: WeeklyHours = CacheLib.get(LAST_GOOD_WEEKLY_HOURS_KEY) ?? {};
+    const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
+
+    const withinHours = isWithinParkHours(
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: this.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      }).format(now),
+      opensToday === false ? [] : [dashboardHours, weekly[weekday(date)]],
+      [CacheLib.get(dashboardHoursKey(yesterday)), weekly[weekday(yesterday)]],
+    );
+    if (withinHours !== undefined) return withinHours;
+    if (opensToday === false) return false;
+
+    const states = rides.map(rideFeedStatus).filter((s) => s !== undefined);
+    if (states.length) return states.includes('open');
+    return opensToday === true || rides.some((r) => r.waitTime != null && r.waitTime > 0);
   }
 
   // ─── Schedules ───────────────────────────────────────────────────────────

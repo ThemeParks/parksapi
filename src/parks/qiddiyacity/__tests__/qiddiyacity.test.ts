@@ -7,7 +7,7 @@
  * pure fallback logic that derives a single-day schedule from the
  * (separately-sourced, unaffected) dashboard endpoint when that happens.
  */
-import {describe, test, expect, vi, afterEach} from 'vitest';
+import {describe, test, expect, vi, beforeEach, afterEach} from 'vitest';
 import {CacheLib} from '../../../cache.js';
 import {
   QiddiyaCity,
@@ -18,6 +18,7 @@ import {
   websiteScheduleTtl,
   chooseWeeklyHours,
   stripClosedSuffix,
+  isWithinParkHours,
 } from '../qiddiyacity.js';
 
 describe('buildWeeklyScheduleFromMegaMenu', () => {
@@ -287,5 +288,123 @@ describe('closed suffix in entities and live data', () => {
     const falcon: any = live.find((l: any) => l.id === 'r3');
     expect(falcon.status).toBe('OPERATING');
     expect(falcon.queue).toEqual({STANDBY: {waitTime: 15}});
+  });
+});
+
+// The dashboard's isOpen turns true just after midnight on a day the park
+// opens, so it must not be read as "open now". Riyadh is UTC+3 all year.
+describe('rides follow the opening hours, not isOpen', () => {
+  const EVENING = '4:00 PM - 12:00 AM KSA';
+  const WEEKLY_KEY = 'qiddiyacity:lastGoodWeeklyHours';
+  // Entries are stored on the real clock and read on the pinned one.
+  const LONG_TTL = 10 * 365 * 24 * 60 * 60;
+  const DATES = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
+  const clearStored = () => {
+    CacheLib.delete(WEEKLY_KEY);
+    for (const d of DATES) CacheLib.delete(`qiddiyacity:dashboardHours:${d}`);
+  };
+
+  const ride = (id: string, status?: string | null, waitTime: number | null = 0) => ({
+    id, name: id, title: id, category: 'RIDES', categoryTitle: 'Rides', waitTime,
+    ...(status === undefined ? {} : {locationTime: {currentStatus: status === null ? null : {status}}}),
+  });
+  const RIDES = [ride('coaster', 'open', 15), ride('carousel', 'open'), ride('games', null)];
+
+  /** Live statuses at a Riyadh wall-clock time. */
+  const statusesAt = async (local: string, parkInfo: object | undefined, rides: object[] = RIDES) => {
+    vi.useFakeTimers({now: new Date(`${local}:00+03:00`), toFake: ['Date']});
+    const park = new QiddiyaCity() as any;
+    vi.spyOn(park, 'getActivities').mockResolvedValue(rides);
+    vi.spyOn(park, 'getDashboard').mockResolvedValue(parkInfo ? {parkInfo} : {});
+    const live = await park.buildLiveData();
+    return Object.fromEntries(live.map((l: any) => [l.id, l.status]));
+  };
+  const all = (status: string) => ({coaster: status, carousel: status, games: status});
+
+  beforeEach(clearStored);
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    clearStored();
+  });
+
+  test('during hours rides are OPERATING, from the opening minute to the last', async () => {
+    const info = {isOpen: true, openingHours: EVENING};
+    expect(await statusesAt('2026-12-31T16:00', info)).toEqual(all('OPERATING'));
+    expect(await statusesAt('2026-12-31T23:59', info)).toEqual(all('OPERATING'));
+  });
+
+  test('before opening rides are CLOSED although isOpen is true', async () => {
+    const info = {isOpen: true, openingHours: EVENING};
+    expect(await statusesAt('2026-12-31T00:05', info)).toEqual(all('CLOSED'));
+    expect(await statusesAt('2026-12-31T15:59', info)).toEqual(all('CLOSED'));
+  });
+
+  test('after a same-day close rides are CLOSED', async () => {
+    const info = {isOpen: true, openingHours: '10:00 AM - 10:00 PM KSA'};
+    expect(await statusesAt('2026-12-31T21:59', info)).toEqual(all('OPERATING'));
+    expect(await statusesAt('2026-12-31T22:00', info)).toEqual(all('CLOSED'));
+  });
+
+  test('a close after midnight keeps the previous evening open', async () => {
+    const late = {isOpen: true, openingHours: '4:00 PM - 1:00 AM KSA'};
+    expect(await statusesAt('2026-12-31T23:00', late)).toEqual(all('OPERATING'));
+    // The dashboard has moved on to the next date's shorter hours.
+    const next = {isOpen: true, openingHours: EVENING};
+    expect(await statusesAt('2027-01-01T00:30', next)).toEqual(all('OPERATING'));
+    expect(await statusesAt('2027-01-01T01:00', next)).toEqual(all('CLOSED'));
+  });
+
+  test('a close after midnight holds when the next day is a closed day', async () => {
+    await statusesAt('2026-12-31T23:00', {isOpen: true, openingHours: '4:00 PM - 1:00 AM KSA'});
+    expect(await statusesAt('2027-01-01T00:30', {isOpen: false})).toEqual(all('OPERATING'));
+    expect(await statusesAt('2027-01-01T01:00', {isOpen: false})).toEqual(all('CLOSED'));
+  });
+
+  test('late hours for tonight do not open the park the morning before', async () => {
+    await statusesAt('2026-12-30T23:00', {isOpen: true, openingHours: EVENING});
+    const late = {isOpen: true, openingHours: '4:00 PM - 1:00 AM KSA'};
+    expect(await statusesAt('2026-12-31T00:30', late)).toEqual(all('CLOSED'));
+  });
+
+  test('isOpen false closes the park whatever the weekly pattern says', async () => {
+    CacheLib.set(WEEKLY_KEY, {4: {open: '16:00', close: '00:00'}}, LONG_TTL);
+    expect(await statusesAt('2026-12-31T18:00', {isOpen: false, openingHours: EVENING})).toEqual(all('CLOSED'));
+  });
+
+  test('where the two sources of hours differ, the park is open inside either', async () => {
+    // Saturday: noon in the weekly pattern, 16:00 on the dashboard.
+    CacheLib.set(WEEKLY_KEY, {6: {open: '12:00', close: '00:00'}}, LONG_TTL);
+    const info = {isOpen: true, openingHours: EVENING};
+    expect(await statusesAt('2027-01-02T13:00', info)).toEqual(all('OPERATING'));
+    expect(await statusesAt('2027-01-02T11:59', info)).toEqual(all('CLOSED'));
+    // Thursday is missing from the weekly pattern; the dashboard still opens it.
+    expect(await statusesAt('2026-12-31T18:00', info)).toEqual(all('OPERATING'));
+  });
+
+  test('with no hours the rides\' own state decides, and rides without one follow it', async () => {
+    const unknown = {isOpen: true, openingHours: ''};
+    expect(await statusesAt('2026-12-31T03:00', unknown)).toEqual(all('OPERATING'));
+    const shut = [ride('coaster', 'closed'), ride('carousel', 'closed'), ride('games', null)];
+    expect(await statusesAt('2026-12-31T03:00', unknown, shut)).toEqual(all('CLOSED'));
+    expect(await statusesAt('2026-12-31T03:00', undefined, shut)).toEqual(all('CLOSED'));
+  });
+
+  test('with neither hours nor ride state, an open park is not closed on a guess', async () => {
+    const plain = [ride('coaster', undefined, 15), ride('carousel'), ride('games')];
+    expect(await statusesAt('2026-12-31T18:00', {isOpen: true}, plain)).toEqual(all('OPERATING'));
+    expect(await statusesAt('2026-12-31T18:00', undefined, plain)).toEqual(all('OPERATING'));
+  });
+
+  test('a ride the feed reports closed is CLOSED while the park is open', async () => {
+    const info = {isOpen: true, openingHours: EVENING};
+    const rides = [ride('coaster', 'closed', 15), ride('carousel', 'open'), ride('games', null)];
+    expect(await statusesAt('2026-12-31T18:00', info, rides))
+      .toEqual({coaster: 'CLOSED', carousel: 'OPERATING', games: 'OPERATING'});
+  });
+
+  test('isWithinParkHours says nothing when it has no hours for today', () => {
+    expect(isWithinParkHours('18:00', [null, undefined], [])).toBeUndefined();
+    expect(isWithinParkHours('18:00', [], [{open: '16:00', close: '00:00'}])).toBeUndefined();
   });
 });
