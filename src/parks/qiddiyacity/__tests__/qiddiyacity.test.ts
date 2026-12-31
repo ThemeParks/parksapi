@@ -1,11 +1,9 @@
 /**
- * Unit tests for Qiddiya City's dashboard-derived schedule fallback.
+ * Unit tests for Qiddiya City's opening hours and ride statuses.
  *
- * The website scrape that normally supplies the weekly hours pattern
- * (getWebsiteSchedule) can answer 403 independently of the API
- * subdomain that supplies activities/live data. These tests cover the
- * pure fallback logic that derives a single-day schedule from the
- * (separately-sourced, unaffected) dashboard endpoint when that happens.
+ * The calendar comes from the website (getWebsiteSchedule), which can answer
+ * 403 independently of the API subdomain that supplies activities, live data
+ * and today's own hours (the dashboard).
  */
 import {describe, test, expect, vi, beforeEach, afterEach} from 'vitest';
 import {CacheLib} from '../../../cache.js';
@@ -222,12 +220,85 @@ describe('weekly hours survive an intermittent website block', () => {
     expect(days(blocked)).toBe(days(good));
   });
 
-  test('with no last good pattern, a blocked scrape still falls back to today', async () => {
+  // A calendar holding only today reads as "nothing else is published": whoever
+  // consumes it drops the later days. An error says "no answer" instead.
+  test('with no saved hours, a blocked scrape is an error and not a one-day calendar', async () => {
     const park = new QiddiyaCity();
     vi.spyOn(park, 'getWebsiteSchedule').mockResolvedValue(EMPTY);
-    const dash = vi.spyOn(park, 'getDashboard').mockResolvedValue({parkInfo: {isOpen: true, openingHours: '4:00 PM - 12:00 AM KSA'}} as any);
-    await (park as any).buildSchedules();
-    expect(dash).toHaveBeenCalled();
+    vi.spyOn(park, 'getDashboard').mockResolvedValue({parkInfo: {isOpen: true, openingHours: '4:00 PM - 12:00 AM KSA'}} as any);
+    await expect(park.getSchedules()).rejects.toThrow(/no opening hours/);
+  });
+
+  test('rides still follow today\'s hours when there is no calendar', async () => {
+    const at = async (local: string) => {
+      vi.useFakeTimers({now: new Date(`${local}:00+03:00`), toFake: ['Date']});
+      const park = new QiddiyaCity() as any;
+      vi.spyOn(park, 'getWebsiteSchedule').mockResolvedValue(EMPTY);
+      vi.spyOn(park, 'getDashboard').mockResolvedValue({parkInfo: {isOpen: true, openingHours: '4:00 PM - 12:00 AM KSA'}});
+      vi.spyOn(park, 'getActivities').mockResolvedValue([{id: 'r1', category: 'RIDES', waitTime: 20}]);
+      return (await park.buildLiveData())[0].status;
+    };
+    try {
+      expect(await at('2027-02-10T17:00')).toBe('OPERATING');
+      expect(await at('2027-02-10T15:00')).toBe('CLOSED');
+    } finally {
+      vi.useRealTimers();
+      CacheLib.delete('qiddiyacity:dashboardHours:2027-02-10');
+    }
+  });
+});
+
+// The dashboard gives the hours of today's own date, so they beat the pattern
+// for that one day, as they already do for ride statuses.
+describe('today in the published calendar', () => {
+  const HOURS = {open: '15:00', close: '23:00'};
+  // Every day but Tuesday.
+  const WEBSITE = {weekly: {0: HOURS, 1: HOURS, 3: HOURS, 4: HOURS, 5: HOURS, 6: HOURS}, months: {}};
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    CacheLib.delete('qiddiyacity:lastGoodWebsiteSchedule');
+  });
+
+  const publishedAt = async (local: string, dashboard: any) => {
+    vi.useFakeTimers({now: new Date(`${local}:00+03:00`), toFake: ['Date']});
+    const park = new QiddiyaCity() as any;
+    vi.spyOn(park, 'getWebsiteSchedule').mockResolvedValue(WEBSITE);
+    const dash = vi.spyOn(park, 'getDashboard');
+    if (dashboard instanceof Error) dash.mockRejectedValue(dashboard);
+    else dash.mockResolvedValue(dashboard);
+    const all = await park.buildSchedules();
+    return Object.fromEntries(all.find((e: any) => e.id === 'sixflagsqiddiyacity').schedule
+      .map((d: any) => [d.date, `${d.openingTime.slice(11, 16)}-${d.closingTime.slice(11, 16)}`]));
+  };
+
+  test('takes the dashboard\'s hours, and only today does', async () => {
+    const days = await publishedAt('2026-12-31T18:00', {parkInfo: {isOpen: true, openingHours: '4:00 PM - 12:00 AM KSA'}});
+    expect(days['2026-12-31']).toBe('16:00-00:00');
+    expect(days['2027-01-01']).toBe('15:00-23:00');
+    expect(Object.keys(days).length).toBeGreaterThan(20);
+  });
+
+  test('is left out when the dashboard says the park does not open', async () => {
+    const days = await publishedAt('2026-12-31T18:00', {parkInfo: {isOpen: false, openingHours: '4:00 PM - 12:00 AM KSA'}});
+    expect(days['2026-12-31']).toBeUndefined();
+    expect(days['2027-01-01']).toBe('15:00-23:00');
+  });
+
+  test('keeps the website\'s hours when the dashboard has none or fails', async () => {
+    for (const dashboard of [{}, {parkInfo: {isOpen: true, openingHours: ''}}, new Error('HTTP 500')]) {
+      const days = await publishedAt('2026-12-31T18:00', dashboard);
+      expect(days['2026-12-31']).toBe('15:00-23:00');
+      expect(days['2027-01-01']).toBe('15:00-23:00');
+    }
+  });
+
+  // Just after midnight the dashboard can still describe the day before.
+  test('is not opened by the dashboard on a day the website has closed', async () => {
+    const days = await publishedAt('2027-01-05T00:02', {parkInfo: {isOpen: true, openingHours: '3:00 PM - 11:00 PM KSA'}});
+    expect(days['2027-01-05']).toBeUndefined(); // Tuesday
+    expect(days['2027-01-06']).toBe('15:00-23:00');
   });
 });
 
@@ -545,6 +616,7 @@ describe('month banner', () => {
     const publishedAt = async (local: string, banner: string) => {
       vi.useFakeTimers({now: new Date(`${local}:00+03:00`), toFake: ['Date']});
       const park = new QiddiyaCity() as any;
+      vi.spyOn(park, 'getDashboard').mockResolvedValue({});
       vi.spyOn(park, 'fetchWebsite').mockResolvedValue({text: async () => page(banner)});
       const all = await park.buildSchedules();
       return Object.fromEntries(all.find((e: any) => e.id === 'sixflagsqiddiyacity').schedule

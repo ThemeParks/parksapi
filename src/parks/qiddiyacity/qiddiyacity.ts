@@ -169,8 +169,7 @@ export const websiteScheduleTtl = (schedule: WebsiteSchedule) =>
 /**
  * Pick the website schedule to project: the fresh scrape when it parsed,
  * otherwise the last good one (up to LAST_GOOD_SCHEDULE_TTL_SECONDS old),
- * otherwise an empty one so buildSchedules falls back to the dashboard's
- * same-day hours.
+ * otherwise an empty one, which buildSchedules reports as an error.
  */
 export function chooseWebsiteSchedule(fresh: WebsiteSchedule, lastGood: WebsiteSchedule | null): WebsiteSchedule {
   if (hasHours(fresh)) return fresh;
@@ -214,11 +213,10 @@ export function parseDashboardHours(str: string): {open: string; close: string} 
 }
 
 /**
- * Fallback schedule source for when the website scrape that normally
- * supplies the weekly hours pattern is unavailable (e.g. answered 403 —
- * see getWebsiteSchedule). The dashboard endpoint lives on a different
- * subdomain and only ever reports *today's* hours, not a weekly pattern,
- * so this covers a single day rather than a full projection.
+ * Today's calendar entry from the dashboard, or none when it says the park
+ * does not open or gives no hours. The dashboard only ever reports the hours
+ * of today's own date, so this is never a calendar by itself: see
+ * buildSchedules.
  */
 export function buildTodayScheduleFromDashboard(
   dashboard: QiddiyaDashboardResponse['data'] | undefined,
@@ -615,8 +613,7 @@ export class QiddiyaCity extends Destination {
    * the 403 does not depend on the request's headers, so there is nothing
    * to configure). When that happens this returns no hours, cached for 15 min
    * only (websiteScheduleTtl), and getPublishedHours() falls back to the last
-   * good schedule, then buildSchedules() to buildTodayScheduleFromDashboard()
-   * for a same-day-only schedule.
+   * good schedule. With none saved, buildSchedules() throws.
    */
   // Version 2: day ranges written with a dash, and month banners.
   @cache({callback: websiteScheduleTtl, cacheVersion: 2})
@@ -652,7 +649,7 @@ export class QiddiyaCity extends Destination {
   /**
    * The website schedule buildSchedules projects. A parsed scrape is stored as
    * the last good one for 7 days, so an intermittent 403 keeps the multi-day
-   * schedule instead of collapsing it to today only.
+   * schedule instead of losing it.
    */
   async getPublishedHours(): Promise<WebsiteSchedule> {
     const fresh = await this.getWebsiteSchedule();
@@ -831,16 +828,23 @@ export class QiddiyaCity extends Destination {
   protected async buildSchedules(): Promise<EntitySchedule[]> {
     const website = await this.getPublishedHours();
 
+    // The dashboard still knows today's hours, but a calendar of one day says
+    // the park has published nothing after it, and later days that are still
+    // right would be dropped. Without the website there is no calendar to give,
+    // so this is an error. Ride statuses do not depend on it: they read the
+    // dashboard themselves.
+    if (!hasHours(website)) {
+      throw new Error('QiddiyaCity: the website gave no opening hours and none are saved, so there is no calendar to publish');
+    }
+
     // Six Flags schedule from sixflagsqiddiyacity.com. Aqua Rabia's dedicated
     // schedule isn't available yet; return an empty schedule for it until we
     // can scrape aquarabiaqiddiyacity.com closer to opening.
     const aquaRabia: EntitySchedule = {id: AQUA_RABIA_PARK_ID, schedule: []} as EntitySchedule;
 
-    if (!hasHours(website)) {
-      const dashboard = await this.getDashboard();
-      const todaySchedule = buildTodayScheduleFromDashboard(dashboard, new Date(), this.timezone);
-      return [{id: SIX_FLAGS_PARK_ID, schedule: todaySchedule} as EntitySchedule, aquaRabia];
-    }
+    // Today's hours on the dashboard are for this very date, so they win over
+    // the website's pattern. A failure here must not cost the calendar.
+    const dashboard = await this.getDashboard().catch(() => undefined);
 
     // Project the published hours onto the next N days.
     const schedule: EntitySchedule['schedule'] = [];
@@ -851,6 +855,17 @@ export class QiddiyaCity extends Destination {
 
       const hours = websiteHoursOn(website, dateStr);
       if (!hours) continue; // Closed day
+
+      // Only on a day the website opens: just after midnight the dashboard can
+      // still describe the day before, which must not open a closed day.
+      if (i === 0) {
+        if (dashboard?.parkInfo?.isOpen === false) continue;
+        const fromDashboard = buildTodayScheduleFromDashboard(dashboard, today, this.timezone);
+        if (fromDashboard.length) {
+          schedule.push(...fromDashboard);
+          continue;
+        }
+      }
 
       // Handle overnight closing (e.g. "12 AM" or "1 AM" = next day)
       const closingDate = closesNextDay(hours.open, hours.close) ? formatDate(addDays(date, 1), this.timezone) : dateStr;
