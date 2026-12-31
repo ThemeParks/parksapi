@@ -1,10 +1,10 @@
-import {describe, test, expect, vi, beforeEach, afterEach} from 'vitest';
+import {describe, test, expect, vi, beforeEach, afterEach, afterAll} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
 import {FujiQHighland} from '../fujiq.js';
 import {CacheLib} from '../../../cache.js';
-import type {HTTPObj} from '../../../http.js';
+import {setHttpTransport, stopHttpQueue, type HTTPObj} from '../../../http.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The park's own December 2026 schedule table, as published.
@@ -62,5 +62,49 @@ describe('Fuji-Q Highland schedules', () => {
     expect(dates).not.toContain('2026-12-31');
     expect(dates).toContain('2026-12-30');
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/\[FUJIQ\] Skipping schedule day 2026-12-31 \(09:00:00 - 99:00:00\)/));
+  });
+});
+
+describe('Fuji-Q Highland API requests', () => {
+  let sent: Headers[];
+
+  beforeEach(() => {
+    CacheLib.clear();
+    sent = [];
+    setHttpTransport(async (request) => {
+      sent.push(new Headers(request.headers as Record<string, string>));
+      return new Response('[]', {status: 200, headers: {'content-type': 'application/json'}});
+    });
+  });
+
+  afterEach(() => {
+    setHttpTransport(null);
+    CacheLib.clear();
+  });
+
+  afterAll(() => stopHttpQueue());
+
+  const park = () =>
+    new FujiQHighland({
+      config: {apiBase: 'https://api.invalid', websiteBase: 'https://web.invalid', token: 'test-token'},
+    } as any);
+
+  test.each([
+    ['live data', (p: FujiQHighland) => p.fetchCrawler()],
+    ['facilities', (p: FujiQHighland) => p.fetchFacilities()],
+  ])('the %s request carries an empty location list and the token', async (_name, ask) => {
+    await ask(park());
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0].get('x-fujiq-locations')).toBe('[]');
+    expect(sent[0].get('authorization')).toBe('Bearer test-token');
+  });
+
+  test('the website request carries neither', async () => {
+    await park().fetchScheduleHtml(2026, 4);
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0].get('x-fujiq-locations')).toBeNull();
+    expect(sent[0].get('authorization')).toBeNull();
   });
 });
