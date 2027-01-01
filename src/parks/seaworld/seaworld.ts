@@ -28,7 +28,7 @@
 import {Destination, type DestinationConstructor} from '../../destination.js';
 import config from '../../config.js';
 import {http, type HTTPObj} from '../../http.js';
-import {cache} from '../../cache.js';
+import {cache, CacheLib} from '../../cache.js';
 import {destinationController} from '../../destinationRegistry.js';
 import type {Entity, LiveData, EntitySchedule} from '@themeparks/typelib';
 import {formatDate, localFromFakeUtc} from '../../datetime.js';
@@ -57,6 +57,21 @@ const SEAWORLD_STAMP_TIMEZONE = 'America/New_York';
  * mid Howl-O-Scream, with isParkOpenNow failing the same way at the same time.
  */
 const SEAWORLD_FRESH_READING_MINUTES = 90;
+
+/** How long a park detail is held. Attractions and later months rarely change. */
+const PARK_DETAIL_HELD_SECONDS = 12 * 60 * 60;
+
+/**
+ * How old a held park detail may be before a schedule build asks again, for a
+ * park with hours in the next HOURS_SOON_MS. A park that shuts at short notice
+ * drops the day from its hours on the day itself: SeaWorld San Diego did on
+ * 2027-01-01, and the 12 hour copy went on listing the day after the gates
+ * should have opened.
+ */
+const HOURS_FRESH_SECONDS = 60 * 60;
+
+/** A park with nothing listed this soon is out of season, and can wait for the held copy to run out. */
+const HOURS_SOON_MS = 48 * 60 * 60 * 1000;
 
 /**
  * ASL-interpreted performances.
@@ -306,9 +321,13 @@ export class SeaworldDestination extends Destination {
 
   /**
    * Fetch detailed data for a single park UUID.
-   * Cached for 12 hours — POIs and schedules rarely change.
+   *
+   * One document holds the POIs and the whole calendar; the API has no request
+   * for the hours alone. Cached 1 minute here, only to merge requests made
+   * close together: getParkDetail() holds the answer, and a copy held as long
+   * down here would be handed to getParkDetailForSchedule() as a new one.
    */
-  @http({cacheSeconds: 12 * 60 * 60, retries: 2})
+  @http({cacheSeconds: 60, retries: 2})
   async fetchParkDetail(parkId: string): Promise<HTTPObj> {
     return {
       method: 'GET',
@@ -343,13 +362,79 @@ export class SeaworldDestination extends Destination {
   // Cached data retrieval methods
   // -------------------------------------------------------------------------
 
+  /** Cache key, without the destination prefix, for one park's detail or its freshness marker. */
+  private parkDetailKey(kind: 'getParkDetail' | 'parkDetailFresh', parkId: string): string {
+    return `${this.constructor.name}:${kind}:${JSON.stringify([parkId])}`;
+  }
+
   /**
-   * Get detailed park data for a single park UUID.
+   * Get detailed park data for a single park UUID (held for 12 hours).
+   *
+   * getParkDetailForSchedule() writes newer answers under the same key, so
+   * every reader sees them.
    */
-  @cache({ttlSeconds: 12 * 60 * 60})
+  @cache({
+    ttlSeconds: PARK_DETAIL_HELD_SECONDS,
+    key: function (this: SeaworldDestination, [parkId]: any[]) {
+      return this.parkDetailKey('getParkDetail', parkId);
+    },
+  })
   async getParkDetail(parkId: string): Promise<SeaworldParkDetail> {
+    return this.requestParkDetail(parkId);
+  }
+
+  /** One park detail request, past the held copy. Throws on failure. */
+  private async requestParkDetail(parkId: string): Promise<SeaworldParkDetail> {
     const resp = await this.fetchParkDetail(parkId);
-    return await resp.json();
+    const detail: SeaworldParkDetail = await resp.json();
+    CacheLib.set(`${this.getCacheKeyPrefix()}:${this.parkDetailKey('parkDetailFresh', parkId)}`, true, HOURS_FRESH_SECONDS);
+    return detail;
+  }
+
+  /**
+   * The park detail for a schedule build, asked for again once the held copy
+   * is HOURS_FRESH_SECONDS old and the park has hours coming up.
+   *
+   * Only a schedule build calls this. Live polls run far more often and read
+   * the held copy, so they pick up what the last build found without adding
+   * requests.
+   *
+   * A closed day is simply left out of the hours, so a missing day is news and
+   * is believed. A failed request is not, nor is an answer without its POIs or
+   * with no hours from today on: the held copy stays.
+   */
+  private async getParkDetailForSchedule(parkId: string): Promise<SeaworldParkDetail> {
+    const prefix = this.getCacheKeyPrefix();
+    const heldKey = `${prefix}:${this.parkDetailKey('getParkDetail', parkId)}`;
+
+    const held: SeaworldParkDetail | null = CacheLib.get(heldKey);
+    if (!held) return this.getParkDetail(parkId);
+    if (CacheLib.has(`${prefix}:${this.parkDetailKey('parkDetailFresh', parkId)}`)) return held;
+    if (!this.listsHours(held, Date.now() + HOURS_SOON_MS)) return held;
+
+    let answer: SeaworldParkDetail;
+    try {
+      answer = await this.requestParkDetail(parkId);
+    } catch (error) {
+      console.warn(`[${this.constructor.name}] could not refresh hours for park ${parkId}, keeping the held copy:`, error);
+      return held;
+    }
+    if (!answer?.POIs || !this.listsHours(answer)) {
+      console.warn(`[${this.constructor.name}] park ${parkId} answered without hours from today on, keeping the held copy`);
+      return held;
+    }
+    CacheLib.set(heldKey, answer, PARK_DETAIL_HELD_SECONDS);
+    return answer;
+  }
+
+  /** Whether any hours are listed from the park's today on, up to the day `untilMs` falls on. */
+  private listsHours(detail: SeaworldParkDetail, untilMs: number = Infinity): boolean {
+    const today = formatDate(new Date(), this.timezone);
+    const until = Number.isFinite(untilMs) ? formatDate(new Date(untilMs), this.timezone) : '9999-12-31';
+    return (detail.open_hours ?? []).some(({opens_at}) => {
+      const day = opens_at?.slice(0, 10) ?? '';
+      return day >= today && day <= until;
+    });
   }
 
   /**
@@ -1033,11 +1118,11 @@ export class SeaworldDestination extends Destination {
 
     // Also deliberately un-isolated, for the same reason as buildEntityList:
     // a partial schedule set silently drops a park's operating hours rather
-    // than reporting them as unknown. Both loops read the same 12h-cached
-    // getParkDetail, so a transient upstream failure is usually absorbed by
-    // the cache before it ever reaches here.
+    // than reporting them as unknown. Both loops read the same held park
+    // detail, so a transient upstream failure is usually absorbed by the
+    // cache before it ever reaches here. Only this one asks for a newer copy.
     for (const parkId of this.resortIds) {
-      const parkDetail = await this.getParkDetail(parkId);
+      const parkDetail = await this.getParkDetailForSchedule(parkId);
       if (!parkDetail.open_hours || parkDetail.open_hours.length === 0) continue;
 
       // On event days the API returns a second open_hours block for the SAME
