@@ -238,7 +238,8 @@ const INVISIBLE_FILLER_RE = /[\u115F\u1160\u3164\uFFA0\u200B-\u200D\u2060\uFEFF]
  * again as conditions change, so the name itself flips:
  *
  *  - weather: \u53D7\u5929\u6C14\u5F71\u54CD / \u5F00\u653E\u53D7\u5929\u6C14\u5F71\u54CD ("affected by weather"), 7\u00B0\u4EE5\u4E0A
- *    (runs only above 7 degrees);
+ *    (runs only above 7 degrees), \u53D7\u4F4E\u6E29\u5F71\u54CD ("affected by low temperature"), \u8FBE5\u2103\u5F00\u653E
+ *    ("opens at 5 \u2103"), and the other temperature words \u9AD8\u6E29 and \u6C14\u6E29;
  *  - closure and maintenance: \u7EF4\u62A4, \u68C0\u4FEE, \u7EF4\u4FEE, \u4FDD\u517B, \u6682\u505C, \u6682\u7F13, \u505C\u8FD0, \u505C\u4E1A,
  *    \u5173\u95ED, \u95ED\u56ED, \u95ED\u9986, \u5B63\u8282\u6027 (the same wording the feed puts in `statusStr`);
  *  - queue and entry instructions: \u4E91\u6392\u961F / \u53D6\u53F7 (virtual queue), \u63D0\u524D\u5165\u573A
@@ -249,13 +250,19 @@ const INVISIBLE_FILLER_RE = /[\u115F\u1160\u3164\uFFA0\u200B-\u200D\u2060\uFEFF]
  * matched and stay in the name: \uFF08\u9B3C\u5C4B\uFF09 haunted house, \uFF08\u4E09\u73AF\u8FC7\u5C71\u8F66\uFF09 triple-loop
  * coaster, \u3010\u523A\u6FC0\u60CA\u9669\u3011, \uFF08\u6838\u5FC3\u9879\u76EE\uFF09, \uFF08\u589E\u503C\u4F53\u9A8C\uFF09, \uFF08\u4ED8\u8D39\uFF09, \uFF08\u5168\u65B0\u5347\u7EA7\uFF09.
  */
-const OPERATING_NOTE_WORDS = /\u5929\u6C14|\d+\s*\u00B0|\u7EF4\u62A4|\u68C0\u4FEE|\u7EF4\u4FEE|\u4FDD\u517B|\u6682\u505C|\u6682\u7F13|\u505C\u8FD0|\u505C\u4E1A|\u5173\u95ED|\u95ED\u56ED|\u95ED\u9986|\u5B63\u8282\u6027|\u4E91\u6392\u961F|\u53D6\u53F7|\u63D0\u524D\u5165\u573A|\u5EA7\u6EE1|\u51ED\u624B\u73AF|\u5355\u5C42\u63A5\u5F85/;
+const OPERATING_NOTE_WORDS = /\u5929\u6C14|\u4F4E\u6E29|\u9AD8\u6E29|\u6C14\u6E29|\d+\s*[\u00B0\u2103]|\u7EF4\u62A4|\u68C0\u4FEE|\u7EF4\u4FEE|\u4FDD\u517B|\u6682\u505C|\u6682\u7F13|\u505C\u8FD0|\u505C\u4E1A|\u5173\u95ED|\u95ED\u56ED|\u95ED\u9986|\u5B63\u8282\u6027|\u4E91\u6392\u961F|\u53D6\u53F7|\u63D0\u524D\u5165\u573A|\u5EA7\u6EE1|\u51ED\u624B\u73AF|\u5355\u5C42\u63A5\u5F85/;
 
 /**
  * One trailing bracket group in any of the feed's styles: full-width \uFF08\uFF09,
  * half-width (), \u3010\u3011 or [], mixed pairs like `(\u2026\uFF09`, and a missing closer, which
  * the feed produces when it cuts a name short (`\u718A\u718A\u5927\u8F6C\u76D8\uFF08\u53D7\u5929\u6C14\u5F71\u54CD`).
  */
+/**
+ * A trailing note set off by a dash instead of brackets (`\u65CB\u8F6C\u5C0F\u871C\u8702-\u53D7\u4F4E\u6E29\u5F71\u54CD`, Fantawild
+ * Adventure Zhengzhou, December 2026). Only stripped when it holds operating-note wording, like a bracket.
+ */
+const TRAILING_DASH_NOTE_RE = /\s*[-\uFF0D\u2014\u2013]\s*([^-\uFF0D\u2014\u2013]+?)\s*$/u;
+
 const TRAILING_BRACKET_RE = /\s*[\uFF08(\u3010[]([^\uFF08()\uFF09\u3010\u3011[\]]*)[\uFF09)\u3011\]]?\s*$/u;
 
 /**
@@ -264,7 +271,7 @@ const TRAILING_BRACKET_RE = /\s*[\uFF08(\u3010[]([^\uFF08()\uFF09\u3010\u3011[\]
  * A name that would be left empty is returned unchanged.
  */
 export function stripFantawildOperatingNote(name: string): string {
-  const m = TRAILING_BRACKET_RE.exec(name);
+  const m = TRAILING_BRACKET_RE.exec(name) ?? TRAILING_DASH_NOTE_RE.exec(name);
   if (!m || !OPERATING_NOTE_WORDS.test(m[1])) return name.trim();
   const rest = name.slice(0, m.index).trim();
   return rest || name.trim();
