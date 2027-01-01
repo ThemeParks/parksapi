@@ -228,6 +228,13 @@ export const LIVE_FEED_MAX_AGE_MINUTES = 120;
  */
 export const FROZEN_QUIET_CLOSED_DAYS = 7;
 
+/**
+ * How long before a session opens the park counts as in use. Rides can run
+ * for early entry, and the gap between a park closing and its haunt event
+ * opening is part of the same evening.
+ */
+const EARLY_ENTRY_MINUTES = 120;
+
 /** How long an operating-hours answer is held. Hours are published weeks ahead. */
 const HOURS_HELD_SECONDS = 86400;
 
@@ -1504,6 +1511,43 @@ export class SixFlags extends Destination {
   }
 
   /**
+   * True only when the park's hours show its latest session is over: a park
+   * or haunt window from yesterday or today has closed, none is running, and
+   * none opens within EARLY_ENTRY_MINUTES.
+   *
+   * Only positive evidence counts, in the opposite direction to
+   * scheduleSaysOpen(). A failed fetch, or an answer that leaves out a day
+   * this needs, returns false, because that day could hold the session that
+   * is running now.
+   *
+   * Single-day queries, as scheduleSaysOpen() uses, each held for a day.
+   */
+  private async scheduleSaysSessionEnded(parkId: number, tz: string, now: Date = new Date()): Promise<boolean> {
+    const time = now.getTime();
+    // Today first: once a session of today's has closed, last night's has too.
+    for (const offset of [0, -1]) {
+      let ended = false;
+      const day = parkLocalDay(now, tz, offset);
+      const entry = (await this.getOperatingHours(parkId, day.key))?.dates?.find(d => d.date === day.label);
+      if (!entry) return false;
+
+      const park = parkWindowForDate(entry);
+      const windows = [park, hauntWindowForDate(entry, park?.open ?? '00:00')]
+        .filter((w): w is {open: string; close: string} => w !== null);
+      const date = `${day.key.slice(0, 4)}-${day.key.slice(4, 6)}-${day.key.slice(6, 8)}`;
+      for (const {open, close} of windows) {
+        const closeDate = closeTimeCrossesMidnight(open, close) ? shiftDateString(date, 1) : date;
+        const inUseFrom = Date.parse(constructDateTime(date, open, tz)) - EARLY_ENTRY_MINUTES * 60 * 1000;
+        const closesAt = Date.parse(constructDateTime(closeDate, close, tz));
+        if (time >= closesAt) ended = true;
+        else if (time >= inUseFrom) return false;
+      }
+      if (ended) return true;
+    }
+    return false;
+  }
+
+  /**
    * True only when the park's operating hours positively list it shut from
    * now through FROZEN_QUIET_CLOSED_DAYS days ahead: no window running from
    * last night, and every day from today on present in the vendor's answer
@@ -1990,6 +2034,18 @@ export class SixFlags extends Destination {
       .map(d => ({fimsId: d.fimsId, status: ''}));
     const rideEntries = [...venueStatusRides, ...waitTimesOnlyRides];
 
+    // The vendor leaves the last posted wait in place when the park shuts and
+    // clears it at about 06:00 the next morning. A ride with a status closes
+    // on that status; one without has only the wait, so it would read as open
+    // all night. Observed at Kings Island on 2026-12-30 and 2026-12-31.
+    // Asked at most once per park, and only when such a ride posts a wait.
+    let sessionEnded: Promise<boolean> | undefined;
+    const isLeftoverWait = async (): Promise<boolean> => {
+      if (!fromCoords) return false;
+      sessionEnded ??= this.scheduleSaysSessionEnded(parkId, tz);
+      return sessionEnded;
+    };
+
     if (rideEntries.length > 0) {
       for (const ride of rideEntries) {
         if (addedIds.has(ride.fimsId)) continue;
@@ -2004,6 +2060,9 @@ export class SixFlags extends Destination {
         }
 
         const venueStatusStr = ride.status || '';
+        if (venueStatusStr === '' && waitTime !== null && waitTime > 0 && await isLeftoverWait()) {
+          waitTime = null;
+        }
         const status = this.mapStatus(venueStatusStr, waitTime);
 
         // Null out wait time if not operating
