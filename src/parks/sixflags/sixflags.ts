@@ -1548,6 +1548,25 @@ export class SixFlags extends Destination {
   }
 
   /**
+   * True only when the park's hours list today with `isParkClosed` and no
+   * haunt event, and no session of yesterday's is still running.
+   *
+   * A day listed with blank hours is not enough. Six Flags Great America ran
+   * on 11 days in October 2026 that the feed had blanked at short notice. A
+   * failed fetch or a missing day, yesterday's included, returns false too.
+   */
+  private async scheduleListsClosedToday(parkId: number, tz: string, now: Date = new Date()): Promise<boolean> {
+    const dayEntry = async (offset: number) => {
+      const day = parkLocalDay(now, tz, offset);
+      return (await this.getOperatingHours(parkId, day.key))?.dates?.find(d => d.date === day.label);
+    };
+    const today = await dayEntry(0);
+    if (today?.isParkClosed !== true || hauntWindowForDate(today, '00:00')) return false;
+    if (!await dayEntry(-1)) return false;
+    return !await this.scheduleSaysOpen(parkId, tz, now);
+  }
+
+  /**
    * True only when the park's operating hours positively list it shut from
    * now through FROZEN_QUIET_CLOSED_DAYS days ahead: no window running from
    * last night, and every day from today on present in the vendor's answer
@@ -2046,6 +2065,23 @@ export class SixFlags extends Destination {
       return sessionEnded;
     };
 
+    // Venue-status can read "Opened" on a day the park never opens: rides turn
+    // on at the usual opening time and stay on. Observed at Knott's Berry Farm
+    // on 2027-01-01, shut for weather, with 36 rides "Opened" and every wait
+    // 0. The hours feed listed the day `isParkClosed`.
+    //
+    // The hours can be wrong or late, so one posted wait anywhere in the park
+    // outranks them. Most open parks post one within the first hour; a quiet
+    // winter day at Canada's Wonderland can go without any. On the closed days
+    // checked where rides read "Opened", none was ever posted.
+    let closedToday: Promise<boolean> | undefined;
+    const isClosedToday = async (): Promise<boolean> => {
+      if (!fromCoords) return false;
+      closedToday ??= this.scheduleListsClosedToday(parkId, tz);
+      return closedToday;
+    };
+
+    const rideRows: LiveData[] = [];
     if (rideEntries.length > 0) {
       for (const ride of rideEntries) {
         if (addedIds.has(ride.fimsId)) continue;
@@ -2087,9 +2123,19 @@ export class SixFlags extends Destination {
           }
         }
 
-        liveData.push(ld);
+        rideRows.push(ld);
       }
     }
+
+    const postsWait = rideRows.some(r =>
+      (r.queue?.STANDBY?.waitTime ?? 0) > 0 || (r.queue?.PAID_STANDBY?.waitTime ?? 0) > 0);
+    if (!postsWait && rideRows.some(r => r.status !== 'CLOSED') && await isClosedToday()) {
+      for (const row of rideRows) {
+        row.status = 'CLOSED';
+        row.queue = {STANDBY: {waitTime: undefined}};
+      }
+    }
+    liveData.push(...rideRows);
 
     // Process shows (venueId: 2) from venue status
     const showsVenue = venueStatus.venues.find(v => v.venueId === SHOW_VENUE_ID);
@@ -2101,6 +2147,7 @@ export class SixFlags extends Destination {
         addedIds.add(show.fimsId);
 
         let status = this.mapShowStatus(show.status);
+        if (status !== 'CLOSED' && !postsWait && await isClosedToday()) status = 'CLOSED';
         let starts = status === 'CLOSED' ? undefined : showtimes.all.get(show.fimsId);
 
         // The row reads the new day. A performance carried from last night's
