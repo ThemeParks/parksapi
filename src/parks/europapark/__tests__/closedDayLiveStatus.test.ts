@@ -16,7 +16,8 @@
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {describe, test, expect, vi, beforeEach, afterEach} from 'vitest';
-import {EuropaPark} from '../europapark.js';
+import {CacheLib} from '../../../cache.js';
+import {EuropaPark, RECENT_RIDES_KEY, RECENT_RIDES_TTL_SECONDS} from '../europapark.js';
 
 const fixture = (name: string): any =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url)), 'utf8'));
@@ -109,8 +110,10 @@ const attractionRows = (live: Map<string, any>): any[] =>
 beforeEach(() => {
   vi.useFakeTimers({toFake: ['Date']});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
+  CacheLib.delete(RECENT_RIDES_KEY);
 });
 afterEach(() => {
+  CacheLib.delete(RECENT_RIDES_KEY);
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -155,20 +158,66 @@ describe('in season (real 2026-09-28 payloads)', () => {
 });
 
 describe('winter closure, calendar says closed', () => {
-  test('every main-park attraction is CLOSED with no queue', async () => {
-    vi.setSystemTime(WINTER_NOW);
-    const live = await new LiveProbe(winterWaits(), async () => closedCalendar('2027-02-10')).live();
+  const waitCodes = new Set(WAITS.map((w) => w.code));
+  const LISTED = MAIN_PARK_ATTRACTIONS.filter((e) => waitCodes.has(e.code));
+  const NEVER_LISTED = MAIN_PARK_ATTRACTIONS.filter((e) => !waitCodes.has(e.code));
+  const mainParkRows = (live: Map<string, any>): any[] =>
+    attractionRows(live).filter((r) => isMainParkOnly(byId.get(r.id)));
+  const closedRows = (rides: any[]): any[] =>
+    rides.map((e) => ({id: e.id, status: 'CLOSED'})).sort((a, b) => a.id.localeCompare(b.id));
+  /** A closed-day feed that lists no main-park ride, as it does overnight. */
+  const unlistedWaits = (): any[] => {
+    const codes = new Set(LISTED.map((e) => e.code));
+    return winterWaits().filter((w) => !codes.has(w.code));
+  };
+  const closedDay = (waits: any[]): Promise<Map<string, any>> =>
+    new LiveProbe(waits, async () => closedCalendar('2027-02-10')).live();
 
-    expect(MAIN_PARK_ATTRACTIONS.length).toBeGreaterThan(50);
-    for (const e of MAIN_PARK_ATTRACTIONS) {
-      expect(live.get(e.id), e.id).toEqual({id: e.id, status: 'CLOSED'});
-    }
-    // Including a ride that reported a real wait, and rides the feed left out.
-    expect(live.get(VOLETARIUM.id)).toEqual({id: VOLETARIUM.id, status: 'CLOSED'});
-    const waitCodes = new Set(WAITS.map((w) => w.code));
-    const absent = MAIN_PARK_ATTRACTIONS.filter((e) => !waitCodes.has(e.code));
-    expect(absent.length).toBeGreaterThan(0);
-    for (const e of absent) expect(live.get(e.id)?.status).toBe('CLOSED');
+  test('every main-park ride the feed lists is CLOSED with no queue', async () => {
+    vi.setSystemTime(WINTER_NOW);
+    const live = await closedDay(winterWaits());
+    expect(LISTED.length).toBeGreaterThan(25);
+    for (const e of LISTED) expect(live.get(e.id), e.id).toEqual({id: e.id, status: 'CLOSED'});
+    // Including a ride that reported a real wait.
+    expect(LISTED.map((e) => e.id)).toContain(VOLETARIUM.id);
+  });
+
+  test('a ride the feed never lists is left out, as it is on an open day', async () => {
+    vi.setSystemTime(WINTER_NOW);
+    const live = await closedDay(winterWaits());
+    expect(NEVER_LISTED.length).toBeGreaterThan(0);
+    expect(NEVER_LISTED.filter((e) => live.has(e.id))).toEqual([]);
+    expect(mainParkRows(live)).toEqual(closedRows(LISTED));
+  });
+
+  test('a closed day publishes the same main-park rides as the open day before it', async () => {
+    vi.setSystemTime(IN_SEASON_NOW);
+    const open = await new LiveProbe(WAITS, async () => CALENDAR).live();
+    vi.setSystemTime(WINTER_NOW);
+    const closed = await closedDay(winterWaits());
+    expect(mainParkRows(closed).map((r) => r.id)).toEqual(mainParkRows(open).map((r) => r.id));
+  });
+
+  test('a ride listed in the last week stays CLOSED when the feed drops it', async () => {
+    vi.setSystemTime(WINTER_NOW);
+    await closedDay(winterWaits());
+    vi.setSystemTime(new Date(WINTER_NOW.getTime() + 60 * 60 * 1000));
+    expect(mainParkRows(await closedDay(unlistedWaits()))).toEqual(closedRows(LISTED));
+  });
+
+  test('a ride not listed for over a week is left out', async () => {
+    vi.setSystemTime(new Date(WINTER_NOW.getTime() - RECENT_RIDES_TTL_SECONDS * 1000 - 60_000));
+    await closedDay(winterWaits());
+    vi.setSystemTime(WINTER_NOW);
+    expect(mainParkRows(await closedDay(unlistedWaits()))).toEqual([]);
+  });
+
+  test('with nothing remembered, the rides in this read are still closed and no others', async () => {
+    vi.setSystemTime(WINTER_NOW);
+    expect(CacheLib.get(RECENT_RIDES_KEY)).toBeNull();
+    expect(mainParkRows(await closedDay(unlistedWaits()))).toEqual([]);
+    CacheLib.delete(RECENT_RIDES_KEY);
+    expect(mainParkRows(await closedDay(winterWaits()))).toEqual(closedRows(LISTED));
   });
 
   test('no main-park attraction publishes OPERATING', async () => {
