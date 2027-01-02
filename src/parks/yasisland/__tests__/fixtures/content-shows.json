@@ -1,0 +1,167 @@
+[
+ {
+  "id": "5edad578db744370a450a0b795367f41",
+  "appTitle": "A Pearl Diver’s Life",
+  "templateName": "Show",
+  "subTypeKey": "Swad-Live-Show",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": "09:00",
+  "endTime": "18:00",
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "67ae83f43ab645189e296afca5dd88be",
+  "appTitle": "The Camel and Heron Puppets",
+  "templateName": "Show",
+  "subTypeKey": "Swad-Live-Character",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": "09:00",
+  "endTime": "18:00",
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "11049327f4a94e4e8a2b8120b2d90841",
+  "appTitle": "Stilt Walkers",
+  "templateName": "Show",
+  "subTypeKey": "Swad-Live-Character",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": "09:00",
+  "endTime": "18:00",
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "03dc0fa34cfe45a5bed524156205c77a",
+  "appTitle": "Costume Characters",
+  "templateName": "Show",
+  "subTypeKey": "Swad-Live-Character",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": "09:00",
+  "endTime": "18:00",
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "1f4e5e462caa420aafe49929335a5cd6",
+  "appTitle": "Armillary Show",
+  "templateName": "Show",
+  "subTypeKey": "Swad-Media-Show",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": "09:00",
+  "endTime": "18:00",
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "59a854f9eab946c58ec14c88ae04b854",
+  "appTitle": "The Fisherman & The Mermaid",
+  "templateName": "Show",
+  "subTypeKey": "Swad-Live-Show",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": "09:00",
+  "endTime": "18:00",
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "d1396968e8d040c9a8414f0e0a1f0cbf",
+  "appTitle": "The Seafarer Jugglers",
+  "templateName": "Show",
+  "subTypeKey": "Swad-Live-Character",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": "09:00",
+  "endTime": "18:00",
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "095783e294494b74a646ef9e476d8d04",
+  "appTitle": null,
+  "templateName": "Show",
+  "subTypeKey": null,
+  "tenantInfo": "PPB2C",
+  "active": "1"
+ },
+ {
+  "id": "8808805fa8224756b22cae63eb2c37d9",
+  "appTitle": null,
+  "templateName": "Show",
+  "subTypeKey": null,
+  "tenantInfo": "PPB2C",
+  "active": "1"
+ },
+ {
+  "id": "eae0940fc3b14c28972cf815d3110ed9",
+  "appTitle": null,
+  "templateName": "Show",
+  "subTypeKey": null,
+  "tenantInfo": "PPB2C",
+  "active": "1"
+ },
+ {
+  "id": "a5fd05983e954bb594d1246eb3b4ae3d",
+  "appTitle": null,
+  "templateName": "Show",
+  "subTypeKey": null,
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ }
+]

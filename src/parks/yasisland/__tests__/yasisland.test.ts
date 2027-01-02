@@ -49,6 +49,7 @@ const WARNER = 'WBWB2C';
 /** Content ids used below, by ride. */
 const ID = {
   missionFerrari: '3f490ab2c233473dbf0a48f5bc220fcc', // FWB2C, wait id 31
+  mantaCoaster: '60fc39c6cef54989a1bfa52caa6b5b28', // SWADB2C, no wait id
   bellItalia: '8a79000487c4456384410903e0b27b77', // FWB2C, wait id 3
   flyingAces: '1ca980a302c6414cab59f1dc5c27c61b', // FWB2C, wait id 5
   speedOfMagic: '1f52566933d84f7d9c4d7e0dd8cb1e97', // FWB2C, wait id 7
@@ -423,6 +424,8 @@ describe('YasIsland destination', () => {
   function mocked(opts: {waitFails?: boolean; timingsFail?: boolean} = {}) {
     const dest = new YasIsland();
     dest.getRides = async () => CONTENT;
+    dest.getShows = async () => [];
+    dest.getCharacters = async () => [];
     dest.getWaitRows = async (tenant: string) => {
       if (opts.waitFails) throw new Error('upstream down');
       return tenant === FERRARI ? yasWaitRows(WAIT_FERRARI_WRAPPED) : [];
@@ -453,15 +456,17 @@ describe('YasIsland destination', () => {
     const entities = await dest.getEntities();
     const parks = entities.filter((e) => e.entityType === 'PARK');
     expect(parks.map((p) => p.id)).toEqual(YAS_PARKS.map((p) => p.id));
-    expect(parks.map((p) => p.id)).toEqual(['ferrariworldabudhabi', 'warnerbrosworldabudhabi']);
+    expect(parks.map((p) => p.id)).toEqual(['ferrariworldabudhabi', 'warnerbrosworldabudhabi', 'seaworldabudhabi']);
 
+    // Six Ferrari World rows, four Warner Bros. World rows and SeaWorld's one in this fixture.
     const rides = entities.filter((e) => e.entityType === 'ATTRACTION');
-    expect(rides).toHaveLength(10);
+    expect(rides).toHaveLength(11);
     const parentOf = Object.fromEntries(rides.map((r) => [r.id, r.parentId]));
     expect(parentOf[ID.missionFerrari]).toBe('ferrariworldabudhabi');
     expect(parentOf[ID.jokerFunhouse]).toBe('warnerbrosworldabudhabi');
+    expect(parentOf[ID.mantaCoaster]).toBe('seaworldabudhabi');
     // Rides of parks this destination does not publish stay out.
-    expect(rides.some((r) => r.name === 'Manta Coaster' || r.name === 'Liwa Loop')).toBe(false);
+    expect(rides.some((r) => r.name === 'Liwa Loop')).toBe(false);
     for (const e of entities) {
       expect(e.timezone).toBe(TZ);
       expect(typeof e.id).toBe('string');
@@ -515,6 +520,19 @@ describe('YasIsland destination', () => {
     await expect(mocked({waitFails: true}).getLiveData()).rejects.toThrow();
   });
 
+  test('a park with no wait id to join is not asked, and does not count as a failure', async () => {
+    pin('2026-12-04T12:00:00Z');
+    const dest = mocked();
+    const asked: string[] = [];
+    dest.getWaitRows = async (tenant: string) => {
+      asked.push(tenant);
+      return tenant === FERRARI ? yasWaitRows(WAIT_FERRARI_WRAPPED) : [];
+    };
+    const live = await dest.getLiveData();
+    expect(live.map((l) => l.id)).toContain(ID.bellItalia);
+    expect(asked.sort()).toEqual([FERRARI, WARNER].sort());
+  });
+
   test('one park failing leaves the other park published', async () => {
     pin('2026-12-04T12:00:00Z');
     const dest = mocked();
@@ -529,7 +547,7 @@ describe('YasIsland destination', () => {
   test('schedules are published per park', async () => {
     pin('2026-12-04T12:00:00Z');
     const schedules = await mocked().getSchedules();
-    expect(schedules.map((s) => s.id)).toEqual(['ferrariworldabudhabi', 'warnerbrosworldabudhabi']);
+    expect(schedules.map((s) => s.id)).toEqual(['ferrariworldabudhabi', 'warnerbrosworldabudhabi', 'seaworldabudhabi']);
     expect(schedules[0].schedule).toHaveLength(7);
     expect(schedules[0].schedule[3]).toEqual({
       date: '2026-12-04',

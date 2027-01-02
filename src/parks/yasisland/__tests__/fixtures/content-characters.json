@@ -1,0 +1,301 @@
+[
+ {
+  "id": "55cacca76d8b44f7bc7634ae7edd4dca",
+  "appTitle": "Animal Care Center",
+  "templateName": "Character",
+  "subTypeKey": "Swad-Presentation",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": null,
+  "landTitle": null
+ },
+ {
+  "id": "f5dd17eb6ccb4f2581fe8226fc3ed05b",
+  "appTitle": "Dolphin Presentation",
+  "templateName": "Character",
+  "subTypeKey": "Swad-Presentation",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": null,
+  "landTitle": null
+ },
+ {
+  "id": "450b82ef8eaa42239f72af068a81d58f",
+  "appTitle": "Sea Lion Presentation",
+  "templateName": "Character",
+  "subTypeKey": "Swad-Presentation",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": null,
+  "landTitle": null
+ },
+ {
+  "id": "c15786820975421691061dd85a9aefbb",
+  "appTitle": "Shaggy",
+  "templateName": "Character",
+  "subTypeKey": "CARTOON JUNCTION",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "edaa448739c24401bcec01d54e05a260",
+  "appTitle": "Yosemite Sam",
+  "templateName": "Character",
+  "subTypeKey": "DYNAMITE GULCH",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "c69ebf51015747d883d31297f0d94e7d",
+  "appTitle": "Elmer Fudd",
+  "templateName": "Character",
+  "subTypeKey": "CARTOON JUNCTION",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "bdf7da489b03466a886200ca541bbfb8",
+  "appTitle": "Scooby-Doo",
+  "templateName": "Character",
+  "subTypeKey": "CARTOON JUNCTION",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "4071304848bd447b886ff2be04ccbe6c",
+  "appTitle": "Tweety",
+  "templateName": "Character",
+  "subTypeKey": "CARTOON JUNCTION",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "705a8ef7d4914566b51a541255ae9de7",
+  "appTitle": "Tom and Jerry",
+  "templateName": "Character",
+  "subTypeKey": "CARTOON JUNCTION",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "e9d052cab9bb4823966fa3a8add5ab24",
+  "appTitle": "Bugs Bunny",
+  "templateName": "Character",
+  "subTypeKey": "CARTOON JUNCTION",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "69a2118c18fc49398eaae9be12d7a23d",
+  "appTitle": "The Riddler",
+  "templateName": "Character",
+  "subTypeKey": "GOTHAM",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "594c515e47e540ffbff17d649e9e8c3c",
+  "appTitle": "Aquaman",
+  "templateName": "Character",
+  "subTypeKey": "METROPOLIS",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "7c6e13ec4fc8447895fe54a515ddfaee",
+  "appTitle": "Poison Ivy",
+  "templateName": "Character",
+  "subTypeKey": "GOTHAM",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "0066be2ebcdc4ae4bcdb75f825297ed6",
+  "appTitle": "The Penguin",
+  "templateName": "Character",
+  "subTypeKey": "GOTHAM",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "24994e2916d4456abcc959d60735d1d0",
+  "appTitle": "Scarecrow",
+  "templateName": "Character",
+  "subTypeKey": "GOTHAM",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "231be92ab62a4595aa9defdbb66e3d14",
+  "appTitle": "The Jetsons",
+  "templateName": "Character",
+  "subTypeKey": "DYNAMITE GULCH",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "9fefaaf8e79c437d87ccdf68546ff82d",
+  "appTitle": "Mr. Freeze",
+  "templateName": "Character",
+  "subTypeKey": "GOTHAM",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "d96b3609cf9b4d2b9d6be00b0ceb84ec",
+  "appTitle": "Wonder Woman",
+  "templateName": "Character",
+  "subTypeKey": "METROPOLIS",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "2a46c654a62846788b49f70756bf91e2",
+  "appTitle": "Batman",
+  "templateName": "Character",
+  "subTypeKey": "GOTHAM",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "5bbb93a6654a43918cf14592cf97ef09",
+  "appTitle": "Catwoman",
+  "templateName": "Character",
+  "subTypeKey": "GOTHAM",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "7ed7580db5ab4c548a0b1ee70f6a0b66",
+  "appTitle": "Wilma Flintstone",
+  "templateName": "Character",
+  "subTypeKey": "BEDROCK",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "9f684467ea11416ca04f145b62a58fd8",
+  "appTitle": "The Joker",
+  "templateName": "Character",
+  "subTypeKey": "GOTHAM",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "1722da96aff04117bbe7aa690e32d503",
+  "appTitle": "Cyborg",
+  "templateName": "Character",
+  "subTypeKey": "METROPOLIS",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "8762b4fe5ef0414883088cd2975f9b07",
+  "appTitle": "Fred Flintstone",
+  "templateName": "Character",
+  "subTypeKey": "BEDROCK",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "6d9ea5a109884599acd8d71d1ae35d65",
+  "appTitle": "Harley Quinn",
+  "templateName": "Character",
+  "subTypeKey": "GOTHAM",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "17670db2d99048dcab348fa6daaf31c8",
+  "appTitle": "Two Face",
+  "templateName": "Character",
+  "subTypeKey": "GOTHAM",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "bf00b5abfa4f45e081d00638d2d7cd03",
+  "appTitle": "Wile E. Coyote",
+  "templateName": "Character",
+  "subTypeKey": "DYNAMITE GULCH",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "2503775688e9477488514b5987173fd0",
+  "appTitle": "The Flash",
+  "templateName": "Character",
+  "subTypeKey": "METROPOLIS",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "e06dea5df56d4041bce23923db52349f",
+  "appTitle": "Taz",
+  "templateName": "Character",
+  "subTypeKey": "CARTOON JUNCTION",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "9debd27ed3dc49ecbe6cc9067eef0c92",
+  "appTitle": "Sylvester",
+  "templateName": "Character",
+  "subTypeKey": "CARTOON JUNCTION",
+  "tenantInfo": "WBWB2C",
+  "active": "1"
+ },
+ {
+  "id": "2f3db203bf0b4bb1af9ade2cd223dfa6",
+  "appTitle": "Bella",
+  "templateName": "Character",
+  "subTypeKey": null,
+  "tenantInfo": "FWB2C",
+  "active": "1"
+ },
+ {
+  "id": "52b0e86f149e4ddca431ab58c44f5aba",
+  "appTitle": "Jack",
+  "templateName": "Character",
+  "subTypeKey": null,
+  "tenantInfo": "FWB2C",
+  "active": "1"
+ },
+ {
+  "id": "0a2d34e2022f4fe4bbc11e4da8f4c8d8",
+  "appTitle": "GIO’",
+  "templateName": "Character",
+  "subTypeKey": null,
+  "tenantInfo": "FWB2C",
+  "active": "1"
+ },
+ {
+  "id": "c1769cef07794613831fde37d278800e",
+  "appTitle": "VITA",
+  "templateName": "Character",
+  "subTypeKey": null,
+  "tenantInfo": "FWB2C",
+  "active": "1"
+ }
+]

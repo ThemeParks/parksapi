@@ -1,0 +1,230 @@
+[
+ {
+  "id": "055a3d788e5848fbaeef30fd6ca3d2a1",
+  "appTitle": "Turtle Twist",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Ride",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": 105,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "e62388f1770e4ee5975fd9913ad0aedf",
+  "appTitle": "Penguin Play",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Kids-Play",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "e71ba8991b92420798e649d789f7d3ab",
+  "appTitle": "Eel Racer",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Ride",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "6436e291c9134784b267df24898421c7",
+  "appTitle": "Launch Bay",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Kids-Play",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": 105,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "4ea2d8931f8e4f1db09eee89b25190b0",
+  "appTitle": "Explorers’ Sea Base",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Kids-Play",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": 105,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "60fc39c6cef54989a1bfa52caa6b5b28",
+  "appTitle": "Manta Coaster",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Ride",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": 130,
+  "maxHeight": 196,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": "TROPICAL OCEAN"
+ },
+ {
+  "id": "c7f9678ba938463295048241b5365f1e",
+  "appTitle": "Kelp Climb",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Kids-Play",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": 105,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "1a665c83d50c4a7c837c976b787f9760",
+  "appTitle": "Shipwreck Cove",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Kids-Play",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": 105,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": "TROPICAL OCEAN"
+ },
+ {
+  "id": "b23ecdc3ba0b445ea8c537f781cdf24d",
+  "appTitle": "Octozoom!",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Ride",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": 105,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "83c58b4a9cce4f279e12ffe5e6da54ce",
+  "appTitle": "Jelly Plunge",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Ride",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": null,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "96c307f146a54de59430cf1efd3fb0d6",
+  "appTitle": "Hypersphere 360°",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Ride",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": 120,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": null
+ },
+ {
+  "id": "12c29625da4e4eb38de489fec80b36a5",
+  "appTitle": "Gallery Games",
+  "templateName": "Ride",
+  "subTypeKey": "Swad-Interactive-Experience",
+  "tenantInfo": "SWADB2C",
+  "active": "1",
+  "rideWaitTimeId": null,
+  "latitude": null,
+  "longitude": null,
+  "minHeight": 105,
+  "maxHeight": null,
+  "startTime": null,
+  "endTime": null,
+  "daytimeSlot": [
+   "{\"dayTimeSlot\":[]}"
+  ],
+  "landTitle": "TROPICAL OCEAN"
+ }
+]

@@ -1,0 +1,1518 @@
+{
+ "parkTimingslist": {
+  "parkTimings": [
+   {
+    "title": null,
+    "start": "2026-12-14T10:00:00Z",
+    "end": "2026-12-14T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1495
+   },
+   {
+    "title": null,
+    "start": "2026-12-15T10:00:00Z",
+    "end": "2026-12-15T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1496
+   },
+   {
+    "title": null,
+    "start": "2026-12-16T10:00:00Z",
+    "end": "2026-12-16T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1497
+   },
+   {
+    "title": null,
+    "start": "2026-12-17T10:00:00Z",
+    "end": "2026-12-17T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1498
+   },
+   {
+    "title": null,
+    "start": "2026-12-18T10:00:00Z",
+    "end": "2026-12-18T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1499
+   },
+   {
+    "title": null,
+    "start": "2026-12-19T10:00:00Z",
+    "end": "2026-12-19T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1500
+   },
+   {
+    "title": null,
+    "start": "2026-12-20T10:00:00Z",
+    "end": "2026-12-20T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1501
+   },
+   {
+    "title": null,
+    "start": "2026-12-21T10:00:00Z",
+    "end": "2026-12-21T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1502
+   },
+   {
+    "title": null,
+    "start": "2026-12-22T10:00:00Z",
+    "end": "2026-12-22T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1503
+   },
+   {
+    "title": null,
+    "start": "2026-12-23T10:00:00Z",
+    "end": "2026-12-23T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1504
+   },
+   {
+    "title": null,
+    "start": "2026-12-24T10:00:00Z",
+    "end": "2026-12-24T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1505
+   },
+   {
+    "title": null,
+    "start": "2026-12-25T10:00:00Z",
+    "end": "2026-12-25T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1506
+   },
+   {
+    "title": null,
+    "start": "2026-12-26T10:00:00Z",
+    "end": "2026-12-26T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1507
+   },
+   {
+    "title": null,
+    "start": "2026-12-27T10:00:00Z",
+    "end": "2026-12-27T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1508
+   },
+   {
+    "title": null,
+    "start": "2026-12-28T10:00:00Z",
+    "end": "2026-12-28T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1509
+   },
+   {
+    "title": null,
+    "start": "2026-12-29T10:00:00Z",
+    "end": "2026-12-29T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1510
+   },
+   {
+    "title": null,
+    "start": "2026-12-30T10:00:00Z",
+    "end": "2026-12-30T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1511
+   },
+   {
+    "title": null,
+    "start": "2026-12-31T10:00:00Z",
+    "end": "2026-12-31T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1512
+   },
+   {
+    "title": null,
+    "start": "2027-01-01T10:00:00Z",
+    "end": "2027-01-01T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1513
+   },
+   {
+    "title": null,
+    "start": "2027-01-02T10:00:00Z",
+    "end": "2027-01-02T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1514
+   },
+   {
+    "title": null,
+    "start": "2027-01-03T10:00:00Z",
+    "end": "2027-01-03T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1515
+   },
+   {
+    "title": null,
+    "start": "2027-01-04T10:00:00Z",
+    "end": "2027-01-04T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1516
+   },
+   {
+    "title": null,
+    "start": "2027-01-05T10:00:00Z",
+    "end": "2027-01-05T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1517
+   },
+   {
+    "title": null,
+    "start": "2027-01-06T10:00:00Z",
+    "end": "2027-01-06T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1518
+   },
+   {
+    "title": null,
+    "start": "2027-01-07T10:00:00Z",
+    "end": "2027-01-07T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1519
+   },
+   {
+    "title": null,
+    "start": "2027-01-08T10:00:00Z",
+    "end": "2027-01-08T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1520
+   },
+   {
+    "title": null,
+    "start": "2027-01-09T10:00:00Z",
+    "end": "2027-01-09T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1521
+   },
+   {
+    "title": null,
+    "start": "2027-01-10T10:00:00Z",
+    "end": "2027-01-10T19:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1522
+   },
+   {
+    "title": null,
+    "start": "2027-01-11T10:00:00Z",
+    "end": "2027-01-11T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1523
+   },
+   {
+    "title": null,
+    "start": "2027-01-12T10:00:00Z",
+    "end": "2027-01-12T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1524
+   },
+   {
+    "title": null,
+    "start": "2027-01-13T10:00:00Z",
+    "end": "2027-01-13T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1525
+   },
+   {
+    "title": null,
+    "start": "2027-01-14T10:00:00Z",
+    "end": "2027-01-14T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1526
+   },
+   {
+    "title": null,
+    "start": "2027-01-15T10:00:00Z",
+    "end": "2027-01-15T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1527
+   },
+   {
+    "title": null,
+    "start": "2027-01-16T10:00:00Z",
+    "end": "2027-01-16T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1528
+   },
+   {
+    "title": null,
+    "start": "2027-01-17T10:00:00Z",
+    "end": "2027-01-17T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1529
+   },
+   {
+    "title": null,
+    "start": "2027-01-18T10:00:00Z",
+    "end": "2027-01-18T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1530
+   },
+   {
+    "title": null,
+    "start": "2027-01-19T10:00:00Z",
+    "end": "2027-01-19T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1531
+   },
+   {
+    "title": null,
+    "start": "2027-01-20T10:00:00Z",
+    "end": "2027-01-20T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1532
+   },
+   {
+    "title": null,
+    "start": "2027-01-21T10:00:00Z",
+    "end": "2027-01-21T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1533
+   },
+   {
+    "title": null,
+    "start": "2027-01-22T10:00:00Z",
+    "end": "2027-01-22T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1534
+   },
+   {
+    "title": null,
+    "start": "2027-01-23T10:00:00Z",
+    "end": "2027-01-23T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1535
+   },
+   {
+    "title": null,
+    "start": "2027-01-24T10:00:00Z",
+    "end": "2027-01-24T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1536
+   },
+   {
+    "title": null,
+    "start": "2027-01-25T10:00:00Z",
+    "end": "2027-01-25T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1537
+   },
+   {
+    "title": null,
+    "start": "2027-01-26T10:00:00Z",
+    "end": "2027-01-26T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1538
+   },
+   {
+    "title": null,
+    "start": "2027-01-27T10:00:00Z",
+    "end": "2027-01-27T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1539
+   },
+   {
+    "title": null,
+    "start": "2027-01-28T10:00:00Z",
+    "end": "2027-01-28T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1540
+   },
+   {
+    "title": null,
+    "start": "2027-01-29T10:00:00Z",
+    "end": "2027-01-29T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1541
+   },
+   {
+    "title": null,
+    "start": "2027-01-30T10:00:00Z",
+    "end": "2027-01-30T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1542
+   },
+   {
+    "title": null,
+    "start": "2027-01-31T10:00:00Z",
+    "end": "2027-01-31T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1543
+   },
+   {
+    "title": null,
+    "start": "2027-02-01T10:00:00Z",
+    "end": "2027-02-01T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1544
+   },
+   {
+    "title": null,
+    "start": "2027-02-02T10:00:00Z",
+    "end": "2027-02-02T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1545
+   },
+   {
+    "title": null,
+    "start": "2027-02-03T10:00:00Z",
+    "end": "2027-02-03T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1546
+   },
+   {
+    "title": null,
+    "start": "2027-02-04T10:00:00Z",
+    "end": "2027-02-04T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1547
+   },
+   {
+    "title": null,
+    "start": "2027-02-05T10:00:00Z",
+    "end": "2027-02-05T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1548
+   },
+   {
+    "title": null,
+    "start": "2027-02-06T10:00:00Z",
+    "end": "2027-02-06T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1549
+   },
+   {
+    "title": null,
+    "start": "2027-02-07T10:00:00Z",
+    "end": "2027-02-07T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1550
+   },
+   {
+    "title": null,
+    "start": "2027-02-08T10:00:00Z",
+    "end": "2027-02-08T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1551
+   },
+   {
+    "title": null,
+    "start": "2027-02-09T10:00:00Z",
+    "end": "2027-02-09T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1552
+   },
+   {
+    "title": null,
+    "start": "2027-02-10T10:00:00Z",
+    "end": "2027-02-10T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1553
+   },
+   {
+    "title": null,
+    "start": "2027-02-11T10:00:00Z",
+    "end": "2027-02-11T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1554
+   },
+   {
+    "title": null,
+    "start": "2027-02-12T10:00:00Z",
+    "end": "2027-02-12T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1555
+   },
+   {
+    "title": null,
+    "start": "2027-02-13T10:00:00Z",
+    "end": "2027-02-13T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1556
+   },
+   {
+    "title": null,
+    "start": "2027-02-14T10:00:00Z",
+    "end": "2027-02-14T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1557
+   },
+   {
+    "title": null,
+    "start": "2027-02-15T10:00:00Z",
+    "end": "2027-02-15T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1558
+   },
+   {
+    "title": null,
+    "start": "2027-02-16T10:00:00Z",
+    "end": "2027-02-16T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1559
+   },
+   {
+    "title": null,
+    "start": "2027-02-17T10:00:00Z",
+    "end": "2027-02-17T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1560
+   },
+   {
+    "title": null,
+    "start": "2027-02-18T10:00:00Z",
+    "end": "2027-02-18T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1561
+   },
+   {
+    "title": null,
+    "start": "2027-02-19T10:00:00Z",
+    "end": "2027-02-19T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1562
+   },
+   {
+    "title": null,
+    "start": "2027-02-20T10:00:00Z",
+    "end": "2027-02-20T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1563
+   },
+   {
+    "title": null,
+    "start": "2027-02-21T10:00:00Z",
+    "end": "2027-02-21T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1564
+   },
+   {
+    "title": null,
+    "start": "2027-02-22T10:00:00Z",
+    "end": "2027-02-22T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1565
+   },
+   {
+    "title": null,
+    "start": "2027-02-23T10:00:00Z",
+    "end": "2027-02-23T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1566
+   },
+   {
+    "title": null,
+    "start": "2027-02-24T10:00:00Z",
+    "end": "2027-02-24T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1567
+   },
+   {
+    "title": null,
+    "start": "2027-02-25T10:00:00Z",
+    "end": "2027-02-25T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1568
+   },
+   {
+    "title": null,
+    "start": "2027-02-26T10:00:00Z",
+    "end": "2027-02-26T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1569
+   },
+   {
+    "title": null,
+    "start": "2027-02-27T10:00:00Z",
+    "end": "2027-02-27T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1570
+   },
+   {
+    "title": null,
+    "start": "2027-02-28T10:00:00Z",
+    "end": "2027-02-28T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1571
+   },
+   {
+    "title": null,
+    "start": "2027-03-01T10:00:00Z",
+    "end": "2027-03-01T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1572
+   },
+   {
+    "title": null,
+    "start": "2027-03-02T10:00:00Z",
+    "end": "2027-03-02T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1573
+   },
+   {
+    "title": null,
+    "start": "2027-03-03T10:00:00Z",
+    "end": "2027-03-03T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1574
+   },
+   {
+    "title": null,
+    "start": "2027-03-04T10:00:00Z",
+    "end": "2027-03-04T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1575
+   },
+   {
+    "title": null,
+    "start": "2027-03-05T10:00:00Z",
+    "end": "2027-03-05T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1576
+   },
+   {
+    "title": null,
+    "start": "2027-03-06T10:00:00Z",
+    "end": "2027-03-06T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1577
+   },
+   {
+    "title": null,
+    "start": "2027-03-07T10:00:00Z",
+    "end": "2027-03-07T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1578
+   },
+   {
+    "title": null,
+    "start": "2027-03-08T10:00:00Z",
+    "end": "2027-03-08T17:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1579
+   },
+   {
+    "title": null,
+    "start": "2027-03-09T10:00:00Z",
+    "end": "2027-03-09T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1580
+   },
+   {
+    "title": null,
+    "start": "2027-03-10T10:00:00Z",
+    "end": "2027-03-10T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1581
+   },
+   {
+    "title": null,
+    "start": "2027-03-11T10:00:00Z",
+    "end": "2027-03-11T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1582
+   },
+   {
+    "title": null,
+    "start": "2027-03-12T10:00:00Z",
+    "end": "2027-03-12T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1583
+   },
+   {
+    "title": null,
+    "start": "2027-03-13T10:00:00Z",
+    "end": "2027-03-13T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1584
+   },
+   {
+    "title": null,
+    "start": "2027-03-14T10:00:00Z",
+    "end": "2027-03-14T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1585
+   },
+   {
+    "title": null,
+    "start": "2027-03-15T10:00:00Z",
+    "end": "2027-03-15T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1586
+   },
+   {
+    "title": null,
+    "start": "2027-03-16T10:00:00Z",
+    "end": "2027-03-16T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1587
+   },
+   {
+    "title": null,
+    "start": "2027-03-17T10:00:00Z",
+    "end": "2027-03-17T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1588
+   },
+   {
+    "title": null,
+    "start": "2027-03-18T10:00:00Z",
+    "end": "2027-03-18T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1589
+   },
+   {
+    "title": null,
+    "start": "2027-03-19T10:00:00Z",
+    "end": "2027-03-19T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1590
+   },
+   {
+    "title": null,
+    "start": "2027-03-20T10:00:00Z",
+    "end": "2027-03-20T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1591
+   },
+   {
+    "title": null,
+    "start": "2027-03-21T10:00:00Z",
+    "end": "2027-03-21T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1592
+   },
+   {
+    "title": null,
+    "start": "2027-03-22T10:00:00Z",
+    "end": "2027-03-22T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1593
+   },
+   {
+    "title": null,
+    "start": "2027-03-23T10:00:00Z",
+    "end": "2027-03-23T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1594
+   },
+   {
+    "title": null,
+    "start": "2027-03-24T10:00:00Z",
+    "end": "2027-03-24T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1595
+   },
+   {
+    "title": null,
+    "start": "2027-03-25T10:00:00Z",
+    "end": "2027-03-25T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1596
+   },
+   {
+    "title": null,
+    "start": "2027-03-26T10:00:00Z",
+    "end": "2027-03-26T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1597
+   },
+   {
+    "title": null,
+    "start": "2027-03-27T10:00:00Z",
+    "end": "2027-03-27T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1598
+   },
+   {
+    "title": null,
+    "start": "2027-03-28T10:00:00Z",
+    "end": "2027-03-28T20:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1599
+   },
+   {
+    "title": null,
+    "start": "2027-03-29T10:00:00Z",
+    "end": "2027-03-29T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1600
+   },
+   {
+    "title": null,
+    "start": "2027-03-30T10:00:00Z",
+    "end": "2027-03-30T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1601
+   },
+   {
+    "title": null,
+    "start": "2027-03-31T10:00:00Z",
+    "end": "2027-03-31T18:00:00Z",
+    "extendedProps": {
+     "isOpeningHours": true,
+     "isClosed": false,
+     "categoryStatus": null
+    },
+    "eventName": null,
+    "eventStartDate": null,
+    "eventEndDate": null,
+    "id": 1602
+   }
+  ]
+ }
+}
