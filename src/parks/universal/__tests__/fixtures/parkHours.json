@@ -658,6 +658,40 @@
       }
      ],
      "status": "Open"
+    },
+    {
+     "business_date": "2026-11-06",
+     "operating_hours": [
+      {
+       "start_time": "2026-11-06T14:00:00.000Z",
+       "end_time": "2026-11-06T15:00:00.000Z",
+       "type_id": 1,
+       "type_name": "Early Access",
+       "is_hidden": false
+      },
+      {
+       "start_time": "2026-11-06T15:00:00.000Z",
+       "end_time": "2026-11-07T01:00:00.000Z",
+       "type_id": 2,
+       "type_name": "Regular",
+       "is_hidden": false
+      },
+      {
+       "start_time": "2026-11-06T13:50:00.000Z",
+       "end_time": "2026-11-06T14:00:00.000Z",
+       "type_id": 12,
+       "type_name": "Early Park Access",
+       "is_hidden": false
+      },
+      {
+       "start_time": "2026-11-07T00:00:00.000Z",
+       "end_time": "2026-11-07T05:00:00.000Z",
+       "type_id": 14,
+       "type_name": "UO Nights",
+       "is_hidden": false
+      }
+     ],
+     "status": "Open"
     }
    ]
   },

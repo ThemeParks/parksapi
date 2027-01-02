@@ -254,14 +254,17 @@ type UniversalParkHoursPlace = {
  * Convert one place's /park-hours calendar to the legacy row shape, so
  * buildSchedules and the show clock gate read either source the same way.
  *
- * Only two block types count, by name:
+ * Three block types count, by name:
  *   - 'Regular'      → the park's opening hours
  *   - 'Early Access' → early entry before them
- * The rest are not general admission and are left out: 'Buyout' (private
- * hire, hidden), 'HHN' and 'UO Nights' (separate tickets; HHN is published
- * from the event calendar) and 'Early Park Access', which starts ten minutes
- * before Early Access, has no counterpart in the legacy feed, and on some
- * days spans the whole day. New types are left out until understood.
+ *   - 'UO Nights'    → a separately ticketed evening, kept apart from the
+ *                      park's own hours (see ticketedEvents)
+ * The rest are left out: 'Buyout' (private hire, hidden), 'HHN', whose block
+ * runs from the morning opening to the end of the night and so does not say
+ * when the event starts (it is published from the event calendar instead), and
+ * 'Early Park Access', which starts ten minutes before Early Access, has no
+ * counterpart in the legacy feed, and on some days spans the whole day. New
+ * types are left out until understood.
  *
  * A closed day becomes a 'Closed' row. A day that is neither closed nor
  * carries a Regular block becomes a row without times, which publishes
@@ -283,9 +286,38 @@ function parkHoursToVenueRows(place: UniversalParkHoursPlace): UniversalSchedule
       OpenTimeString: regular?.start_time,
       CloseTimeString: regular?.end_time,
       EarlyEntryString: regular && early?.start_time,
+      ...ticketedEvents(blocks, regular),
     });
   }
   return rows;
+}
+
+/** Block types that are a public, separately ticketed evening. */
+const TICKETED_EVENT_BLOCKS: ReadonlySet<string> = new Set(['UO Nights']);
+
+/**
+ * The ticketed evenings among a day's blocks, as a row field, or nothing when
+ * there are none. A block must run forwards and start after the park opens: one
+ * that starts with the park covers the day as well, as HHN's does, and would
+ * publish the whole day as a ticketed event. A day without park hours to
+ * compare with publishes no event.
+ */
+function ticketedEvents(
+  blocks: UniversalParkHoursBlock[],
+  regular: UniversalParkHoursBlock | undefined,
+): Pick<UniversalScheduleResponse[number], 'TicketedEvents'> {
+  const parkOpens = Date.parse(regular?.start_time ?? '');
+  const events = blocks.filter((block) => {
+    if (!TICKETED_EVENT_BLOCKS.has(block.type_name)) return false;
+    const opens = Date.parse(block.start_time);
+    return opens > parkOpens && Date.parse(block.end_time) > opens;
+  });
+  if (events.length === 0) return {};
+  return {
+    TicketedEvents: events.map((block) => (
+      {name: block.type_name, openTime: block.start_time, closeTime: block.end_time}
+    )),
+  };
 }
 
 /** True when a row says something definite: closed, or a real opening window. */
@@ -920,6 +952,8 @@ type UniversalScheduleResponse = Array<{
   CloseTimeString?: string;
   EarlyEntryString?: string;
   SpecialEntryUnix?: number;
+  /** Separately ticketed evenings on this day. Only /park-hours lists them. */
+  TicketedEvents?: Array<{name: string; openTime: string; closeTime: string}>;
 }>;
 
 /**
@@ -1668,7 +1702,7 @@ class Universal extends Destination {
   }
 
   /** Hours rows by place_id. Throws on an unexpected body so it is not cached. */
-  @cache({ttlSeconds: 60 * 60 * 3})
+  @cache({ttlSeconds: 60 * 60 * 3, cacheVersion: 2})
   async getParkHours(): Promise<Record<string, UniversalScheduleResponse>> {
     const resp = await this.fetchParkHours();
     const data = await resp.json();
@@ -2518,6 +2552,18 @@ class Universal extends Destination {
             openingTime: formatInTimezone(rawEarly, this.timezone, 'iso'),
             closingTime: open,
             type: 'EXTRA_HOURS' as const,
+          });
+        }
+
+        // Entries of their own: the park's closing time above stays as it is,
+        // also on nights when the event starts before it.
+        for (const event of daySchedule.TicketedEvents ?? []) {
+          schedule.push({
+            date: daySchedule.Date,
+            openingTime: formatInTimezone(new Date(event.openTime), this.timezone, 'iso'),
+            closingTime: formatInTimezone(new Date(event.closeTime), this.timezone, 'iso'),
+            type: 'TICKETED_EVENT' as const,
+            description: event.name,
           });
         }
       }
