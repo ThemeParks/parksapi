@@ -31,7 +31,7 @@ import {http, type HTTPObj} from '../../http.js';
 import {cache, CacheLib} from '../../cache.js';
 import {destinationController} from '../../destinationRegistry.js';
 import type {Entity, LiveData, EntitySchedule} from '@themeparks/typelib';
-import {formatDate, localFromFakeUtc} from '../../datetime.js';
+import {formatDate, localFromFakeUtc, rollPastMidnightClose, shiftDateString} from '../../datetime.js';
 
 /**
  * `LastUpDateTime` is US Eastern for every park in the family, whatever zone
@@ -62,16 +62,22 @@ const SEAWORLD_FRESH_READING_MINUTES = 90;
 const PARK_DETAIL_HELD_SECONDS = 12 * 60 * 60;
 
 /**
- * How old a held park detail may be before a schedule build asks again, for a
- * park with hours in the next HOURS_SOON_MS. A park that shuts at short notice
- * drops the day from its hours on the day itself: SeaWorld San Diego did on
- * 2027-01-01, and the 12 hour copy went on listing the day after the gates
- * should have opened.
+ * How old a held park detail may be before a schedule build asks again, from
+ * HOURS_WATCH_LEAD_MS before a park opens until it closes. A park that shuts at
+ * short notice drops the day from its hours on the day itself: SeaWorld San
+ * Diego did on 2027-01-01, and the 12 hour copy went on listing the day after
+ * the gates should have opened.
  */
 const HOURS_FRESH_SECONDS = 60 * 60;
 
-/** A park with nothing listed this soon is out of season, and can wait for the held copy to run out. */
-const HOURS_SOON_MS = 48 * 60 * 60 * 1000;
+/** How long before opening a park's hours are watched. Outside that, a change waits for the held copy to run out. */
+const HOURS_WATCH_LEAD_MS = 6 * 60 * 60 * 1000;
+
+/** How long the watched days are remembered. Longer than any day stays in hoursWatch(). */
+const HOURS_WATCH_HELD_SECONDS = 4 * 24 * 60 * 60;
+
+/** Per opening date, when to start and stop watching a park's hours (epoch ms). */
+type HoursWatch = Record<string, {from: number; until: number}>;
 
 /**
  * ASL-interpreted performances.
@@ -362,8 +368,8 @@ export class SeaworldDestination extends Destination {
   // Cached data retrieval methods
   // -------------------------------------------------------------------------
 
-  /** Cache key, without the destination prefix, for one park's detail or its freshness marker. */
-  private parkDetailKey(kind: 'getParkDetail' | 'parkDetailFresh', parkId: string): string {
+  /** Cache key, without the destination prefix, for one park's detail, its freshness marker or its watched days. */
+  private parkDetailKey(kind: 'getParkDetail' | 'parkDetailFresh' | 'hoursWatch', parkId: string): string {
     return `${this.constructor.name}:${kind}:${JSON.stringify([parkId])}`;
   }
 
@@ -392,8 +398,9 @@ export class SeaworldDestination extends Destination {
   }
 
   /**
-   * The park detail for a schedule build, asked for again once the held copy
-   * is HOURS_FRESH_SECONDS old and the park has hours coming up.
+   * The park detail for a schedule build. From HOURS_WATCH_LEAD_MS before the
+   * park opens until it closes, it is asked for again once the held copy is
+   * HOURS_FRESH_SECONDS old.
    *
    * Only a schedule build calls this. Live polls run far more often and read
    * the held copy, so they pick up what the last build found without adding
@@ -410,7 +417,7 @@ export class SeaworldDestination extends Destination {
     const held: SeaworldParkDetail | null = CacheLib.get(heldKey);
     if (!held) return this.getParkDetail(parkId);
     if (CacheLib.has(`${prefix}:${this.parkDetailKey('parkDetailFresh', parkId)}`)) return held;
-    if (!this.listsHours(held, Date.now() + HOURS_SOON_MS)) return held;
+    if (!this.isWatchingHours(parkId, held)) return held;
 
     let answer: SeaworldParkDetail;
     try {
@@ -427,14 +434,69 @@ export class SeaworldDestination extends Destination {
     return answer;
   }
 
-  /** Whether any hours are listed from the park's today on, up to the day `untilMs` falls on. */
-  private listsHours(detail: SeaworldParkDetail, untilMs: number = Infinity): boolean {
+  /**
+   * Whether now is within a day's watched time.
+   *
+   * The days are remembered apart from the held copy. Once a dropped day is
+   * out of the held copy, that copy no longer says when to watch, and the day
+   * being put back would be missed. So a day keeps the widest times it has
+   * been listed with until they have passed, listed or not.
+   */
+  private isWatchingHours(parkId: string, held: SeaworldParkDetail): boolean {
+    const key = `${this.getCacheKeyPrefix()}:${this.parkDetailKey('hoursWatch', parkId)}`;
+    const now = Date.now();
+    const watch = this.hoursWatch(held);
+    for (const [date, {from, until}] of Object.entries((CacheLib.get(key) ?? {}) as HoursWatch)) {
+      if (until <= now) continue;
+      const listed = watch[date];
+      watch[date] = listed ? {from: Math.min(from, listed.from), until: Math.max(until, listed.until)} : {from, until};
+    }
+    CacheLib.set(key, watch, HOURS_WATCH_HELD_SECONDS);
+    return Object.values(watch).some(({from, until}) => now >= from && now < until);
+  }
+
+  /**
+   * When to watch each day listed from yesterday (it may close after midnight)
+   * to two days ahead (further than the held copy lasts). A day with an event
+   * as well as its normal hours is watched across both.
+   */
+  private hoursWatch(detail: SeaworldParkDetail): HoursWatch {
     const today = formatDate(new Date(), this.timezone);
-    const until = Number.isFinite(untilMs) ? formatDate(new Date(untilMs), this.timezone) : '9999-12-31';
-    return (detail.open_hours ?? []).some(({opens_at}) => {
-      const day = opens_at?.slice(0, 10) ?? '';
-      return day >= today && day <= until;
-    });
+    const first = shiftDateString(today, -1);
+    const last = shiftDateString(today, 2);
+    const watch: HoursWatch = {};
+    for (const {opens_at, closes_at} of detail.open_hours ?? []) {
+      const date = opens_at?.slice(0, 10) ?? '';
+      if (date < first || date > last || !closes_at) continue;
+      const {openingTime, closingTime} = this.hoursBlock(opens_at, closes_at);
+      const from = Date.parse(openingTime) - HOURS_WATCH_LEAD_MS;
+      const until = Date.parse(rollPastMidnightClose(openingTime, closingTime, this.timezone) ?? closingTime);
+      if (!Number.isFinite(from) || !Number.isFinite(until)) continue;
+      const other = watch[date];
+      watch[date] = other ? {from: Math.min(from, other.from), until: Math.max(until, other.until)} : {from, until};
+    }
+    return watch;
+  }
+
+  /**
+   * One block of hours as local times.
+   *
+   * Source-glitch guard: on some event days the API dates closes_at a day late,
+   * producing impossible 34-35h spans. No real session or event runs >25h, so
+   * the close goes back one day. Real past-midnight closes (20:00 to 01:00,
+   * about 5h) stay well under that.
+   */
+  private hoursBlock(opensAt: string, closesAt: string): {openingTime: string; closingTime: string} {
+    const openingTime = localFromFakeUtc(opensAt, this.timezone);
+    const closingTime = localFromFakeUtc(closesAt, this.timezone);
+    const tooLong = new Date(closingTime).getTime() - new Date(openingTime).getTime() > 25 * 60 * 60 * 1000;
+    return {openingTime, closingTime: tooLong ? rollDateBackOneDay(closingTime) : closingTime};
+  }
+
+  /** Whether any hours are listed from the park's today on. */
+  private listsHours(detail: SeaworldParkDetail): boolean {
+    const today = formatDate(new Date(), this.timezone);
+    return (detail.open_hours ?? []).some(({opens_at}) => (opens_at?.slice(0, 10) ?? '') >= today);
   }
 
   /**
@@ -558,14 +620,9 @@ export class SeaworldDestination extends Destination {
     let latestDay = '';
 
     for (const oh of parkDetail.open_hours) {
-      const openingTime = localFromFakeUtc(oh.opens_at, this.timezone);
-      let closingTime = localFromFakeUtc(oh.closes_at, this.timezone);
-      // Same source-glitch guard as buildSchedules: a closes_at dated a day
-      // late produces an impossible 34-35h span, which would otherwise report
-      // the park open right through the night.
-      if (new Date(closingTime).getTime() - new Date(openingTime).getTime() > 25 * 60 * 60 * 1000) {
-        closingTime = rollDateBackOneDay(closingTime);
-      }
+      // Guards against a closes_at dated a day late, which would otherwise
+      // report the park open right through the night.
+      const {openingTime, closingTime} = this.hoursBlock(oh.opens_at, oh.closes_at);
       const open = new Date(openingTime).getTime();
       const close = new Date(closingTime).getTime();
       if (!Number.isFinite(open) || !Number.isFinite(close)) continue;
@@ -1138,15 +1195,7 @@ export class SeaworldDestination extends Destination {
       // events that open before OR after normal hours (unlike "earliest block").
       const byDate = new Map<string, Array<{openingTime: string; closingTime: string}>>();
       for (const oh of parkDetail.open_hours) {
-        const openingTime = localFromFakeUtc(oh.opens_at, this.timezone);
-        let closingTime = localFromFakeUtc(oh.closes_at, this.timezone);
-        // Source-glitch guard: on some event days the API dates closes_at a day
-        // late, producing impossible 34–35h "operating" spans. No real session or
-        // event runs >25h, so roll the close back one day. Legit past-midnight
-        // event closes (e.g. 20:00→01:00, ~5h) stay well under the threshold.
-        if (new Date(closingTime).getTime() - new Date(openingTime).getTime() > 25 * 60 * 60 * 1000) {
-          closingTime = rollDateBackOneDay(closingTime);
-        }
+        const {openingTime, closingTime} = this.hoursBlock(oh.opens_at, oh.closes_at);
         const date = openingTime.slice(0, 10);
         const entries = byDate.get(date);
         if (entries) entries.push({openingTime, closingTime});

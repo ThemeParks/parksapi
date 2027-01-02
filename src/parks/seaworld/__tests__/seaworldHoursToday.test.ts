@@ -170,8 +170,10 @@ describe('the request count stays small', () => {
     return probe.requests;
   };
 
-  test('at most once an hour, however often schedules are built', async () => {
-    expect(await requestsIn(detail(LISTED), 10, (probe) => probe.schedulesForTest())).toBe(24);
+  test('at most once an hour from six hours before opening to closing, however often schedules are built', async () => {
+    // Starts at 06:00 and closes at 17:00: 11 requests. The next day opens at
+    // 09:00, so 03:00, 04:00 and 05:00 add 3.
+    expect(await requestsIn(detail(LISTED), 10, (probe) => probe.schedulesForTest())).toBe(14);
   });
 
   test('live polls alone ask twice a day, as before', async () => {
@@ -180,6 +182,140 @@ describe('the request count stays small', () => {
 
   test('a park out of season asks twice a day, as before', async () => {
     expect(await requestsIn(detail([day('2027-03-06')]), 10, (probe) => probe.schedulesForTest())).toBe(2);
+  });
+});
+
+describe('when the hours are watched', () => {
+  const at = (iso: string) => vi.setSystemTime(new Date(iso));
+  /** Builds a schedule at each local time and returns those that asked the operator. */
+  const asksAt = async (probe: Probe, times: string[]) => {
+    const asked: string[] = [];
+    for (const time of times) {
+      at(time);
+      const before = probe.requests;
+      await probe.schedulesForTest();
+      if (probe.requests > before) asked.push(time.slice(11, 16));
+    }
+    return asked;
+  };
+
+  test('from six hours before opening until closing, in the park\'s own time', async () => {
+    const probe = new Probe(); // listed 10:00 to 17:00
+    at('2027-01-01T00:30:00-08:00');
+    await probe.schedulesForTest();
+    expect(await asksAt(probe, [
+      '2027-01-01T03:59:00-08:00', '2027-01-01T04:00:00-08:00', '2027-01-01T10:00:00-08:00',
+      '2027-01-01T16:59:00-08:00', '2027-01-01T18:30:00-08:00', '2027-01-01T23:00:00-08:00',
+    ])).toEqual(['04:00', '10:00', '16:59']);
+  });
+
+  test('a day dropped overnight is out by six hours before opening', async () => {
+    const probe = new Probe();
+    at('2026-12-31T23:00:00-08:00');
+    await probe.schedulesForTest();
+    probe.answer = detail(WITHOUT_TODAY);
+
+    at('2027-01-01T03:00:00-08:00');
+    expect(datesOf(await probe.schedulesForTest())).toContain(TODAY);
+    at('2027-01-01T04:00:00-08:00');
+    expect(datesOf(await probe.schedulesForTest())).not.toContain(TODAY);
+  });
+
+  test('a dropped day is still watched until it would have closed, and comes back when it is put back', async () => {
+    const probe = new Probe();
+    await probe.schedulesForTest(); // 06:00
+    probe.answer = detail(WITHOUT_TODAY);
+    expect(await asksAt(probe, ['2027-01-01T08:00:00-08:00', '2027-01-01T10:00:00-08:00'])).toEqual(['08:00', '10:00']);
+
+    probe.answer = detail(LISTED);
+    at('2027-01-01T12:00:00-08:00');
+    expect(datesOf(await probe.schedulesForTest())).toContain(TODAY);
+  });
+
+  test('a day dropped before its watched time began is watched all the same', async () => {
+    const probe = new Probe();
+    at('2026-12-31T13:00:00-08:00');
+    await probe.schedulesForTest();
+    at('2026-12-31T23:30:00-08:00');
+    await probe.schedulesForTest();
+
+    // The held copy runs out at 01:00, so the new one never listed the day.
+    probe.answer = detail(WITHOUT_TODAY);
+    at('2027-01-01T01:30:00-08:00');
+    expect(datesOf(await probe.schedulesForTest())).not.toContain(TODAY);
+
+    probe.answer = detail(LISTED);
+    at('2027-01-01T06:00:00-08:00');
+    expect(datesOf(await probe.schedulesForTest())).toContain(TODAY);
+  });
+
+  test('a dropped day is not watched once it would have closed', async () => {
+    const probe = new Probe();
+    await probe.schedulesForTest();
+    probe.answer = detail(WITHOUT_TODAY);
+    at('2027-01-01T08:00:00-08:00');
+    await probe.schedulesForTest();
+    expect(await asksAt(probe, ['2027-01-01T17:00:00-08:00', '2027-01-01T19:30:00-08:00'])).toEqual([]);
+  });
+
+  test.each([
+    ['dated the next day', '2027-01-02T01:00:00.0000000Z'],
+    ['dated the day it opened', '2027-01-01T01:00:00.0000000Z'],
+  ])('a close after midnight, %s, is watched until then', async (_name, closes_at) => {
+    const probe = new Probe();
+    probe.answer = detail([{opens_at: '2027-01-01T18:00:00.0000000Z', closes_at}, day('2027-03-06')]);
+    at('2027-01-01T22:00:00-08:00');
+    await probe.schedulesForTest();
+    expect(await asksAt(probe, ['2027-01-02T00:30:00-08:00', '2027-01-02T01:45:00-08:00'])).toEqual(['00:30']);
+  });
+
+  test('a close dated a day late is not watched through the night', async () => {
+    const probe = new Probe();
+    probe.answer = detail([{...day(TODAY), closes_at: '2027-01-02T17:00:00.0000000Z'}, day('2027-03-06')]);
+    at('2027-01-01T16:00:00-08:00');
+    await probe.schedulesForTest();
+    expect(await asksAt(probe, ['2027-01-01T20:00:00-08:00', '2027-01-02T02:00:00-08:00'])).toEqual([]);
+  });
+
+  test('a day with an evening event is watched across both', async () => {
+    const probe = new Probe();
+    probe.answer = detail([day(TODAY), day(TODAY, '19:00', '23:00'), day('2027-03-06')]);
+    at('2027-01-01T03:00:00-08:00');
+    await probe.schedulesForTest();
+    expect(await asksAt(probe, [
+      '2027-01-01T04:30:00-08:00', '2027-01-01T18:00:00-08:00', '2027-01-01T22:30:00-08:00', '2027-01-01T23:45:00-08:00',
+    ])).toEqual(['04:30', '18:00', '22:30']);
+  });
+
+  test('a day off between open days is not watched', async () => {
+    const probe = new Probe();
+    probe.answer = detail([day('2026-12-31'), day('2027-01-02')]);
+    at('2027-01-01T05:00:00-08:00');
+    await probe.schedulesForTest();
+    expect(await asksAt(probe, ['2027-01-01T07:00:00-08:00', '2027-01-01T12:00:00-08:00', '2027-01-01T16:00:00-08:00'])).toEqual([]);
+  });
+
+  test('each park of a resort keeps its own hours', async () => {
+    const asked: string[] = [];
+    class Two extends Probe {
+      constructor() { super(); this.resortIds = ['early', 'late']; }
+      override async fetchParkDetail(parkId?: string): Promise<any> {
+        asked.push(parkId!);
+        const hours = parkId === 'early' ? day(TODAY, '08:00', '12:00') : day(TODAY, '18:00', '22:00');
+        return {json: async () => ({...detail([hours, day('2027-03-06')]), Id: parkId})};
+      }
+    }
+    CacheLib.clearByClassName('Two');
+    const probe = new Two();
+    at('2027-01-01T01:00:00-08:00');
+    await probe.schedulesForTest();
+    asked.length = 0;
+    at('2027-01-01T09:00:00-08:00');
+    await probe.schedulesForTest();
+    expect(asked.splice(0)).toEqual(['early']);
+    at('2027-01-01T12:30:00-08:00');
+    await probe.schedulesForTest();
+    expect(asked).toEqual(['late']);
   });
 });
 
