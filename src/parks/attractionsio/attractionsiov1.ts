@@ -426,6 +426,83 @@ function isOpenNow(hours: LiveTimeSlot[], nowMs: number): boolean {
   });
 }
 
+/** How long the park's own opening windows are held between live reads. */
+const PARK_WINDOWS_MEMO_MS = 10 * 60 * 1000;
+
+/** The start and end of one opening window, as ISO strings with an offset. */
+type HoursWindow = Pick<LiveTimeSlot, 'startTime' | 'endTime'>;
+
+/**
+ * What a set of opening windows says about `nowMs`: `true` inside one of them,
+ * `false` outside all of them on a day that has hours, `null` on a day that has
+ * none. A window belongs to the park-local day it starts on, so a session that
+ * runs past midnight still reads as open until it ends, and says nothing about
+ * the day it ends on.
+ */
+export function insideHoursToday(
+  windows: HoursWindow[],
+  nowMs: number,
+  timezone: string,
+): boolean | null {
+  const today = formatDate(new Date(nowMs), timezone);
+  let hasHoursToday = false;
+  for (const w of windows) {
+    const start = Date.parse(w.startTime ?? '');
+    const end = Date.parse(w.endTime ?? '');
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+    if (start <= nowMs && nowMs < end) return true;
+    if (formatDate(new Date(start), timezone) === today) hasHoursToday = true;
+  }
+  return hasHoursToday ? false : null;
+}
+
+/**
+ * How many later days a calendar must list before a day missing from it is
+ * read as a closed day. A calendar with fewer may simply be cut short: some
+ * parks publish only the last days of a season.
+ */
+const MIN_LATER_DAYS_FOR_CLOSED_DAY = 7;
+
+/**
+ * Whether a park is inside its published hours: as insideHoursToday, but a day
+ * the calendar leaves out is a closed day (`false`) when the calendar goes on
+ * to list later ones. These calendars have no entry for a day the park is shut.
+ * `null` when the calendar is empty, over, or too short to tell.
+ */
+export function insideParkHours(windows: HoursWindow[], nowMs: number, timezone: string): boolean | null {
+  const inside = insideHoursToday(windows, nowMs, timezone);
+  if (inside !== null) return inside;
+  const laterDays = new Set<string>();
+  for (const w of windows) {
+    const start = Date.parse(w.startTime ?? '');
+    const end = Date.parse(w.endTime ?? '');
+    if (start > nowMs && end > start) laterDays.add(formatDate(new Date(start), timezone));
+  }
+  return laterDays.size >= MIN_LATER_DAYS_FOR_CLOSED_DAY ? false : null;
+}
+
+/**
+ * True for a ride whose only sign of life is `IsOperational: true`: no `IsOpen`
+ * and no queue reading. LEGOLAND feeds leave that flag on around the clock for
+ * rides without a queue sign, overnight and through a seasonal closure, so on
+ * its own it does not show that the ride is running.
+ */
+function hasOnlyOperationalFlag(record: LiveDataRecord): boolean {
+  return record.IsOperational === true
+    && typeof record.IsOpen !== 'boolean'
+    && typeof record.QueueTime !== 'number';
+}
+
+/**
+ * True when a ride's record shows it is running now: `IsOpen: true`, or a queue
+ * reading on a ride the feed does not mark as shut. A bare `IsOperational` is
+ * not counted (see hasOnlyOperationalFlag).
+ */
+function isSeenRunning(record: LiveDataRecord): boolean {
+  if (typeof record.IsOpen === 'boolean') return record.IsOpen;
+  return record.IsOperational === true && typeof record.QueueTime === 'number';
+}
+
 /**
  * Whether a live-feed `OpeningTimes` value schedules the item on `date`
  * (park-local YYYY-MM-DD): some range starts on or before that date and ends
@@ -1703,6 +1780,72 @@ class AttractionsIOV1 extends Destination {
     ];
   }
 
+  /** Last read of the park's opening windows; see parkWindows. */
+  private _parkWindowsMemo: {at: number; windows: Promise<HoursWindow[]>} | null = null;
+
+  /**
+   * Ids of the rides to publish as CLOSED because their only live signal is an
+   * `IsOperational` flag the feed never clears, and it is outside hours.
+   *
+   * The hours are the ride's own `OpeningTimes` when it has any for today,
+   * otherwise the park's, where a day missing from the calendar is a closed
+   * day (insideParkHours). Two things leave every ride as the feed reports it:
+   *   - a ride with a real signal is running, so the park is open whatever its
+   *     hours say (early entry, an evening event, a day the calendar missed)
+   *   - the hours could not be read, or are too few to say the park is shut
+   */
+  protected async ridesClosedByHours(rides: LiveDataRecord[], nowMs: number): Promise<Set<number>> {
+    const closed = new Set<number>();
+    const flagOnly = rides.filter(hasOnlyOperationalFlag);
+    if (flagOnly.length === 0 || rides.some(isSeenRunning)) return closed;
+
+    let parkInside: boolean | null | undefined;
+    for (const ride of flagOnly) {
+      let inside = insideHoursToday(parseLiveOpeningTimes(ride.OpeningTimes, this.timezone), nowMs, this.timezone);
+      if (inside === null) {
+        if (parkInside === undefined) {
+          parkInside = insideParkHours(await this.parkWindows(), nowMs, this.timezone);
+        }
+        inside = parkInside;
+      }
+      if (inside === false) closed.add(ride._id);
+    }
+    return closed;
+  }
+
+  /**
+   * The park's published windows: opening hours and any other session guests
+   * are admitted to. INFO entries are left out, since they describe a part of
+   * the park or an event. Empty when the schedule cannot be read.
+   *
+   * Held for ten minutes, a failure included, so a calendar that is down does
+   * not put its retries in front of every live read.
+   */
+  private async parkWindows(): Promise<HoursWindow[]> {
+    const now = Date.now();
+    const memo = this._parkWindowsMemo;
+    if (memo && now >= memo.at && now - memo.at < PARK_WINDOWS_MEMO_MS) return memo.windows;
+    const windows = this._readParkWindows();
+    this._parkWindowsMemo = {at: now, windows};
+    return windows;
+  }
+
+  /** One read of the park's windows; see parkWindows. Never throws. */
+  private async _readParkWindows(): Promise<HoursWindow[]> {
+    try {
+      const schedules = await this.getSchedules();
+      return (schedules.find(s => s.id === this.parkId)?.schedule ?? [])
+        .filter(entry => entry.type !== 'INFO')
+        .map(entry => ({startTime: entry.openingTime, endTime: entry.closingTime}));
+    } catch (error) {
+      console.warn(
+        `[${this.constructor.name}] park hours unavailable, rides keep the status the feed gives: ` +
+        (error instanceof Error ? error.message : String(error)),
+      );
+      return [];
+    }
+  }
+
   /**
    * Build live data for every entity type the API exposes:
    *   - attractions — operating status + standby wait time (live feed)
@@ -1740,6 +1883,11 @@ class AttractionsIOV1 extends Destination {
 
     const records: LiveDataRecord[] = raw?.entities?.Item?.records ?? [];
 
+    const closedByHours = await this.ridesClosedByHours(
+      records.filter(record => attractionIds.has(String(record._id))),
+      Date.now(),
+    );
+
     const liveData: LiveData[] = [];
 
     for (const record of records) {
@@ -1752,10 +1900,11 @@ class AttractionsIOV1 extends Destination {
         // IsOperational only on their queue-metered rides, leaving every
         // unmetered-but-open attraction at IsOperational:false. Fall back to
         // IsOperational when IsOpen is absent (Merlin feeds omit it on
-        // non-operating rides).
+        // non-operating rides), unless the hours say the flag is a leftover
+        // (ridesClosedByHours).
         const isOpen = typeof record.IsOpen === 'boolean'
           ? record.IsOpen
-          : !!record.IsOperational;
+          : !!record.IsOperational && !closedByHours.has(record._id);
         const status: 'OPERATING' | 'CLOSED' = isOpen ? 'OPERATING' : 'CLOSED';
 
         const entry: LiveData = {
