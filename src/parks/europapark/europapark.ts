@@ -1142,9 +1142,13 @@ class EuropaParkBase extends Destination {
   /**
    * Correct main-park attractions on days the park is closed.
    *
-   * Calendar says CLOSED: every main-park attraction is CLOSED with no queue,
-   * whatever the waiting-times feed sent (including rides it left out). The
-   * EP-Express stations are skipped; the shuttle feed owns them.
+   * Calendar says CLOSED: every main-park attraction already in the live data
+   * is CLOSED with no queue, whatever the waiting-times feed sent. That is the
+   * rides in this read, plus the ones it listed in the last week, which
+   * _carryForwardAbsentRides has added by now. A ride the feed never lists gets
+   * no live data on an open day and gets none here, or it would appear for the
+   * closed day and vanish again the next morning. The EP-Express stations are
+   * skipped; the shuttle feed owns them.
    *
    * Calendar says OPEN: nothing changes. In season upstream sends 333 for
    * closed rides and `time: 0` is a genuine walk-on.
@@ -1246,6 +1250,7 @@ class EuropaParkBase extends Destination {
 
     if (dayStatus === 'CLOSED') {
       for (const entity of mainParkAttractions) {
+        if (!liveDataMap.has(entity.id)) continue;
         liveDataMap.set(entity.id, {id: entity.id, status: 'CLOSED'} as LiveData);
       }
       return;
