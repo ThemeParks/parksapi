@@ -457,6 +457,31 @@ export function insideHoursToday(
 }
 
 /**
+ * How many later days a calendar must list before a day missing from it is
+ * read as a closed day. A calendar with fewer may simply be cut short: some
+ * parks publish only the last days of a season.
+ */
+const MIN_LATER_DAYS_FOR_CLOSED_DAY = 7;
+
+/**
+ * Whether a park is inside its published hours: as insideHoursToday, but a day
+ * the calendar leaves out is a closed day (`false`) when the calendar goes on
+ * to list later ones. These calendars have no entry for a day the park is shut.
+ * `null` when the calendar is empty, over, or too short to tell.
+ */
+export function insideParkHours(windows: HoursWindow[], nowMs: number, timezone: string): boolean | null {
+  const inside = insideHoursToday(windows, nowMs, timezone);
+  if (inside !== null) return inside;
+  const laterDays = new Set<string>();
+  for (const w of windows) {
+    const start = Date.parse(w.startTime ?? '');
+    const end = Date.parse(w.endTime ?? '');
+    if (start > nowMs && end > start) laterDays.add(formatDate(new Date(start), timezone));
+  }
+  return laterDays.size >= MIN_LATER_DAYS_FOR_CLOSED_DAY ? false : null;
+}
+
+/**
  * True for a ride whose only sign of life is `IsOperational: true`: no `IsOpen`
  * and no queue reading. LEGOLAND feeds leave that flag on around the clock for
  * rides without a queue sign, overnight and through a seasonal closure, so on
@@ -1763,10 +1788,11 @@ class AttractionsIOV1 extends Destination {
    * `IsOperational` flag the feed never clears, and it is outside hours.
    *
    * The hours are the ride's own `OpeningTimes` when it has any for today,
-   * otherwise the park's. Two things leave every ride as the feed reports it:
+   * otherwise the park's, where a day missing from the calendar is a closed
+   * day (insideParkHours). Two things leave every ride as the feed reports it:
    *   - a ride with a real signal is running, so the park is open whatever its
-   *     hours say (early entry, an evening event, a late closing)
-   *   - there are no hours for today, or they could not be read
+   *     hours say (early entry, an evening event, a day the calendar missed)
+   *   - the hours could not be read, or are too few to say the park is shut
    */
   protected async ridesClosedByHours(rides: LiveDataRecord[], nowMs: number): Promise<Set<number>> {
     const closed = new Set<number>();
@@ -1778,7 +1804,7 @@ class AttractionsIOV1 extends Destination {
       let inside = insideHoursToday(parseLiveOpeningTimes(ride.OpeningTimes, this.timezone), nowMs, this.timezone);
       if (inside === null) {
         if (parkInside === undefined) {
-          parkInside = insideHoursToday(await this.parkWindows(), nowMs, this.timezone);
+          parkInside = insideParkHours(await this.parkWindows(), nowMs, this.timezone);
         }
         inside = parkInside;
       }

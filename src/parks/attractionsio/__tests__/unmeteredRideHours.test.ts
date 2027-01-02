@@ -14,7 +14,7 @@
  */
 import {describe, test, expect, beforeEach, afterEach, vi} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {AttractionsIOV1, insideHoursToday} from '../attractionsiov1.js';
+import {AttractionsIOV1, insideHoursToday, insideParkHours} from '../attractionsiov1.js';
 import {CacheLib} from '../../../cache.js';
 
 type Day = {key: string; openingHours: string};
@@ -180,11 +180,44 @@ describe('hours that say nothing change nothing', () => {
     expect(await park.operating()).toEqual(asReported(feed));
   });
 
-  test('the calendar has no hours for today', async () => {
-    const billund = FEEDS.LegolandBillund;
-    at(billund.readAt);
-    expect(flagOnlyIds(billund)).toHaveLength(21);
-    expect(await new Park(billund).operating()).toEqual(asReported(billund));
+  test('the calendar is too short to say a day it leaves out is a closed day', async () => {
+    const chessington = shutDown(FEEDS.ChessingtonWorldOfAdventures);
+    at('2027-01-01T12:00:00Z'); // the two days it lists are the 2nd and 3rd
+    expect(chessington.calendarDays).toHaveLength(2);
+    expect(await new Park(chessington).operating()).toEqual(flagOnlyIds(chessington));
+  });
+
+  test('the calendar is over', async () => {
+    at('2027-06-01T12:00:00Z');
+    expect(await new Park(feed).operating()).toEqual(asReported(feed));
+  });
+});
+
+describe('a day the calendar leaves out, with later days listed', () => {
+  const feed = FEEDS.LegolandBillund; // first listed day is 2027-03-20
+
+  test('LEGOLAND Billund, closed for the season: the 21 flagged rides are CLOSED', async () => {
+    at(feed.readAt);
+    expect(flagOnlyIds(feed)).toHaveLength(21);
+    expect(asReported(feed)).toEqual(flagOnlyIds(feed));
+    expect(await new Park(feed).operating()).toEqual([]);
+  });
+
+  test('a ride with a queue reading open means the park is open after all', async () => {
+    at(feed.readAt);
+    const open = copy(feed);
+    const ride = open.rides.find(r => r.IsOpen === false);
+    Object.assign(ride, {IsOpen: true, QueueTime: 600});
+    expect(await new Park(open).operating()).toEqual([...flagOnlyIds(open), String(ride._id)].sort());
+  });
+
+  test('rides closed in the evening do not reopen at midnight before a closed day', async () => {
+    const japan = FEEDS.LegolandJapan;
+    const gap = {...japan, calendarDays: japan.calendarDays.filter(d => d.key !== '20270103')};
+    for (const time of ['2027-01-02T14:30:00Z', '2027-01-02T15:30:00Z', '2027-01-03T03:00:00Z']) {
+      at(time); // 23:30 on the 2nd, 00:30 and noon on the 3rd
+      expect(await new Park(gap).operating(), time).toEqual([]);
+    }
   });
 });
 
@@ -230,5 +263,28 @@ describe('insideHoursToday', () => {
   test('no windows, or unreadable ones, say nothing', () => {
     expect(ask('2027-01-02T12:00:00+09:00', [])).toBeNull();
     expect(ask('2027-01-02T12:00:00+09:00', [{startTime: 'x'}, {startTime: window.endTime, endTime: window.startTime}])).toBeNull();
+  });
+});
+
+describe('insideParkHours', () => {
+  const days = (n: number) => Array.from({length: n}, (_, i) => ({
+    startTime: `2027-01-${String(10 + i)}T10:00:00+09:00`,
+    endTime: `2027-01-${String(10 + i)}T18:00:00+09:00`,
+  }));
+  const ask = (iso: string, windows: any[]) => insideParkHours(windows, Date.parse(iso), 'Asia/Tokyo');
+
+  test('a missing day is closed once seven later days are listed', () => {
+    expect(ask('2027-01-05T12:00:00+09:00', days(6))).toBeNull();
+    expect(ask('2027-01-05T12:00:00+09:00', days(7))).toBe(false);
+  });
+  test('days already past do not count', () => {
+    expect(ask('2027-01-25T12:00:00+09:00', days(10))).toBeNull();
+  });
+  test('two sessions on one day count once', () => {
+    expect(ask('2027-01-05T12:00:00+09:00', [...days(6), ...days(6)])).toBeNull();
+  });
+  test('a listed day reads as before', () => {
+    expect(ask('2027-01-10T12:00:00+09:00', days(1))).toBe(true);
+    expect(ask('2027-01-10T19:00:00+09:00', days(1))).toBe(false);
   });
 });
